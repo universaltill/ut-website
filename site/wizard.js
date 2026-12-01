@@ -176,8 +176,7 @@
   }
   function list(keys, cls) {
     var ul = el("ul", cls || "wiz-list");
-    var vars = { tse: money(R.PRICES.de.currency, R.PRICES.de.tsePerMainTill), months: num(R.PRICES.de.tseMinMonths) };
-    keys.forEach(function (k) { ul.appendChild(el("li", null, fill(t(k), vars))); });
+    keys.forEach(function (k) { ul.appendChild(el("li", null, t(k))); });
     return ul;
   }
 
@@ -192,8 +191,6 @@
       lines.push(fill(t("wiz.price.month"), { price: money(p.currency, p.monthly) }));
       if (p.annual) lines.push(fill(t("wiz.price.annual"), { price: money(p.currency, p.annual) }));
       if (p.extraLocation) lines.push(fill(t("wiz.price.multi"), { price: money(p.currency, p.extraLocation), included: num(p.includedLocations), max: num(R.MAX_LOCATIONS) }));
-      if (p.tse) lines.push(fill(t("wiz.price.tse"), { price: money(p.currency, p.tse) }));
-      if (p.tse && p.tseMinMonths) lines.push(fill(t("wiz.price.tsemin"), { months: num(p.tseMinMonths) }));
     }
     return lines;
   }

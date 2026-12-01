@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
-import { LOCALES, LOCALE_INFO, ENGLISH } from "./helpers/locales.js";
+import { LOCALES, LOCALE_INFO, ENGLISH, translated } from "./helpers/locales.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "plan-prices.json"), "utf8"));
@@ -62,10 +62,14 @@ test.describe("/pricing: prices come from the data, in the raw HTML", () => {
       }
       expect(ptext).toContain(money(locale, c.currency, c.extra_location.monthly_minor));
       expect(ptext).toContain(money(locale, c.currency, c.extra_location.annual_per_month_minor));
-      if (c.tse_per_main_till) {
+      // ut-docs#7299: no market has a plan-level TSE line; a market with tse_choice gets the
+      // "you buy your own TSE" box, which carries no amount.
+      expect(c.tse_per_main_till, `${mid} must carry no plan-level TSE line`).toBeNull();
+      if (c.tse_choice) {
         expect(panel).toContain("data-tse");
-        expect(ptext).toContain(money(locale, c.currency, c.tse_per_main_till.monthly_minor));
-        expect(ptext).toContain(new Intl.NumberFormat(numLocale(locale)).format(c.tse_per_main_till.min_months_per_activated_till));
+        const box = norm(text(panel.match(/<div class="price-tse" data-tse[^>]*>[\s\S]*?<\/div>/)[0]));
+        expect(box).toContain("TSE");
+        expect(box, "the TSE box names no amount").not.toMatch(/[£€]\s?\d|\d\s?[£€]|\b(GBP|EUR)\b/);
       } else {
         expect(html).not.toContain("data-tse");
       }
@@ -106,12 +110,15 @@ test.describe("/pricing: prices come from the data, in the raw HTML", () => {
     expect(uk).not.toMatch(/TSE/);
   });
 
-  test("de-de: the German panel carries the TSE line with the 12-month minimum, as the wizard words it", async ({ request }) => {
+  test("de-de: the German panel says the shop buys its own TSE: no TSE price, no minimum term", async ({ request }) => {
     const html = await (await request.get("/de-de/pricing")).text();
     const de = html.match(/<div class="price-market" data-market="de"[\s\S]*?(?=<div class="price-gaps")/)[0];
-    const t = norm(text(de));
-    expect(t).toContain("TSE");
-    expect(t).toContain(String(DATA.countries.de.tse_per_main_till.min_months_per_activated_till));
+    const box = norm(text(de.match(/<div class="price-tse" data-tse[^>]*>[\s\S]*?<\/div>/)[0]));
+    expect(box).toContain("TSE");
+    // Legal-tier keys: English until a human approves the German text.
+    if (!translated("de-de", "wiz.n.detsemin")) expect(box).toContain("You buy your own, a device or a contract with your own provider, and pay the seller or provider directly");
+    expect(box).not.toMatch(/managed|minimum term|Mindestlaufzeit|for each main till|[€]\s?\d|\d\s?[€]/i);
+    expect(DATA.countries.de.tse_choice.we_sell_or_resell_tse).toBe(false);
     expect(html).not.toMatch(/data-market="(uk|eu)"/);
   });
 });

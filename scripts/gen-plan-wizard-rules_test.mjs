@@ -11,8 +11,10 @@ const mutated = (fn) => { const d = real(); fn(d); return d; };
 
 test("the real file builds: country list expanded, plan ids mapped", () => {
   const out = build(real());
-  const fiscal = out.rules.find((r) => r.id === "managed-fiscal");
+  const fiscal = out.rules.find((r) => r.id === "own-fiscal-device");
   assert.deepEqual(fiscal.if.country, ["de"]);
+  assert.equal(fiscal.plan, "local"); // ut-docs#7299: the shop buys its own fiscal device on every plan
+  assert.equal(out.rules.some((r) => r.id === "managed-fiscal"), false);
   assert.deepEqual(out.managedFiscalMarkets, ["de"]);
   assert.equal(out.rules.find((r) => r.id === "multi").plan, "multi");
   assert.equal(out.rules.find((r) => r.id === "remote").plan, "plus");

@@ -157,9 +157,11 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   chosen from the URL locale by `marketOf` (ut-docs#6722): en-gb UK GBP, de-de Germany EUR,
   el-gr/es-es/fr-fr/it-it/pt-pt Eurozone EUR; every other locale shows no prices (free Local +
   Talk to us). No tabs, no picker, no `pricing.js`. Annual billing first (per-month equivalent, ten months billed up front, "two
-  months free"), monthly as the alternative, everything "excl. VAT". Germany adds the TSE line
-  and its 12-month minimum from the wizard's own keys (`wiz.price.tse`, `wiz.price.tsemin`,
-  `wiz.n.detsemin`); a locale without a market says "not published yet". Free Local goes to `/download`,
+  months free"), monthly as the alternative, everything "excl. VAT". No plan carries a TSE
+  line (owner, 2026-11-29, ut-docs#7299): a market whose data has `tse_choice` (Germany) gets a
+  box saying the shop buys its own TSE (`pricing.tse.t`, `wiz.n.detsemin`), with no amount and
+  no vendor name; `gen-plan-prices.mjs` fails if a plan-level TSE line ever comes back in the
+  data; a locale without a market says "not published yet". Free Local goes to `/download`,
   paid plans to the wizard (its last step stays the only link on to my.universaltill.com),
   Enterprise and chains to a `hello@` mailto. Feature lines say only what is live today and
   reuse the wizard's "Not yet" lines; no competitor names, no off-site backup claim. Every
@@ -177,13 +179,13 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   (4 cards), `#free`, `#switch`, then the older sections, with `#close` (the
   closing "Start free" CTA + support mailbox) last. Claims there are checked
   against shipped behaviour: "no minimum term" (not "no contract" - annual
-  billing exists) and, in `de-de` only, the managed TSE exception to "never
-  charged per till". Every English headline "no minimum term" claim
-  (`hero.lede`, `why.exit.d`, `start.lede`, `meta.home.desc`) carries
-  Germany's managed-TSE exception in the same sentence (ut-docs#5485);
-  `why.exit.d`, `faq.a2` and the wizard's `wiz.n.detsemin` / `wiz.price.tsemin`
-  lines name the 12-month minimum, pinned to `data/plan-prices.json`
-  (ut-docs#5473). `tests/home-copy.spec.js`.
+  billing exists). We sell no TSE (owner, 2026-11-29, ut-docs#7299): the
+  headline "no minimum term" claims (`hero.lede`, `why.exit.d`, `start.lede`,
+  `meta.home.desc`) carry no Germany exception any more, `faq.a2` and the
+  wizard's `wiz.n.detsemin` / `wiz.r.deowntse` say a German shop buys its own
+  TSE from a seller or provider, and no key may describe a TSE line, price or
+  minimum term of ours (this replaces ut-docs#5473 and ut-docs#5485).
+  `tests/home-copy.spec.js`.
 - **`/llms.txt` and `/llms-full.txt` (ut-docs#4319)** — the llmstxt.org
   summary of the site for AI assistants, plus the full English home copy and
   every en-gb blog post as Markdown. Generated at build by

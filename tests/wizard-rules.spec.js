@@ -90,35 +90,55 @@ test("more than 10 locations is Enterprise and chains: talk to us, no invented p
   expect(r.price).toEqual({ kind: "talk" });
 });
 
-test("Germany: a fiscal need means Shop with the per-main-till fiscal line; euro prices", () => {
+// ut-docs#7299 (owner, 2026-11-29): the shop buys its own TSE on every plan and we sell none.
+test("Germany: a fiscal need alone stays on the free app, with the own-TSE reason and the law note", () => {
   const r = rec({ country: "de", needs: ["fiscal"] });
-  expect(r).toMatchObject({ plan: "shop", route: "cloud" });
-  expect(r.price).toMatchObject({ currency: "EUR", monthly: 29, annual: 24.17, tse: 12 });
+  expect(r).toMatchObject({ plan: "local", route: "download" });
+  expect(r.price).toEqual({ kind: "free" });
+  expect(r.reasons).toContain("wiz.r.deowntse");
+  expect(r.notes).toContain("wiz.n.detsemin");
   expect(r.plugins).not.toContain("language-de");
-  expect(r.notes).toContain("wiz.n.deowndevice");
-  // other euro countries and the UK carry no fiscal line
-  expect(rec({ country: "eu", needs: ["remote"] }).price).toMatchObject({ currency: "EUR", tse: 0 });
+  // the reason is German only
+  expect(rec({ country: "uk", needs: ["fiscal"] }).reasons).not.toContain("wiz.r.deowntse");
+  expect(rec({ country: "eu", needs: ["fiscal"] }).reasons).not.toContain("wiz.r.deowntse");
   expect(rec({ country: "uk", needs: ["fiscal"] }).plan).toBe("local");
 });
 
-test("Germany + Local Plus: own TSE, so NO managed TSE line; the law note says why", () => {
-  const r = rec({ country: "de", needs: ["remote"] });
-  expect(r.plan).toBe("plus");
-  expect(r.price.tse).toBe(0);
-  expect(r.notes).toContain("wiz.n.detsemin");
+test("Germany: the fiscal tick never raises the plan or the price", () => {
+  for (const over of [{}, { needs: ["remote"] }, { people: "upto2" }, { people: "upto5" }, { sites: "few" }]) {
+    const without = rec({ country: "de", ...over });
+    const withTick = rec({ country: "de", ...over, needs: [...(over.needs || []), "fiscal"] });
+    expect(withTick.plan, JSON.stringify(over)).toBe(without.plan);
+    expect(withTick.price, JSON.stringify(over)).toEqual(without.price);
+  }
 });
 
-test("Germany with no fiscal tick: a TSE is required by law, so no copy implies zero total cost", () => {
-  for (const needs of [[], ["remote"], ["tables"]]) expect(rec({ country: "de", needs }).notes, needs.join()).toContain("wiz.n.detsemin");
+test("no price in any market carries a TSE amount or a TSE minimum term", () => {
+  for (const country of ["uk", "de", "eu"]) for (const over of [{ needs: ["remote"] }, { people: "upto2" }, { people: "upto5" }, { sites: "few" }, { needs: ["fiscal"], people: "upto2" }]) {
+    const p = rec({ country, ...over }).price;
+    expect("tse" in p, country + JSON.stringify(over)).toBe(false);
+    expect("tseMinMonths" in p, country + JSON.stringify(over)).toBe(false);
+  }
+  for (const m of ["uk", "de", "eu"]) {
+    expect("tsePerMainTill" in R.PRICES[m], m).toBe(false);
+    expect("tseMinMonths" in R.PRICES[m], m).toBe(false);
+  }
+  const de = JSON.parse(read("data/plan-prices.json")).countries.de;
+  expect(de.tse_per_main_till).toBeNull();
+  expect(de.tse_choice).toMatchObject({ bundled_in_plans: false, shop_selects_provider: true, we_sell_or_resell_tse: false });
+  expect(Object.keys(de.tse_choice).some((k) => /minor|price|vendor|provider_name/.test(k))).toBe(false);
+  expect(ctx.UT_PLAN_PRICES.markets.de).toMatchObject({ tsePerMainTill: 0, ownTse: true });
+  expect("tseFromPlan" in ctx.UT_PLAN_PRICES.markets.de).toBe(false);
+  expect("tseMinMonths" in ctx.UT_PLAN_PRICES.markets.de).toBe(false);
+  for (const m of ["uk", "eu"]) expect("ownTse" in ctx.UT_PLAN_PRICES.markets[m], m).toBe(false);
+});
+
+test("Germany: a TSE is required by law, so every German result carries the law note", () => {
+  for (const needs of [[], ["remote"], ["tables"], ["fiscal"]]) expect(rec({ country: "de", needs }).notes, needs.join()).toContain("wiz.n.detsemin");
   expect(rec({ country: "de", sites: "few" }).notes).toContain("wiz.n.detsemin");
+  expect(rec({ country: "de", needs: ["fiscal"], people: "upto5" }).notes).toContain("wiz.n.detsemin");
   expect(rec({ country: "uk" }).notes).not.toContain("wiz.n.detsemin");
-  expect(rec({ country: "de", needs: ["fiscal"] }).notes).not.toContain("wiz.n.detsemin");
-});
-
-test("the 'stay on your own device' note shows only when the German fiscal need was the only reason", () => {
-  expect(rec({ country: "de", needs: ["fiscal"] }).notes).toContain("wiz.n.deowndevice");
-  for (const sites of ["few", "many"]) expect(rec({ country: "de", needs: ["fiscal"], sites }).notes, sites).not.toContain("wiz.n.deowndevice");
-  expect(rec({ country: "de", needs: ["fiscal"], sites: "huge" }).notes).not.toContain("wiz.n.deowndevice");
+  expect(rec({ country: "eu" }).notes).not.toContain("wiz.n.detsemin");
 });
 
 test("another euro country + fiscal: an honest gap, never a claim about the law", () => {
@@ -167,17 +187,16 @@ test("people: the ladder is pinned independently of the data file (typed, like t
 test("AC1: UK, 1 or 2 people besides the owner is Shop on the cloud, with its reason", () => {
   const r = rec({ people: "upto2" });
   expect(r).toMatchObject({ plan: "shop", route: "cloud" });
-  expect(r.price).toEqual({ kind: "monthly", currency: "GBP", monthly: 29, annual: 24.17, tse: 0, tseMinMonths: 0 });
+  expect(r.price).toEqual({ kind: "monthly", currency: "GBP", monthly: 29, annual: 24.17 });
   expect(r.reasons).toContain("wiz.r.members2");
 });
 
-test("AC2: euro countries and Germany, 1 or 2 people: Shop; the TSE line is German only", () => {
-  expect(rec({ country: "eu", people: "upto2" }).price).toMatchObject({ currency: "EUR", monthly: 29, tse: 0 });
+test("AC2: euro countries and Germany, 1 or 2 people: Shop at the same price; Germany adds the law note only", () => {
+  expect(rec({ country: "eu", people: "upto2" }).price).toEqual({ kind: "monthly", currency: "EUR", monthly: 29, annual: 24.17 });
   const de = rec({ country: "de", people: "upto2" });
   expect(de.plan).toBe("shop");
-  expect(de.price).toMatchObject({ currency: "EUR", monthly: 29, tse: 12, tseMinMonths: R.PRICES.de.tseMinMonths });
+  expect(de.price).toEqual({ kind: "monthly", currency: "EUR", monthly: 29, annual: 24.17 });
   expect(de.notes).toContain("wiz.n.detsemin");
-  expect(de.notes).not.toContain("wiz.n.deowndevice");
 });
 
 test("AC3: 3 to 5 people, custom roles or the cloud archive are Pro (49 / 40.83), in every priced market", () => {
@@ -186,7 +205,7 @@ test("AC3: 3 to 5 people, custom roles or the cloud archive are Pro (49 / 40.83)
       const r = rec({ country, ...over });
       const label = country + " " + JSON.stringify(over);
       expect(r.plan, label).toBe("pro");
-      expect(r.price, label).toMatchObject({ kind: "monthly", monthly: 49, annual: 40.83, tse: country === "de" ? 12 : 0 });
+      expect(r.price, label).toMatchObject({ kind: "monthly", monthly: 49, annual: 40.83 });
       expect(r.reasons, label).toContain(reason);
     }
   }
@@ -257,6 +276,11 @@ test("the page refuses to load when the data and the reason / not-yet lines disa
 
 test("the German fiscal list comes from the data (a second market needs a market-neutral reason key)", () => {
   expect(R.MANAGED_FISCAL_MARKETS).toEqual(["de"]);
+  // ut-docs#7299: the fiscal rule is a Local rule (the shop buys its own device on every plan).
+  const rule = DATA.plan_rules.find((r) => r.id === "own-fiscal-device");
+  expect(rule).toMatchObject({ plan: "local", built: true, if: { needs: ["fiscal"], country: "managed_fiscal_markets" } });
+  expect(DATA.plan_rules.some((r) => r.id === "managed-fiscal")).toBe(false);
+  expect(R.REASON_OF_RULE["own-fiscal-device"]).toBe("wiz.r.deowntse");
 });
 
 test("AC10: every plan is reachable in every priced market", () => {
@@ -281,12 +305,6 @@ test("the needs list order groups by topic, and people comes right after sites",
   expect(R.QUESTIONS.find((q) => q.id === "people").options).toEqual(["none", "upto2", "upto5", "more"]);
 });
 
-test("the 'stay on your own device' note is dropped when the member count also puts them on Shop", () => {
-  expect(rec({ country: "de", needs: ["fiscal"], people: "upto2" }).notes).not.toContain("wiz.n.deowndevice");
-  expect(rec({ country: "de", needs: ["fiscal"], people: "none" }).notes).toContain("wiz.n.deowndevice");
-  expect(rec({ country: "de", needs: ["fiscal"], people: "upto5" }).notes).not.toContain("wiz.n.deowndevice");
-});
-
 test("plugins follow the card provider; hardware follows the last answer", () => {
   expect(rec({ card: "sumup" }).plugins).toEqual(["payment-sumup"]);
   expect(rec({ card: "stripe" }).plugins).toEqual(["payment-stripe"]);
@@ -301,34 +319,14 @@ test("plan names are the current ones, never the retired Chain / Enterprise", ()
   expect(names).toEqual(["Local", "Local Plus", "Shop", "Pro", "Multi-location", "Enterprise and chains"]);
 });
 
-test("the German TSE minimum term comes from the price file, only for a priced TSE line", () => {
-  const file = JSON.parse(fs.readFileSync(path.join(ROOT, "data/plan-prices.json"), "utf8")).countries.de.tse_per_main_till.min_months_per_activated_till;
-  expect(file).toBeGreaterThanOrEqual(1);
-  expect(R.PRICES.de.tseMinMonths).toBe(file);
-  expect(R.PRICES.uk.tseMinMonths).toBe(0);
-  expect(R.PRICES.eu.tseMinMonths).toBe(0);
-  expect(rec({ country: "de", needs: ["fiscal"] }).price.tseMinMonths).toBe(file);
-  expect(rec({ country: "de", needs: ["remote"] }).price.tseMinMonths).toBe(0); // Local Plus: own TSE
-  expect(rec({ country: "uk", needs: ["remote"] }).price.tseMinMonths).toBe(0);
-  expect(rec({ country: "eu", needs: ["remote"] }).price.tseMinMonths).toBe(0);
-});
-
-test("tse is priced only from Shop up (Local and Local Plus bring their own)", () => {
-  for (const [needs, sites, tse] of [[[], "one", 0], [["remote"], "one", 0], [["fiscal"], "one", 12], [[], "few", 12]]) {
-    const r = rec({ country: "de", needs, sites });
-    expect(r.price.tse ?? 0, JSON.stringify({ needs, sites })).toBe(tse);
-  }
-});
-
 test("prices match ut-docs/reference/subscription-plans.md (UK and euro ladders)", () => {
   // Owner decision 2026-10-24 (ut-docs#4193): typed out here on purpose, independent of the data file.
   const ladder = { plus: 10, shop: 29, pro: 49, multi: 120, extraLocation: 33 };
   const annual = { plus: 8.33, shop: 24.17, pro: 40.83, multi: 100 };
   expect(R.PRICES.uk).toMatchObject({ currency: "GBP", ...ladder, annual });
-  expect(R.PRICES.de).toMatchObject({ currency: "EUR", ...ladder, annual, tsePerMainTill: 12 });
+  expect(R.PRICES.de).toMatchObject({ currency: "EUR", ...ladder, annual });
   expect(R.PRICES.eu).toMatchObject({ currency: "EUR", ...ladder, annual });
   expect(R.MAX_LOCATIONS).toBe(10);
-  expect(R.PRICES.eu.tsePerMainTill).toBe(0);
   expect(Object.keys(R.PRICES).sort()).toEqual(["de", "eu", "uk"]);
 });
 
@@ -336,7 +334,7 @@ test("every price line says it excludes VAT, in every locale", () => {
   const dict = loadDict();
   const mark = { "en-gb": /excl\. VAT/, "de-de": /zzgl\. MwSt/, "tr-tr": /KDV hariç/, "zh-cn": /不含增值税/, "fa-ir": /بدون احتساب مالیات بر ارزش افزوده/ };
   // Price lines are legal-tier: a locale without a human approval shows the English line.
-  for (const loc of Object.keys(dict)) for (const k of ["wiz.price.month", "wiz.price.multi", "wiz.price.tse"]) {
+  for (const loc of Object.keys(dict)) for (const k of ["wiz.price.month", "wiz.price.multi"]) {
     const want = translated(loc, k) ? mark[loc] : mark["en-gb"];
     expect(want, `${loc}: add the VAT wording for this locale`).toBeTruthy();
     expect(dict[loc][k], `${loc} ${k}`).toMatch(want);
@@ -345,7 +343,7 @@ test("every price line says it excludes VAT, in every locale", () => {
 
 test("every key the wizard can ask for exists in every locale, with placeholders intact", () => {
   const dict = ALL_I18N;
-  const keys = [...R.allKeys(), "wiz.step", "wiz.price.month", "wiz.price.tse", "wiz.price.tsemin", "wiz.price.multi", "wiz.price.annual", "wiz.price.free", "wiz.price.talk", "wiz.price.unpub", "wiz.price.pick"];
+  const keys = [...R.allKeys(), "wiz.step", "wiz.price.month", "wiz.price.multi", "wiz.price.annual", "wiz.price.free", "wiz.price.talk", "wiz.price.unpub", "wiz.price.pick"];
   for (const loc of Object.keys(dict)) {
     for (const k of keys) {
       expect(dict[loc][k], `${loc} ${k}`).toBeTruthy();
@@ -389,7 +387,7 @@ test.describe("talkBody", () => {
   test("the exact ref line, with plan last", () => {
     const r = R.recommend({ ...full, needs: ["tables", "stock", "fiscal"] });
     const body = R.talkBody({ ...full, needs: ["tables", "stock", "fiscal"] }, r, en());
-    expect(body.split("\r\n").pop()).toBe("ref: biz=cafe; country=de; sites=one; needs=tables,stock,fiscal; card=sumup; hardware=have; plan=shop");
+    expect(body.split("\r\n").pop()).toBe("ref: biz=cafe; country=de; sites=one; needs=tables,stock,fiscal; card=sumup; hardware=have; plan=local"); // ut-docs#7299: the fiscal tick no longer raises the plan
   });
 
   test("skipped questions and empty needs are left out, everywhere", () => {
