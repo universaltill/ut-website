@@ -3,7 +3,7 @@
   "effective_from": "2026-10-24",
   "decided_by": "product owner",
   "decided_on": "2026-10-24",
-  "decision_source": "ut-docs#667, ut-docs#4193 (publication approved 2026-10-24)",
+  "decision_source": "ut-docs#667, ut-docs#4193 (publication approved 2026-10-24); Germany tse_choice: product owner 2026-11-29 (TSE is never part of a plan; the shop buys its own TSE and selects its provider; we sell no TSE)",
   "amounts_are": "integer minor units (cents/pence), net of VAT",
   "plans": ["local", "local_plus", "shop", "pro", "multi_location"],
   "enterprise_and_chains": "talk to us",
@@ -15,7 +15,8 @@
       "monthly_minor": {"local": 0, "local_plus": 1000, "shop": 2900, "pro": 4900, "multi_location": 12000},
       "annual_per_month_minor": {"local": 0, "local_plus": 833, "shop": 2417, "pro": 4083, "multi_location": 10000},
       "extra_location": {"monthly_minor": 3300, "annual_per_month_minor": 2750, "max_locations": 10},
-      "tse_per_main_till": null
+      "tse_per_main_till": null,
+      "tse_choice": null
     },
     "de": {
       "name": "Germany",
@@ -23,11 +24,12 @@
       "monthly_minor": {"local": 0, "local_plus": 1000, "shop": 2900, "pro": 4900, "multi_location": 12000},
       "annual_per_month_minor": {"local": 0, "local_plus": 833, "shop": 2417, "pro": 4083, "multi_location": 10000},
       "extra_location": {"monthly_minor": 3300, "annual_per_month_minor": 2750, "max_locations": 10},
-      "tse_per_main_till": {
-        "monthly_minor": 1200,
-        "applies_to": ["shop", "pro", "multi_location"],
-        "min_months_per_activated_till": 12,
-        "discountable": false,
+      "tse_per_main_till": null,
+      "tse_choice": {
+        "decided_on": "2026-11-29",
+        "bundled_in_plans": false,
+        "shop_selects_provider": true,
+        "we_sell_or_resell_tse": false,
         "satellites": "free"
       }
     },
@@ -37,7 +39,8 @@
       "monthly_minor": {"local": 0, "local_plus": 1000, "shop": 2900, "pro": 4900, "multi_location": 12000},
       "annual_per_month_minor": {"local": 0, "local_plus": 833, "shop": 2417, "pro": 4083, "multi_location": 10000},
       "extra_location": {"monthly_minor": 3300, "annual_per_month_minor": 2750, "max_locations": 10},
-      "tse_per_main_till": null
+      "tse_per_main_till": null,
+      "tse_choice": null
     }
   },
   "not_covered_by_this_decision": ["tr", "pt", "gcc", "rest_of_world"],

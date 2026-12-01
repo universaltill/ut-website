@@ -8,8 +8,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LOCALES, translated, MY_SERVED, RTL } from "./helpers/locales.js";
-// The German managed-TSE minimum term is read from the vendored price file, never typed twice.
-const TSE_MIN = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "data/plan-prices.json"), "utf8")).countries.de.tse_per_main_till.min_months_per_activated_till;
+// ut-docs#7299: no plan carries a TSE line; the shop buys its own TSE. The price file says so.
+const DE_PRICES = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "data/plan-prices.json"), "utf8")).countries.de;
+const OWN_TSE = "You buy your own, a device or a contract with your own provider, and pay the seller or provider directly; we provide the till software and charge nothing for a TSE on any plan.";
 // my.universaltill.com has no zh-cn tree (ut-my-shop/src/i18n/i18n.ts): that locale links to en-gb.
 // Which locales my. serves comes from the published list (cloud.manage), not from here.
 const MY = (l) => `https://my.universaltill.com/${MY_SERVED.includes(l) ? l : "en-gb"}/`;
@@ -120,7 +121,7 @@ test("a paid plan with the country skipped asks for the country, not 'not publis
   await expect(page.locator(".wiz-price-main")).toHaveText("Pick your country to see the price.");
 });
 
-test("Germany + Local Plus: price excl. VAT and no managed-TSE line; the TSE-law note is there", async ({ page }) => {
+test("Germany + Local Plus: price excl. VAT and no TSE line; the TSE-law note says the shop buys its own", async ({ page }) => {
   await page.goto("/en-gb/find-your-setup");
   await answer(page, { country: "de", needs: ["remote"] });
   await expect(page.locator(".wiz-result")).toHaveAttribute("data-plan", "plus");
@@ -128,27 +129,39 @@ test("Germany + Local Plus: price excl. VAT and no managed-TSE line; the TSE-law
   await expect(page.locator(".wiz-price-main")).toHaveText("€10 per month, excl. VAT");
   await expect(page.locator(".wiz-price-sub")).toHaveText("Or €8.33 per month when billed annually (two months free).");
   await expect(page.locator(".wiz-result")).toContainText("German law requires every business to have a TSE");
-  // ut-docs#5485: the law note names the managed line's minimum term, from the price file.
-  await expect(page.locator(".wiz-result")).toContainText(`That line has a minimum term of ${TSE_MIN} months for each activated main till; the plan itself has none.`);
+  await expect(page.locator(".wiz-result")).toContainText(OWN_TSE);
 });
 
-test("Germany + Multi-location without fiscal tick: the law note carries the managed-TSE minimum; the UK note does not", async ({ page }) => {
+test("Germany + Multi-location: the law note is there with no minimum term and no placeholder left; the UK has no note", async ({ page }) => {
+  expect(DE_PRICES.tse_per_main_till).toBeNull();
+  expect(DE_PRICES.tse_choice.we_sell_or_resell_tse).toBe(false);
   await page.goto("/en-gb/find-your-setup");
   await answer(page, { country: "de", sites: "few" });
-  await expect(page.locator(".wiz-result")).toContainText(`That line has a minimum term of ${TSE_MIN} months for each activated main till; the plan itself has none.`);
+  await expect(page.locator(".wiz-result")).toContainText(OWN_TSE);
+  await expect(page.locator(".wiz-result")).not.toContainText(/minimum term|managed|for each main till|[{}]/);
   await page.goto("/en-gb/find-your-setup");
   await answer(page, { country: "uk", needs: ["remote"] });
-  await expect(page.locator(".wiz-result")).not.toContainText("minimum term");
+  await expect(page.locator(".wiz-result")).not.toContainText(/minimum term|TSE/);
 });
 
-test("Germany + Shop with fiscal: managed-TSE line excl. VAT", async ({ page }) => {
+test("Germany + Shop: the plan price only, no TSE line", async ({ page }) => {
+  await page.goto("/en-gb/find-your-setup");
+  await answer(page, { country: "de", people: "upto2" });
+  await expect(page.locator(".wiz-result")).toHaveAttribute("data-plan", "shop");
+  await expect(page.locator(".wiz-price-main")).toHaveText("€29 per month, excl. VAT");
+  await expect(page.locator(".wiz-price-sub")).toHaveCount(1);
+  await expect(page.locator(".wiz-price-sub")).toHaveText("Or €24.17 per month when billed annually (two months free).");
+  await expect(page.locator(".wiz-price")).not.toContainText(/TSE|fiscal|main till/);
+});
+
+test("Germany + fiscal tick alone: the free app, and the result says the shop buys its own TSE", async ({ page }) => {
   await page.goto("/en-gb/find-your-setup");
   await answer(page, { country: "de", needs: ["fiscal"] });
-  await expect(page.locator(".wiz-price-main")).toHaveText("€29 per month, excl. VAT");
-  await expect(page.locator(".wiz-price-sub").nth(0)).toHaveText("Or €24.17 per month when billed annually (two months free).");
-  await expect(page.locator(".wiz-price-sub").nth(1)).toHaveText("Plus €12 per month, excl. VAT, for each main till (managed fiscal device). Not discounted, also on annual billing.");
-  await expect(page.locator(".wiz-price-sub")).toHaveCount(3);
-  await expect(page.locator(".wiz-price-sub").nth(2)).toHaveText("The fiscal device line has a minimum term of 12 months for each activated main till; the plan itself has none. If your plan ends before a till's 12 months are up, we keep its managed fiscal device (TSE) running, and billed, until they are.");
+  await expect(page.locator(".wiz-result")).toHaveAttribute("data-plan", "local");
+  await expect(page.locator(".wiz-result")).toHaveAttribute("data-route", "download");
+  await expect(page.locator(".wiz-result")).toContainText("In Germany you buy your own fiscal device (TSE) from a seller or provider. No plan includes one, and we charge nothing for it.");
+  await expect(page.locator(".wiz-result")).toContainText(OWN_TSE);
+  await expect(page.locator(".wiz-result")).not.toContainText(/managed|minimum term|for each main till/);
 });
 
 test("another euro country + fiscal: honest gap, no claim about the law", async ({ page }) => {
@@ -219,21 +232,15 @@ test("the wizard is in the sitemap and the old unprefixed URLs redirect", async 
   expect(r.headers()["location"]).toContain("/en-gb/find-your-setup");
 });
 
-test("German view: the same ladder in EUR and the +EUR 12 TSE line, in German", async ({ page }) => {
+test("German view: the same ladder in EUR, German number format, and no TSE line", async ({ page }) => {
   await page.goto("/de-de/find-your-setup");
-  await answer(page, { country: "de", needs: ["fiscal"] });
+  await answer(page, { country: "de", people: "upto2" });
   const t = (await page.locator(".wiz-price").innerText()).replace(/\u00a0/g, " ");
   // The price lines are legal-tier: German once a human approves them, English until then.
-  if (translated("de-de", "wiz.price.month")) {
-    expect(t).toContain("29 € pro Monat zzgl. MwSt.");
-    expect(t).toContain("12 € pro Monat zzgl. MwSt. für jede Haupt-Kasse");
-  } else {
-    expect(t).toContain("29 € per month, excl. VAT");
-    expect(t).toContain("12 € per month, excl. VAT, for each main till");
-  }
-  // The minimum term (legal-tier too): German once approved, English until then; the number comes from the price file.
-  if (!translated("de-de", "wiz.price.tsemin")) expect(t).toContain("minimum term of 12 months for each activated main till");
+  if (translated("de-de", "wiz.price.month")) expect(t).toContain("29 € pro Monat zzgl. MwSt.");
+  else expect(t).toContain("29 € per month, excl. VAT");
   expect(t).toContain("24,17 €"); // the number formatting follows the page locale either way
+  expect(t).not.toMatch(/12 €|TSE|main till|Haupt-Kasse|Mindestlaufzeit|minimum term/);
 });
 
 test("Multi-location shows 120 / 100.00 annual / extra 33 / 3 included / up to 10", async ({ page }) => {

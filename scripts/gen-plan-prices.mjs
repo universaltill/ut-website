@@ -28,12 +28,15 @@ for (const [docsKey, id] of Object.entries(MARKETS)) {
   const x = { monthly: units(c.extra_location.monthly_minor), annualPerMonth: units(need(c.extra_location.annual_per_month_minor, `${docsKey}.extra_location.annual_per_month_minor`)), maxLocations: c.extra_location.max_locations };
   if (extraLocation && JSON.stringify(extraLocation) !== JSON.stringify(x)) throw new Error("extra_location differs between markets; the wizard assumes one value");
   extraLocation = x;
-  if (c.tse_per_main_till) {
-    m.tsePerMainTill = units(c.tse_per_main_till.monthly_minor);
-    m.tseFromPlan = PLANS[c.tse_per_main_till.applies_to.map((p) => p).sort((a, b) => Object.values(PLANS).indexOf(PLANS[a]) - Object.values(PLANS).indexOf(PLANS[b]))[0]];
-    m.tseMinMonths = need(c.tse_per_main_till.min_months_per_activated_till, `${docsKey}.tse_per_main_till.min_months_per_activated_till`);
-    if (!Number.isInteger(m.tseMinMonths) || m.tseMinMonths < 1) throw new Error("tse_per_main_till.min_months_per_activated_till must be a positive integer");
-    if (c.tse_per_main_till.discountable !== false) throw new Error("the TSE line must be non-discountable");
+  // No plan carries a TSE line (product owner, 2026-11-29, ut-docs#7299): the shop buys
+  // its own TSE. The site has no copy and no code for a plan-level line any more, so a
+  // price file that brings one back must fail here, never be dropped silently.
+  if (c.tse_per_main_till) throw new Error(`${docsKey}.tse_per_main_till is set: the site shows no plan-level TSE line (ut-docs#7299); it needs its own copy and code first`);
+  // tse_choice: the market's law asks for a TSE and the shop buys its own. The page
+  // gets one flag, never a price or a vendor name.
+  if (c.tse_choice) {
+    if (c.tse_choice.bundled_in_plans !== false || c.tse_choice.we_sell_or_resell_tse !== false) throw new Error(`${docsKey}.tse_choice: bundled_in_plans and we_sell_or_resell_tse must be false`);
+    m.ownTse = true;
   }
   markets[id] = m;
 }
