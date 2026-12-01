@@ -412,6 +412,8 @@
   "dl.primary": {"description":"Label on the main (detected-platform) download button. One word.","review":"standard"},
   "dl.win.exe": {"description":"Download link label: Windows installer. '.exe' is a file extension, keep it.","review":"standard"},
   "dl.win.zip": {"description":"Download link label: portable Windows build. '.zip' is an extension, keep it.","review":"standard"},
+  "dl.win.store": {"description":"Download link label: opens the app's Microsoft Store listing (Windows card). Keep the brand name 'Microsoft Store' unchanged.","review":"standard"},
+  "dl.win.store.note": {"description":"Muted line under the Microsoft Store link: the Store listing is available in the United Kingdom only; elsewhere visitors use the installer above. Keep the availability statement exact.","review":"legal"},
   "dl.mac.dmg": {"description":"Download link label: macOS app disk image. '.dmg' extension, keep it.","review":"standard"},
   "dl.mac.tar": {"description":"Download link label: portable macOS build. '.tar.gz' extension, keep it.","review":"standard"},
   "dl.pi.deb": {"description":"Download link label: Raspberry Pi package. '.deb' extension, keep it.","review":"standard"},

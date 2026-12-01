@@ -412,6 +412,8 @@
   "dl.primary": "Download",
   "dl.win.exe": "Windows installer (.exe)",
   "dl.win.zip": "Portable (.zip)",
+  "dl.win.store": "Microsoft Store (UK only)",
+  "dl.win.store.note": "Microsoft Store: United Kingdom only. Everywhere else, use the installer above.",
   "dl.mac.dmg": "macOS app (.dmg)",
   "dl.mac.tar": "Portable (.tar.gz)",
   "dl.pi.deb": "Raspberry Pi (.deb)",
