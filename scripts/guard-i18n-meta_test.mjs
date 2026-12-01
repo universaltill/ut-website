@@ -174,7 +174,8 @@ test("real metadata: legal-tier count is pinned so re-classification shows in re
   // 72 (ut-docs#4962): wiz.gap.team removed; + wiz.q.people.hint, wiz.r.members2/5/50, wiz.r.roles, wiz.r.archive, wiz.gap.mobilesync/accountant/phone.
   // 73: + wiz.o.needs.archive (states the 7-to-10-year retention, review of ut-docs#4962).
   // 117: +3 pilot-page keys (#92: where.t/de/uk); 114: + 41 pricing/contact keys (pricing page and its meta, ut-docs#4963; the contact pilot card and note, ut-docs#1434).
-  assert.equal(Object.values(meta).filter((e) => e.review === "legal").length, 117);
+  // 118: + dl.win.store.note (UK-only Microsoft Store availability statement, ut-docs#6408); dl.win.store is standard.
+  assert.equal(Object.values(meta).filter((e) => e.review === "legal").length, 118);
 });
 
 test("core is only allowed on standard keys", () => {
