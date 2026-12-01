@@ -137,10 +137,18 @@ test.describe("live-payments legal pages", () => {
     for (const flow of ["Till check-in", "Usage statistics", "Problem reports", "Diagnostic mode", "Paid-plan cloud sync", "Plugin marketplace", "Update checks", "Barcode lookup", "Payment providers", "The app stores"]) {
       await expect(page.locator("h3", { hasText: flow })).toHaveCount(1);
     }
-    // The check-in is planned (ut-docs#6559): the notice must say so, and must not
-    // promise a control that is not in the released apps.
-    expect(body).toContain("planned");
-    expect(body).toContain("We will never send your sales, customers, staff or items.");
+    // The check-in shipped in 0.36.2 (ut-docs#6559, #7634): the notice states the shipped
+    // facts, the exact switch label, and no longer claims the shop name is sent.
+    expect(body).toContain("0.36.2");
+    expect(body).toContain("Send usage facts");
+    expect(body).not.toContain("planned: not in the released apps");
+    expect(body).not.toContain("the shop name you chose");
+    expect(body).toContain("We do not send your shop name or the till");
+    // A claimed or paired shop's check-in carries staff accounts (ut-docs#7634 review R1):
+    // the notice must say so and must not keep the flat "never ... staff" promise in section 1.
+    expect(body).toContain("staff accounts (user names, display names and roles, never PINs or passwords)");
+    expect(body).toContain("The check-in never carries your sales, customers or items");
+    expect(body).not.toContain("We never send your sales, customers, staff or items");
     expect(body).not.toContain("Press Stop sending");
     await page.goto("/en-gb/legal/privacy/");
     await expect(page.locator('article a[href="/en-gb/legal/app-privacy/"]')).toHaveCount(1);
