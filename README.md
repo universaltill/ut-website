@@ -173,6 +173,18 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   their `.html` forms are hand-kept 301s to en-gb). `scripts/gen-plan-prices.mjs` now also
   carries the extra-location annual price. Tests: `tests/pricing-page.spec.js`,
   `tests/contact-page.spec.js`.
+- **Tour page (ut-docs#7748), unlisted.** `src/pages/[...lang]/tour.astro` builds
+  `/en-gb/tour` only: English, `noindex`, no hreflang, not in the sitemap or the SEO
+  inventory, linked from no page (`tests/tour-page.spec.js` checks all of that). Phone
+  first; copy is the legal-approved wording (ut-docs `legal-reviews/2026-12-02-tour-page-claims-7748.md`),
+  so change it only with a new legal pass. Plan prices come from `planPriceStrings()` in
+  `src/lib/pricing.ts` (the pricing page's own keys), never typed. Its Open Graph /
+  Twitter tags go through BaseLayout's `head` slot. Assets live in `site/tour-assets/`
+  (served `X-Robots-Tag: noindex` by a hand-kept route): screenshots (`tour-<step>-phone.webp`,
+  `-till.webp`), the 9:16 slide PDF, its page-1 PNG and `og.png`; the PDF link's size is
+  read from the file at build. The demo video slot appears only when
+  `site/tour-assets/tour-demo.mp4` and `tour-demo-poster.webp` are both committed (after the
+  video's own claims check); CSP already allows `media-src 'self'`.
 - **Home page copy (ut-docs#4203).** `site/index.html` order: hero, `#why`
   (4 cards), `#free`, `#switch`, then the older sections, with `#close` (the
   closing "Start free" CTA + support mailbox) last. Claims there are checked

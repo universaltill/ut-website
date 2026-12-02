@@ -38,6 +38,51 @@ export const marketOf = (locale: string): string | null =>
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
 
+function formatters(locale: string, bcp47: string) {
+  // Digits follow the surrounding text, as in the wizard: Persian digits in fa, Latin elsewhere.
+  const numLocale = locale === 'fa-ir' ? bcp47 + '-u-nu-arabext' : bcp47 + '-u-nu-latn';
+  const num = (n: number) => new Intl.NumberFormat(numLocale).format(n);
+  // Whole amounts show no decimals; 24.17 keeps its cents (same rule as the wizard).
+  const money = (currency: string, amount: number) => {
+    const frac = Math.round(amount) === amount ? 0 : 2;
+    return new Intl.NumberFormat(numLocale, { style: 'currency', currency, minimumFractionDigits: frac, maximumFractionDigits: frac }).format(amount);
+  };
+  const date = new Intl.DateTimeFormat(numLocale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(PRICES.effectiveFrom + 'T00:00:00Z'));
+  return { num, money, date };
+}
+
+export interface PlanPriceStrings { plan: string; name: string; main: string; total: string | null; monthly: string | null }
+
+/**
+ * Plain-text price lines of one market's plans, from the SAME keys and the
+ * same formatting as the pricing page cards above (ut-docs#7748: the tour page
+ * shows them in its own cards, so its prices can never differ from /pricing).
+ * Text only; the caller escapes. The English page has no fallback keys.
+ */
+export function planPriceStrings(locale: string, bcp47: string, dict: Record<string, string>): { plans: PlanPriceStrings[]; vat: string; effective: string; includedLocations: number } {
+  const market = marketOf(locale);
+  if (!market) throw new Error(`planPriceStrings: no priced market for ${locale}`);
+  const { money, date } = formatters(locale, bcp47);
+  const tx = (key: string, vars: Record<string, string> = {}): string => {
+    const raw = dict[key];
+    if (raw == null) throw new Error(`pricing: missing key ${key} for ${locale}`);
+    return fill(raw, vars);
+  };
+  const mk = PRICES.markets[market];
+  const plans = ALL_PLANS.map((p) => {
+    const pl = mk.plans[p];
+    if (pl.monthly === 0) return { plan: p, name: tx('wiz.plan.' + p), main: tx('wiz.price.free'), total: null, monthly: null };
+    return {
+      plan: p,
+      name: tx('wiz.plan.' + p),
+      main: tx('pricing.price.annual', { price: money(mk.currency, pl.annualPerMonth) }),
+      total: tx('pricing.price.annual.total', { total: money(mk.currency, pl.monthly * 10) }),
+      monthly: tx('pricing.price.monthly', { price: money(mk.currency, pl.monthly) }),
+    };
+  });
+  return { plans, vat: tx('pricing.vat'), effective: tx('pricing.effective', { date }), includedLocations: PRICES.includedLocations };
+}
+
 export interface PricingResult { html: string; usedFallback: boolean }
 
 export function pricingHtml(locale: string, bcp47: string, dict: Record<string, string>): PricingResult {
@@ -51,15 +96,7 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
     usedFallback = true;
     return `<span lang="en" dir="ltr" data-i18n-fallback>${text}</span>`;
   };
-  // Digits follow the surrounding text, as in the wizard: Persian digits in fa, Latin elsewhere.
-  const numLocale = locale === 'fa-ir' ? bcp47 + '-u-nu-arabext' : bcp47 + '-u-nu-latn';
-  const num = (n: number) => new Intl.NumberFormat(numLocale).format(n);
-  // Whole amounts show no decimals; 24.17 keeps its cents (same rule as the wizard).
-  const money = (currency: string, amount: number) => {
-    const frac = Math.round(amount) === amount ? 0 : 2;
-    return new Intl.NumberFormat(numLocale, { style: 'currency', currency, minimumFractionDigits: frac, maximumFractionDigits: frac }).format(amount);
-  };
-  const date = new Intl.DateTimeFormat(numLocale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(PRICES.effectiveFrom + 'T00:00:00Z'));
+  const { num, money, date } = formatters(locale, bcp47);
   const talk = 'mailto:hello@universaltill.com?subject=Plans%20and%20pricing';
 
   const panel = (m: string): string => {
