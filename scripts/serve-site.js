@@ -55,6 +55,9 @@ const MIME = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
+  // The tour page's PDF and (once delivered) its demo video (ut-docs#7748); Azure serves both natively.
+  ".pdf": "application/pdf",
+  ".mp4": "video/mp4",
   ".xml": "application/xml; charset=utf-8",
   // .txt is NOT here: its type comes from the config's mimeTypes below, the
   // same as on Azure (ut-docs#4319 review) — so the test can't pass while
