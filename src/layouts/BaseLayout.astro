@@ -56,9 +56,12 @@ interface Props {
   chromeless?: boolean;
   /** Path (without language prefix) the canonical should name; defaults to path. */
   canonicalPath?: string;
+  /** Use `title` as the whole <title>, without the " — Universal Till" suffix
+   *  (a page whose own title already names the product, ut-docs#7748). */
+  rawTitle?: boolean;
 }
 
-const { title, description, lang, path, translatedLangs = LANGS, isFallback = false, noindex = false, keys = [], legalEnglish = false, chromeless = false, canonicalPath } = Astro.props;
+const { title, description, lang, path, translatedLangs = LANGS, isFallback = false, noindex = false, keys = [], legalEnglish = false, chromeless = false, canonicalPath, rawTitle = false } = Astro.props;
 const current = lang ?? DEFAULT_LANG;
 const dir = dirOf(current);
 const canonical = new URL(canonicalPath ? `/${current}${canonicalPath}` : isFallback || noindex ? `/${SOURCE_LOCALE}${path}` : Astro.url.pathname, Astro.site);
@@ -111,7 +114,7 @@ const alternates = isFallback || noindex
   {!isFallback && !noindex && <link rel="alternate" hreflang="x-default" href={new URL(`/${DEFAULT_LANG}${path}`, Astro.site).href} />}
   <link rel="alternate" type="application/rss+xml" title="Universal Till News" href={new URL(`/${current}/blog/rss.xml`, Astro.site).href} />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{title} — Universal Till</title>
+  <title>{rawTitle ? title : `${title} — Universal Till`}</title>
   <meta name="description" content={description} />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <!-- The site's own stylesheet, and the only one. Header, footer, .btn,
@@ -126,6 +129,8 @@ const alternates = isFallback || noindex
   <script defer src="/nav.js"></script>
   <!-- Cookie banner + GA4, only after Accept (ut-docs#3507). -->
   <script defer src="/consent.js"></script>
+  {/* Page-specific head tags: the tour page's Open Graph / Twitter card (ut-docs#7748). */}
+  <slot name="head" />
 </head>
 <body>
 

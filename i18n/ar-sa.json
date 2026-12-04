@@ -270,7 +270,7 @@
   "pluginspage.type.button": "الأزرار",
   "pluginspage.download": "نزّل أحدث إصدار",
   "pluginspage.norelease": "لا يوجد إصدار مُعبّأ بعد",
-  "pluginspage.footer": "هل تبني إضافتك الخاصة؟ كل إضافة هنا مرجع عملي — راجع <a href=\"https://github.com/universaltill/ut-docs\">ut-docs</a> للاطلاع على مرجع ملف تعريف الإضافة (manifest) وقرارات التصميم المعماري (ADRs).",
+  "pluginspage.footer": "هل تبني إضافتك الخاصة؟ كل إضافة هنا مرجع عملي — راجع <a href=\"https://github.com/universaltill/universal-till/blob/main/docs/plugin_guidelines.md\">إرشادات تطوير الإضافات</a> لمعرفة كيفية بناء الإضافة وما يحتويه ملف تعريفها (manifest).",
   "pluginspage.free": "مجانية",
   "pluginspage.kind.payment": "دفع",
   "pluginspage.kind.integration": "تكامل",

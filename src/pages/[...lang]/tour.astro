@@ -1,0 +1,287 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import BaseLayout, { SOURCE_LOCALE, bcp47 } from '../../layouts/BaseLayout.astro';
+import { I18N } from '../../lib/marketingPages';
+import { planPriceStrings } from '../../lib/pricing';
+
+// Tour page (ut-docs#7748): unlisted, noindex, English only, shared by link
+// and read on a phone. Copy is the legal-approved wording (legal record
+// ut-docs legal-reviews/2026-12-02-tour-page-claims-7748.md); keep each
+// qualifier on the same card/section as its claim. No amount is typed here:
+// the plan lines come from the pricing page's own keys (src/lib/pricing.ts).
+// Not in the sitemap, not linked from any page (tests/tour-page.spec.js).
+export function getStaticPaths() {
+  return [{ params: { lang: SOURCE_LOCALE } }];
+}
+
+const ORIGIN = 'https://www.universaltill.com';
+const ASSETS = path.join(process.cwd(), 'site/tour-assets');
+const mb = (f: string) => (fs.statSync(path.join(ASSETS, f)).size / (1024 * 1024)).toFixed(1);
+const pdfLabel = `Download this tour (PDF, ${mb('universal-till-tour.pdf')} MB)`;
+// The video slot appears only once the vertical cut AND its poster are
+// committed (after the video's own claims check, legal record finding M5).
+const hasVideo = fs.existsSync(path.join(ASSETS, 'tour-demo.mp4')) && fs.existsSync(path.join(ASSETS, 'tour-demo-poster.webp'));
+
+const pricing = planPriceStrings('en-gb', bcp47('en-gb'), I18N['en-gb']);
+// The annual total leads; the pricing page's "(two months free)" fragment is
+// split off here (legal copy, S5 build note), never reworded.
+const total = (s: string | null) => (s ?? '').replace(/ \(two months free\)$/, '');
+const FEATURE: Record<string, string> = {
+  local: 'The till app on your own hardware.',
+  plus: 'Manage your shop from a browser.',
+  shop: 'Up to 2 people besides you can manage the shop from a browser.',
+  pro: 'Up to 5 people besides you; create your own staff roles.',
+  multi: `Includes ${pricing.includedLocations} locations; extra locations cost more (see full plan details).`,
+};
+
+const shot = (id: string) => ({ phone: `/tour-assets/tour-${id}-phone.webp`, till: `/tour-assets/tour-${id}-till.webp` });
+const DAY = [
+  { id: 'sell', caption: 'Scan a barcode and the item goes in the basket.', alt: 'Till sale screen on a phone: a basket with a croissant pack and a white bread loaf, a barcode field and a Pay £8.40 button.' },
+  { id: 'pay', caption: 'Take cash, or card with your card reader or card machine. The sale is done.', alt: 'Tender screen on a phone with Cash, Card and Card reader buttons.' },
+  { id: 'receipt', caption: 'Print a receipt if the customer wants one.', alt: 'Completed £8.40 cash sale asking "Would you like a receipt?" with Print receipt and No receipt buttons.' },
+  { id: 'add-item', caption: 'Add a new product and give it its barcode.', alt: 'New item form with barcode 2001234567893, name Oat Flapjack and price 1.80 filled in.' },
+  { id: 'eod', caption: 'At closing, run the end-of-day report and print it.', alt: 'End-of-day screen after Run end-of-day report: Report generated and printed, Net £16.80.' },
+];
+const PHONE_W = 780, PHONE_H = 1320;
+---
+
+<BaseLayout
+  title="Universal Till: a quick tour"
+  rawTitle={true}
+  description="A till app that runs on a device you already have. Free plan on your own hardware."
+  lang={SOURCE_LOCALE}
+  path="/tour/"
+  translatedLangs={[SOURCE_LOCALE]}
+  noindex={true}
+>
+  <Fragment slot="head">
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Universal Till" />
+    <meta property="og:title" content="Universal Till: a quick tour" />
+    <meta property="og:description" content="A till app that runs on a device you already have. Free plan on your own hardware." />
+    <meta property="og:url" content={`${ORIGIN}/en-gb/tour/`} />
+    <meta property="og:image" content={`${ORIGIN}/tour-assets/og.png`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Universal Till sale screen on a phone, with a basket of demo items." />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Universal Till: a quick tour" />
+    <meta name="twitter:description" content="A till app that runs on a device you already have. Free plan on your own hardware." />
+    <meta name="twitter:image" content={`${ORIGIN}/tour-assets/og.png`} />
+  </Fragment>
+
+  <div class="tour">
+    <div class="tour-flow">
+      <section class="tour-step" id="s1">
+        <div class="tour-in">
+          <h1>A till for your shop, on a device you already have</h1>
+          <p class="lead">Ring up sales, print receipts, keep track of stock and close the day.</p>
+          <p>Runs on a Windows PC, Mac, Linux PC, Raspberry Pi or Android tablet or phone. Details below.</p>
+          <div class="tour-actions">
+            <a class="btn primary" href="/en-gb/pilot">Join the pilot</a>
+            <a class="btn ghost" href="/tour-assets/universal-till-tour.pdf">{pdfLabel}</a>
+          </div>
+        </div>
+      </section>
+
+      {hasVideo && (
+        <section class="tour-step band" id="video">
+          <div class="tour-in">
+            <h2>Watch the demo</h2>
+            <video class="tour-video" controls playsinline preload="none" poster="/tour-assets/tour-demo-poster.webp" width="1080" height="1920" aria-label="Demo of Universal Till">
+              <source src="/tour-assets/tour-demo.mp4" type="video/mp4" />
+            </video>
+          </div>
+        </section>
+      )}
+
+      <section class="tour-step band" id="s2">
+        <div class="tour-in">
+          <h2>Why Universal Till</h2>
+          <div class="tour-cards">
+            <div class="tour-card"><h3>Free to start.</h3><p>The till app on your own device has no monthly fee. You provide the device, printer and scanner.</p></div>
+            <div class="tour-card"><h3>Never charged per till.</h3><p>Our software is never charged per till.</p></div>
+            <div class="tour-card"><h3>Your data is yours.</h3><p>Export your receipts and reports and keep them yourself.</p></div>
+            <div class="tour-card"><h3>No minimum term on monthly billing.</h3><p>Cancel any time; it stops at the end of the month you have paid for. Annual billing is paid up front. Plans renew automatically until you cancel.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tour-step" id="s3">
+        <div class="tour-in">
+          <h2>A day in the shop</h2>
+          <ol class="tour-day">
+            {DAY.map((d, i) => (
+              <li>
+                <figure>
+                  <picture>
+                    <source media="(min-width: 900px)" srcset={shot(d.id).till} width="1024" height="600" />
+                    <img src={shot(d.id).phone} width={PHONE_W} height={PHONE_H} alt={d.alt} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} decoding="async" />
+                  </picture>
+                  <figcaption><span class="tour-num" aria-hidden="true">{i + 1}</span>{d.caption}</figcaption>
+                </figure>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section class="tour-step band" id="s4">
+        <div class="tour-in">
+          <h2>Internet down? Keep selling.</h2>
+          <p>A sale completes on the till with no internet at all.</p>
+          <p>Tills in the shop catch up with each other when they reconnect.</p>
+          <p class="tour-qual"><strong>Card payments need a connection.</strong> A connected card reader needs the internet to take a card. A card machine that is not connected to the till works on its own connection; you record the payment on the till.</p>
+          <figure>
+            <picture>
+              <source media="(min-width: 900px)" srcset={shot('offline').till} width="1024" height="600" />
+              <img src={shot('offline').phone} width={PHONE_W} height={PHONE_H} alt="Completed £8.40 cash sale on a phone, with the status bar showing Offline." loading="lazy" decoding="async" />
+            </picture>
+            <figcaption>Cash sale completing while the till is offline.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="tour-step" id="s5">
+        <div class="tour-in">
+          <h2>Plans</h2>
+          <p class="tour-vat"><strong>{pricing.vat}</strong></p>
+          <div class="tour-cards">
+            {pricing.plans.map((p) => (
+              <div class="tour-card tour-plan" data-tour-plan={p.plan}>
+                <h3>{p.name}</h3>
+                {p.total ? (
+                  <>
+                    <p class="tour-price" data-tour-price="total">{total(p.total)}</p>
+                    <p data-tour-price="main">{p.main}</p>
+                    <p data-tour-price="monthly">{p.monthly}</p>
+                  </>
+                ) : (
+                  <p class="tour-price" data-tour-price="main">{p.main}</p>
+                )}
+                <p class="tour-feat">{FEATURE[p.plan]}</p>
+              </div>
+            ))}
+          </div>
+          <p>{pricing.effective}</p>
+          <div class="tour-actions">
+            <a class="btn ghost" href="/en-gb/pricing">See full plan details</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="tour-step band" id="s6">
+        <div class="tour-in">
+          <h2>Switching from your current till</h2>
+          <div class="tour-card"><h3>Free pilot.</h3><p>We are taking a small number of UK shops as free pilots.</p></div>
+          <ul class="tour-list">
+            <li>In the pilot we set it up with you remotely: we import your product list, check your products and prices with you, and give you a short training call.</li>
+            <li>You run it next to your current till for a short time before you go live.</li>
+            <li>We ask for honest feedback as you use it. No hardware is supplied.</li>
+            <li>Or do it yourself: import a CSV or Excel file with product names and prices. Exports from Loyverse, Square, SumUp and Shopify are recognised automatically.</li>
+            <li>You see a preview before anything is saved.</li>
+          </ul>
+          <figure>
+            <picture>
+              <source media="(min-width: 900px)" srcset={shot('import').till} width="1024" height="600" />
+              <img src={shot('import').phone} width={PHONE_W} height={PHONE_H} alt="Import preview on a phone: 5 ready to import, 0 will be skipped, with each product's price, barcode and category." loading="lazy" decoding="async" />
+            </picture>
+            <figcaption>Import preview before saving.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="tour-step tour-last" id="s7">
+        <div class="tour-in">
+          <h2>What you need</h2>
+          <ul class="tour-list">
+            <li>A device: a Windows 10 or 11 PC (64-bit), a Mac with Apple Silicon (M1 or newer), a Raspberry Pi 4 or 5, a 64-bit Linux PC, or an Android 7.0+ tablet or phone (Android app from our website).</li>
+            <li>A receipt printer: network, USB, or a regular office printer.</li>
+            <li>A cash drawer that plugs into the receipt printer.</li>
+            <li>A barcode scanner, USB or Bluetooth. Bluetooth scales work too.</li>
+            <li>Card payments: a SumUp or Stripe card reader, or any card machine you already have, used next to the till.</li>
+          </ul>
+        </div>
+      </section>
+
+      <div class="tour-cta"><a class="btn primary" href="/en-gb/pilot">Join the pilot</a></div>
+    </div>
+
+    <section class="tour-step band" id="s8">
+      <div class="tour-in">
+        <h2>Contact</h2>
+        <div class="tour-actions">
+          <a class="btn primary" href="/en-gb/pilot">Join the pilot</a>
+        </div>
+        <p>Questions? Email <span class="tour-nowrap"><a class="tour-mail" href="mailto:hello@universaltill.com">hello@universaltill.com</a>.</span> We usually reply within a couple of days.</p>
+        <div class="tour-actions">
+          <a class="btn ghost" href="/tour-assets/universal-till-tour.pdf">{pdfLabel}</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="tour-smallprint">
+      <div class="tour-in">
+        <p>SumUp, Stripe, Loyverse, Square, Shopify, Windows, Mac, Raspberry Pi, Android and Linux are trade marks of their owners. We name them only to say what works with Universal Till. We are not endorsed by them.</p>
+        <p>Universal Till is a product of Task Runner Technology LTD, registered in England and Wales, company number 11442274.</p>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  /* Tour page only (ut-docs#7748). Phone first: one column, 18px body, 48px+ targets. */
+  body:has(.tour) .nav { position: static; }
+  /* English only: the language pill would lead to /<lang>/tour, which does not exist (404). */
+  body:has(.tour) .lang-link { display: none; }
+  main .tour { font-size: 1.125rem; line-height: 1.55; color: var(--ink); }
+  main .tour .tour-step { padding-block: 40px; }
+  main .tour .tour-step.band { background: var(--band); }
+  main .tour .tour-in { max-width: 40rem; margin-inline: auto; padding-inline: 16px; }
+  main .tour h1 { font-size: clamp(1.875rem, 1.2rem + 3vw, 2.75rem); line-height: 1.2; margin: 0 0 16px; }
+  main .tour h2 { font-size: clamp(1.625rem, 1.1rem + 2.2vw, 2.125rem); line-height: 1.2; margin: 0 0 16px; }
+  main .tour h3 { font-size: 1.375rem; line-height: 1.25; margin: 0 0 8px; }
+  main .tour p { margin: 0 0 16px; font-size: 1.125rem; color: var(--ink); }
+  main .tour .lead { font-size: 1.25rem; }
+  main .tour .tour-actions { display: flex; flex-direction: column; gap: 12px; margin: 24px 0 8px; }
+  main .tour .btn, .tour-cta .btn { display: flex; align-items: center; justify-content: center; min-height: 56px; width: 100%; box-sizing: border-box; font-size: 1.125rem; font-weight: 600; border-radius: 12px; text-align: center; }
+  main .tour .btn.primary { background: var(--brand); color: #fff; }
+  main .tour .btn.ghost { border: 2px solid var(--brand); color: var(--brand); background: #fff; }
+  main .tour a:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 12px; }
+  main .tour .tour-mail { display: inline-block; padding-block: 11px; color: var(--brand); text-decoration: underline; }
+  main .tour .tour-nowrap { white-space: nowrap; }
+  main .tour .tour-cards { display: grid; gap: 16px; margin-bottom: 24px; }
+  main .tour .tour-card { background: #fff; border: 1px solid var(--border); border-inline-start: 4px solid var(--brand); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  main .tour .tour-cards .tour-card { margin-bottom: 0; }
+  main .tour .tour-card p:last-child { margin-bottom: 0; }
+  main .tour .tour-price { font-size: 1.25rem; font-weight: 700; }
+  main .tour .tour-feat { border-top: 1px solid var(--border); padding-top: 12px; }
+  main .tour .tour-vat { margin-bottom: 24px; }
+  main .tour .tour-qual { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; }
+  main .tour .tour-list { margin: 0 0 24px; padding-inline-start: 1.2em; }
+  main .tour .tour-list li { padding-block: 8px; font-size: 1.125rem; }
+  main .tour ol.tour-day { list-style: none; margin: 0; padding: 0; display: grid; gap: 40px; }
+  main .tour figure { margin: 0; }
+  main .tour figure img { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 12px 30px rgba(15, 23, 42, .10); background: #fff; }
+  main .tour figcaption { margin-top: 12px; font-size: 1.125rem; display: flex; gap: 12px; align-items: flex-start; }
+  main .tour .tour-num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; font-size: 1rem; }
+  main .tour .tour-video { display: block; width: 100%; max-height: 80svh; height: auto; aspect-ratio: 9 / 16; margin-inline: auto; border-radius: 16px; border: 1px solid var(--border); }
+  main .tour .tour-last { padding-block-end: 96px; }
+  main .tour .tour-smallprint { padding-block: 24px 40px; }
+  main .tour .tour-smallprint p { font-size: 1rem; color: var(--ink-soft); }
+  .tour-cta { position: sticky; bottom: 0; z-index: 10; background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -6px 16px rgba(15, 23, 42, .08); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  body:has(#consent-banner:not([hidden])) .tour-cta { display: none; }
+  @media (min-width: 900px) {
+    main .tour .tour-in { max-width: 46rem; }
+    main .tour .tour-actions { flex-direction: row; flex-wrap: wrap; }
+    main .tour .tour-actions .btn { width: auto; padding-inline: 1.6rem; }
+    .tour-cta .btn { width: 100%; max-width: 28rem; margin-inline: auto; }
+    main .tour .tour-video { max-width: 360px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    main .tour .btn, .tour-cta .btn { transition: none; }
+    main .tour .btn:hover, .tour-cta .btn:hover { transform: none; }
+  }
+</style>

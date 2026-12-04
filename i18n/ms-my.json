@@ -270,7 +270,7 @@
   "pluginspage.type.button": "Butang",
   "pluginspage.download": "Muat turun yang terkini",
   "pluginspage.norelease": "Belum ada keluaran berpek",
-  "pluginspage.footer": "Membina sendiri? Mana-mana plugin di sini ialah rujukan yang berfungsi — lihat <a href=\"https://github.com/universaltill/ut-docs\">ut-docs</a> untuk rujukan manifes plugin dan ADR.",
+  "pluginspage.footer": "Membina sendiri? Mana-mana plugin di sini ialah rujukan yang berfungsi — lihat <a href=\"https://github.com/universaltill/universal-till/blob/main/docs/plugin_guidelines.md\">garis panduan pembangunan plugin</a> untuk cara plugin dibina dan kandungan manifesnya.",
   "pluginspage.free": "Percuma",
   "pluginspage.kind.payment": "Pembayaran",
   "pluginspage.kind.integration": "Integrasi",

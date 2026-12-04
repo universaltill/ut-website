@@ -279,7 +279,7 @@
   "pluginspage.type.button": "Schaltflächen",
   "pluginspage.download": "Neueste Version herunterladen",
   "pluginspage.norelease": "Noch kein paketiertes Release",
-  "pluginspage.footer": "Sie entwickeln ein eigenes Plugin? Jedes Plugin hier ist eine funktionierende Vorlage – die Referenz zum Plugin-Manifest und die ADRs finden Sie in <a href=\"https://github.com/universaltill/ut-docs\">ut-docs</a>.",
+  "pluginspage.footer": "Sie entwickeln ein eigenes Plugin? Jedes Plugin hier ist eine funktionierende Vorlage – wie ein Plugin aufgebaut ist und was sein Manifest enthält, steht in den <a href=\"https://github.com/universaltill/universal-till/blob/main/docs/plugin_guidelines.md\">Richtlinien zur Plugin-Entwicklung</a>.",
   "pluginspage.free": "Kostenlos",
   "pluginspage.kind.payment": "Zahlung",
   "pluginspage.kind.integration": "Integration",

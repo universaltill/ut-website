@@ -270,7 +270,7 @@
   "pluginspage.type.button": "Κουμπιά",
   "pluginspage.download": "Λήψη τελευταίας έκδοσης",
   "pluginspage.norelease": "Δεν υπάρχει ακόμη πακεταρισμένη έκδοση",
-  "pluginspage.footer": "Φτιάχνετε το δικό σας; Κάθε πρόσθετο εδώ αποτελεί λειτουργικό παράδειγμα — δείτε το <a href=\"https://github.com/universaltill/ut-docs\">ut-docs</a> για την αναφορά του manifest πρόσθετων και τα ADR.",
+  "pluginspage.footer": "Φτιάχνετε το δικό σας; Κάθε πρόσθετο εδώ αποτελεί λειτουργικό παράδειγμα — δείτε τις <a href=\"https://github.com/universaltill/universal-till/blob/main/docs/plugin_guidelines.md\">οδηγίες ανάπτυξης πρόσθετων</a> για το πώς κατασκευάζεται ένα πρόσθετο και τι περιέχει το manifest του.",
   "pluginspage.free": "Δωρεάν",
   "pluginspage.kind.payment": "Πληρωμή",
   "pluginspage.kind.integration": "Ενσωμάτωση",

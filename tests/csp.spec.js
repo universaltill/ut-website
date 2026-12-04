@@ -56,6 +56,7 @@ const ALL_PAGES = [
   "/en-gb/blog",
   `/en-gb/blog/${FIRST_SLUG}`,
   "/en-gb/plugins",
+  "/en-gb/tour/",
 ];
 
 async function collectCspViolations(page) {
