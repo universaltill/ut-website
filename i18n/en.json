@@ -343,7 +343,7 @@
   "pluginspage.type.button": "Buttons",
   "pluginspage.download": "Download latest",
   "pluginspage.norelease": "No packaged release yet",
-  "pluginspage.footer": "Building your own? Any plugin here is a working reference — see <a href=\"https://github.com/universaltill/ut-docs\">ut-docs</a> for the plugin manifest reference and ADRs.",
+  "pluginspage.footer": "Building your own? Any plugin here is a working reference — see the <a href=\"https://github.com/universaltill/universal-till/blob/main/docs/plugin_guidelines.md\">plugin development guidelines</a> for how a plugin is built and what its manifest contains.",
   "pluginspage.free": "Free",
   "pluginspage.kind.payment": "Payment",
   "pluginspage.kind.integration": "Integration",

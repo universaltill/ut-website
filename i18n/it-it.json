@@ -270,7 +270,7 @@
   "pluginspage.type.button": "Pulsanti",
   "pluginspage.download": "Scarica l'ultima versione",
   "pluginspage.norelease": "Nessun rilascio pacchettizzato per ora",
-  "pluginspage.footer": "Stai creando il tuo plugin? Ogni plugin qui presente è un riferimento funzionante: consulta <a href=\"https://github.com/universaltill/ut-docs\">ut-docs</a> per il riferimento al manifest dei plugin e gli ADR.",
+  "pluginspage.footer": "Stai creando il tuo plugin? Ogni plugin qui presente è un riferimento funzionante: consulta le <a href=\"https://github.com/universaltill/universal-till/blob/main/docs/plugin_guidelines.md\">linee guida per lo sviluppo dei plugin</a> per vedere come è costruito un plugin e cosa contiene il suo manifest.",
   "pluginspage.free": "Gratuito",
   "pluginspage.kind.payment": "Pagamento",
   "pluginspage.kind.integration": "Integrazione",
