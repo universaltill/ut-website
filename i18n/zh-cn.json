@@ -279,7 +279,7 @@
   "pluginspage.type.button": "按钮",
   "pluginspage.download": "下载最新版本",
   "pluginspage.norelease": "暂无打包发布版本",
-  "pluginspage.footer": "想开发自己的插件？这里的每个插件都是可运行的参考实现——插件清单参考和 ADR 请参见 <a href=\"https://github.com/universaltill/ut-docs\">ut-docs</a>。",
+  "pluginspage.footer": "想开发自己的插件？这里的每个插件都是可运行的参考实现——插件的构建方式及其清单内容请参见<a href=\"https://github.com/universaltill/universal-till/blob/main/docs/plugin_guidelines.md\">插件开发指南</a>。",
   "pluginspage.free": "免费",
   "pluginspage.kind.payment": "支付",
   "pluginspage.kind.integration": "集成",

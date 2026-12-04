@@ -279,7 +279,7 @@
   "pluginspage.type.button": "Düğmeler",
   "pluginspage.download": "En son sürümü indir",
   "pluginspage.norelease": "Henüz paketlenmiş sürüm yok",
-  "pluginspage.footer": "Kendi eklentinizi mi geliştiriyorsunuz? Buradaki her eklenti çalışan bir örnektir — eklenti manifest referansı ve ADR'ler için <a href=\"https://github.com/universaltill/ut-docs\">ut-docs</a> deposuna bakın.",
+  "pluginspage.footer": "Kendi eklentinizi mi geliştiriyorsunuz? Buradaki her eklenti çalışan bir örnektir — bir eklentinin nasıl oluşturulduğunu ve manifestinin neler içerdiğini <a href=\"https://github.com/universaltill/universal-till/blob/main/docs/plugin_guidelines.md\">eklenti geliştirme yönergelerinde</a> bulabilirsiniz.",
   "pluginspage.free": "Ücretsiz",
   "pluginspage.kind.payment": "Ödeme",
   "pluginspage.kind.integration": "Entegrasyon",
