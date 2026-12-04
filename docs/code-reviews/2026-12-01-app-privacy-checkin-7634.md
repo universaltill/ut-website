@@ -38,3 +38,11 @@ Pre-flight: review record: updated (this file). Legal record: updated (ut-docs `
 
 - ut-docs#7657 (`EnsureRegistered` guards); when it ships, the plugin and TSE carve-out in "When" can go.
 - Owner questions Q1-Q6 in the legal record.
+
+## Update 2026-12-04 (ut-docs#7716, legal record 2026-12-04 s.10)
+
+- C1: folded in the owner-approved s.6c text (2026-12-03): shop name, till name, city sent; new Why; 13-month deletion; Stopping; new section 1A. The false "we do not send your shop name" sentence is removed.
+- C2: `/privacy` now redirects (301) to `/en-gb/legal/app-privacy/` (shipped tills print `universaltill.com/privacy`).
+- C3 (default, owner #7634 Q1 pending): "Version 1.2 · 2026-12-04"; the DRAFT banner now says only that sections marked "not in the released apps yet" are not in force. Owner may change the version line.
+- C4 (default, owner #7634 Q5 pending): the set-up data of a claimed or paired shop, staff accounts included, is processor data (section 5, DPA).
+- C6 (receipt sentence, `checkin-notice-v4`) is deliberately not here: it ships with the till release that carries the screen. No anchors needed now.
