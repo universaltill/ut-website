@@ -173,6 +173,57 @@ test.describe("live-payments legal pages", () => {
     await expect(page.locator('article a[href="/en-gb/legal/app-privacy/"]')).toHaveCount(1);
   });
 
+  test("marketplace publisher terms and content guidelines are published, in force, with no draft marker (ut-docs#6400)", async ({ page }) => {
+    await page.goto("/en-gb/legal/marketplace-terms/");
+    await expect(page.locator("h1")).toHaveText("Marketplace publisher terms");
+    let body = await page.locator("article").innerText();
+    expect(body).toContain("Version 1.0 (marketplace-terms-v1.0)");
+    for (const h of ["Who may publish", "Accepting these terms", "Reports and what we do with them", "Appeals", "Liability", "Law and disputes"]) {
+      await expect(page.locator("h2", { hasText: h })).toBeVisible();
+    }
+    expect(body).toContain("law of England and Wales");
+    expect(body).toContain("\u00a3250");
+    expect(body).toContain("support@universaltill.com");
+    await expect(page.locator('article a[href="/en-gb/legal/marketplace-content-guidelines/"]').first()).toBeVisible();
+
+    await page.goto("/en-gb/legal/marketplace-content-guidelines/");
+    await expect(page.locator("h1")).toHaveText("Marketplace content guidelines");
+    const guide = await page.locator("article").innerText();
+    expect(guide).toContain("Version 1.0 (marketplace-content-guidelines-v1.0)");
+    for (const w of ["Malware", "Deception", "Illegal content", "Adult, gambling", "Harvesting personal data", "Bypassing app store billing or age rules", "Report this listing"]) {
+      expect(guide).toContain(w);
+    }
+    await expect(page.locator("h2", { hasText: "Artificial intelligence" })).toBeVisible();
+    await expect(page.locator('article a[href="/en-gb/legal/marketplace-terms/"]').first()).toBeVisible();
+
+    expect(body).toContain("effective 2026-12-08");
+    expect(guide).toContain("effective 2026-12-08");
+    expect(body).toContain("confirm by reply that you accept");
+    expect(body).toContain("gross negligence");
+    // A published legal page carries no draft marker, placeholder, open point or bracket (ut-docs#6400).
+    for (const text of [body, guide]) {
+      for (const re of [/draft/i, /placeholder/i, /owner to (confirm|decide)/i, /open (legal )?question/i, /\bTODO\b|\bTBD\b|\bTBC\b|\bXX+\b/, /[\[\]{}<>]/]) {
+        expect(text, `must not match ${re}`).not.toMatch(re);
+      }
+    }
+  });
+
+  test("the marketplace pages have a chrome-less in-app view", async ({ page }) => {
+    for (const slug of ["marketplace-terms", "marketplace-content-guidelines"]) {
+      await page.goto(`/en-gb/app/legal/${slug}/`);
+      await expect(page.locator("h1")).toBeVisible();
+      await expect(page.locator(".nav-actions")).toHaveCount(0);
+    }
+  });
+
+  test("the unprefixed marketplace legal paths redirect to the English pages (ut-docs#6400)", async () => {
+    const cfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "site/staticwebapp.config.json"), "utf8"));
+    for (const slug of ["marketplace-terms", "marketplace-content-guidelines"]) {
+      const r = cfg.routes.find((x) => x.route === `/legal/${slug}`);
+      expect(r).toMatchObject({ redirect: `/en-gb/legal/${slug}/`, statusCode: 301 });
+    }
+  });
+
   test("universaltill.com/privacy, printed in the till notices, reaches the app privacy notice (ut-docs#7716 H1)", async () => {
     const cfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "site/staticwebapp.config.json"), "utf8"));
     const r = cfg.routes.find((x) => x.route === "/privacy");
