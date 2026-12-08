@@ -1,4 +1,5 @@
 ---
+import { helpLocaleFor } from '../lib/helpLocales';
 import { I18N, langPillLabel, langPillText } from '../lib/marketingPages';
 import { LANGS, SOURCE_LOCALE, dirOf, infoOf } from '../lib/locales';
 import { esc, fallbackNoteHtml } from '../lib/chrome';
@@ -55,9 +56,12 @@ interface Props {
   chromeless?: boolean;
   /** Path (without language prefix) the canonical should name; defaults to path. */
   canonicalPath?: string;
+  /** Use `title` as the whole <title>, without the " — Universal Till" suffix
+   *  (a page whose own title already names the product, ut-docs#7748). */
+  rawTitle?: boolean;
 }
 
-const { title, description, lang, path, translatedLangs = LANGS, isFallback = false, noindex = false, keys = [], legalEnglish = false, chromeless = false, canonicalPath } = Astro.props;
+const { title, description, lang, path, translatedLangs = LANGS, isFallback = false, noindex = false, keys = [], legalEnglish = false, chromeless = false, canonicalPath, rawTitle = false } = Astro.props;
 const current = lang ?? DEFAULT_LANG;
 const dir = dirOf(current);
 const canonical = new URL(canonicalPath ? `/${current}${canonicalPath}` : isFallback || noindex ? `/${SOURCE_LOCALE}${path}` : Astro.url.pathname, Astro.site);
@@ -83,6 +87,7 @@ const pagePath = path === '/' ? '' : path;
 // Every link stays inside the current locale, English included: an unprefixed
 // URL says nothing about language, so choosing English after Turkish would
 // land on a page that still renders Turkish from the stored preference.
+const LH = `/${helpLocaleFor(current)}/help/`; // ar has no help pages (ut-docs#6948)
 const L = (p: string) => `/${current}${p === '/' ? '' : p}` || '/';
 
 // hreflang alternates for THIS page in every language — the pairing that
@@ -109,7 +114,7 @@ const alternates = isFallback || noindex
   {!isFallback && !noindex && <link rel="alternate" hreflang="x-default" href={new URL(`/${DEFAULT_LANG}${path}`, Astro.site).href} />}
   <link rel="alternate" type="application/rss+xml" title="Universal Till News" href={new URL(`/${current}/blog/rss.xml`, Astro.site).href} />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{title} — Universal Till</title>
+  <title>{rawTitle ? title : `${title} — Universal Till`}</title>
   <meta name="description" content={description} />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <!-- The site's own stylesheet, and the only one. Header, footer, .btn,
@@ -124,6 +129,8 @@ const alternates = isFallback || noindex
   <script defer src="/nav.js"></script>
   <!-- Cookie banner + GA4, only after Accept (ut-docs#3507). -->
   <script defer src="/consent.js"></script>
+  {/* Page-specific head tags: the tour page's Open Graph / Twitter card (ut-docs#7748). */}
+  <slot name="head" />
 </head>
 <body>
 
@@ -155,7 +162,7 @@ const alternates = isFallback || noindex
     <a href={`${L('/')}#hardware`} data-i18n="nav.hardware" set:html={F('nav.hardware')}></a>
     <a href={L('/plugins/')} data-i18n="nav.plugins" set:html={F('nav.plugins')}></a>
     <a href={L('/blog/')} data-i18n="nav.news" set:html={F('nav.news')}></a>
-    <a href={L('/help/')} data-i18n="nav.help" set:html={F('nav.help')}></a>
+    <a href={LH} data-i18n="nav.help" set:html={F('nav.help')}></a>
     <a href={L('/pricing')} data-i18n="nav.pricing" set:html={F('nav.pricing')}></a>
     <a href={`${L('/')}#about`} data-i18n="nav.about" set:html={F('nav.about')}></a>
   </nav>
@@ -204,7 +211,7 @@ const alternates = isFallback || noindex
        this footer link-for-link (only .foot-tagline's presence), but no
        reason to let it drift anyway. -->
   <p class="foot-legal">
-    <a href={L('/help/')} data-i18n="nav.help" set:html={F('nav.help')}></a>{' · '}
+    <a href={LH} data-i18n="nav.help" set:html={F('nav.help')}></a>{' · '}
     <a href={L('/pricing')} data-i18n="nav.pricing" set:html={F('nav.pricing')}></a>{' · '}
     <a href={L('/contact')} data-i18n="foot.contact" set:html={F('foot.contact')}></a>{' · '}
     <a href={L('/legal/impressum/')} data-i18n="foot.impressum" set:html={F('foot.impressum')}></a>{' · '}

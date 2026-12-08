@@ -60,7 +60,10 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   `web/help/<folder>/*.md` + `web/help/img/<folder>/<id>.png` in the public
   `universaltill/universal-till` repo (folders `en de tr fa`; `zh-cn` has none,
   so English stands in; the product's `ar` folder is deliberately not published
-  and has no site locale). `src/lib/helpSource.ts` makes a sparse, shallow
+  and has no site locale; the site's `ar-sa` locale has **no help pages at all**
+  - `/ar-sa/help/…` is not built (a 301 to `/en-gb/help/` in
+  `staticwebapp.config.json`), not in the sitemap, and ar-sa's Help links go to
+  `/en-gb/help/`; the list is `scripts/lib/help-locales.mjs`, ut-docs#6948). `src/lib/helpSource.ts` makes a sparse, shallow
   clone into `.help-src/` (git-ignored) at **`HELP_REF`** (a tag or branch name, not a SHA), else the product's
   latest release tag (GitHub API, then the highest `vX.Y.Z` from `git ls-remote`),
   else - local builds only, with a warning - `main`; with `CI`/`GITHUB_ACTIONS`
@@ -150,13 +153,13 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   `BaseLayout.astro`; `site/pilot.html` is not linked yet (a separate PR edits it).
   **Pricing:** the body is built at build time by `src/lib/pricing.ts` (called from
   `marketingPages.ts`) from `site/plan-prices.js`, i.e. `data/plan-prices.json`, so no amount
-  is typed in HTML or `en.json` and the raw HTML carries every price (no JS needed). One panel
-  per market (UK, Germany, eurozone outside Germany); with JS off all three show, with JS
-  `site/pricing.js` shows the locale's one (`-de` opens Germany, everything else the UK) and
-  adds a picker. Annual billing first (per-month equivalent, ten months billed up front, "two
+  is typed in HTML or `en.json` and the raw HTML carries every price (no JS needed). ONE market per page,
+  chosen from the URL locale by `marketOf` (ut-docs#6722): en-gb UK GBP, de-de Germany EUR,
+  el-gr/es-es/fr-fr/it-it/pt-pt Eurozone EUR; every other locale shows no prices (free Local +
+  Talk to us). No tabs, no picker, no `pricing.js`. Annual billing first (per-month equivalent, ten months billed up front, "two
   months free"), monthly as the alternative, everything "excl. VAT". Germany adds the TSE line
   and its 12-month minimum from the wizard's own keys (`wiz.price.tse`, `wiz.price.tsemin`,
-  `wiz.n.detsemin`); other countries say "not published yet". Free Local goes to `/download`,
+  `wiz.n.detsemin`); a locale without a market says "not published yet". Free Local goes to `/download`,
   paid plans to the wizard (its last step stays the only link on to my.universaltill.com),
   Enterprise and chains to a `hello@` mailto. Feature lines say only what is live today and
   reuse the wizard's "Not yet" lines; no competitor names, no off-site backup claim. Every
@@ -170,6 +173,18 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   their `.html` forms are hand-kept 301s to en-gb). `scripts/gen-plan-prices.mjs` now also
   carries the extra-location annual price. Tests: `tests/pricing-page.spec.js`,
   `tests/contact-page.spec.js`.
+- **Tour page (ut-docs#7748), unlisted.** `src/pages/[...lang]/tour.astro` builds
+  `/en-gb/tour` only: English, `noindex`, no hreflang, not in the sitemap or the SEO
+  inventory, linked from no page (`tests/tour-page.spec.js` checks all of that). Phone
+  first; copy is the legal-approved wording (ut-docs `legal-reviews/2026-12-02-tour-page-claims-7748.md`),
+  so change it only with a new legal pass. Plan prices come from `planPriceStrings()` in
+  `src/lib/pricing.ts` (the pricing page's own keys), never typed. Its Open Graph /
+  Twitter tags go through BaseLayout's `head` slot. Assets live in `site/tour-assets/`
+  (served `X-Robots-Tag: noindex` by a hand-kept route): screenshots (`tour-<step>-phone.webp`,
+  `-till.webp`), the 9:16 slide PDF, its page-1 PNG and `og.png`; the PDF link's size is
+  read from the file at build. The demo video slot appears only when
+  `site/tour-assets/tour-demo.mp4` and `tour-demo-poster.webp` are both committed (after the
+  video's own claims check); CSP already allows `media-src 'self'`.
 - **Home page copy (ut-docs#4203).** `site/index.html` order: hero, `#why`
   (4 cards), `#free`, `#switch`, then the older sections, with `#close` (the
   closing "Start free" CTA + support mailbox) last. Claims there are checked
@@ -286,6 +301,26 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   pretty-URLs and 301s every older URL (`/`, `/blog`, `/download`, `/tr`, …).
   The globe carries the current page (`/language?from=…`) so choosing a
   language returns you where you were.
+
+## SEO site inventory (ADR-0211 §3, ut-docs#6887)
+
+`npm run build` ends with `node scripts/seo-inventory.mjs`, which writes
+`dist/seo/inventory.json`: one row per `sitemap.xml` URL (path, locale, kind,
+title, description, canonical, hreflang, h1–h3, `<main>` body text, links,
+translated/fallback counts), read from the final built HTML. The file is served
+`noindex` (a hand-kept route in `site/staticwebapp.config.json`) so ut-cloud can
+fetch it after a deploy; the deploy's live check asserts 200, `noindex` and
+`buildSha == GITHUB_SHA`. Term-to-page ownership lives in
+`data/seo-keyword-map.json` (`declaredOwners[]` in the file). The header's
+`contentSha256` (hash of `rows` + `declaredOwners`) changes when any content
+does, even on the same `buildSha` (help and plugin pages are cloned at build
+time); the cloud half will key its re-import on it, which needs ADR-0211 §3.1
+and §6.2 amended first. The build fails on a sitemap URL that does not resolve
+or redirects, an off-host URL, a duplicate path, an invalid keyword map or a file
+over 30 MiB; softer findings (`no_main`, `unknown_locale`, `no_build_sha`,
+`owner_not_in_sitemap`) land in `problems[]`. Tests:
+`node --test scripts/seo-inventory_test.mjs`, `tests/seo-inventory.spec.js`.
+The schema is documented in `docs/code-reviews/2026-11-22-seo-inventory-6887.md`.
 
 ## Published locales (ADR-0177, ut-docs#5406) — no locale is named in code
 

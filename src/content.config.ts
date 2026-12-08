@@ -63,4 +63,27 @@ const connector = defineCollection({
   }),
 });
 
-export const collections = { blog, legal, connector };
+// Support page (ut-docs#5325): English only; other locales redirect to their
+// own contact page (staticwebapp.config.json).
+const support = defineCollection({
+  loader: glob({ pattern: '**/*.mdx', base: './src/content/support' }),
+  schema: z.object({
+    title: z.string(),
+    summary: z.string(),
+    updated: z.coerce.date(),
+  }),
+});
+
+// Partner privacy notice (ut-docs#6277): English only, published only while the
+// gate in src/lib/partnerPrivacy.ts is ON. Own collection so no legal-collection
+// consumer (sitemap, llms.txt, /app/legal/) can pick it up.
+const partnerNotice = defineCollection({
+  loader: glob({ pattern: '**/*.mdx', base: './src/content/partner-notice' }),
+  schema: z.object({
+    title: z.string(),
+    summary: z.string(),
+    updated: z.coerce.date(),
+  }),
+});
+
+export const collections = { blog, legal, connector, support, partnerNotice };

@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hasHelp } from "./help-locales.mjs";
 
 // The repo root. Next to this file when run as a script; the Astro build bundles
 // this module into its own output folder, where "next to this file" is wrong, so
@@ -36,7 +37,7 @@ export const PAGES = [
 ];
 /** Locale-relative paths that 301 to the locale root (the store was removed). */
 export const REDIRECT_SUFFIXES = ["/store"];
-/** Locale-relative paths that 301 to another page of the same locale (/support is the contact page, ut-docs#1434). */
+/** Locale-relative paths that 301 to another page of the same locale (/support is the contact page, ut-docs#1434). The source locale (en-gb) is exempt: it has a real support page since ut-docs#5325. */
 export const PAGE_REDIRECTS = [{ suffix: "/support", to: "/contact" }];
 /** Astro-built sections whose index every locale has. */
 export const ASTRO_INDEXES = ["/blog/", "/plugins/", "/help/", "/legal/impressum/", "/legal/privacy/", "/legal/terms/"];
@@ -162,7 +163,13 @@ export function localeRoutes(list) {
   for (const l of websiteLocales(list)) {
     for (const p of PAGES) out.push({ route: `/${l.url}${p.suffix}`, rewrite: `/${l.url}/${p.file}` });
     for (const s of REDIRECT_SUFFIXES) out.push({ route: `/${l.url}${s}`, redirect: `/${l.url}`, statusCode: 301 });
-    for (const r of PAGE_REDIRECTS) out.push({ route: `/${l.url}${r.suffix}`, redirect: `/${l.url}${r.to}`, statusCode: 301 });
+    for (const r of PAGE_REDIRECTS.filter(() => l.url !== SOURCE)) out.push({ route: `/${l.url}${r.suffix}`, redirect: `/${l.url}${r.to}`, statusCode: 301 });
+    // The retired cloud-terms page is now the English Merchant Terms (ut-docs#3264), in every locale.
+    out.push({ route: `/${l.url}/legal/cloud-terms`, redirect: `/${SOURCE}/legal/merchant-terms/`, statusCode: 301 });
+    // A locale whose help is unpublished (scripts/lib/help-locales.mjs, ut-docs#6948)
+    // once served it: its old help URLs 301 to the English help, as a withdrawn
+    // locale's /help/ does, rather than 404 for a crawler or a bookmark.
+    if (!hasHelp(l.url)) for (const r of ["/help", "/help/*"]) out.push({ route: `/${l.url}${r}`, redirect: `/${SOURCE}/help/`, statusCode: 301 });
   }
   const seen = new Set();
   for (const l of websiteLocales(list)) {
@@ -186,7 +193,8 @@ export function buildSwaConfig(existing, list) {
   return { ...existing, routes: [...localeRoutes(list), ...kept] };
 }
 
-export const serializeSwa = (cfg) => JSON.stringify(cfg, null, 2) + "\n";
+// Compact: Azure Static Web Apps rejects a config over 20 KB and the pretty form passed 18 KB with 188 routes (deploy 44543877979).
+export const serializeSwa = (cfg) => JSON.stringify(cfg) + "\n";
 
 /**
  * Wording of the AI / machine-translation disclosures the owner retired

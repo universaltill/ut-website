@@ -72,6 +72,19 @@ jobs:
       - run: bash scripts/guard-mail-addresses.sh
       - run: bash scripts/guard-mail-addresses_test.sh
 
+  # A public page must never link a PRIVATE universaltill repo (ut-docs#7841:
+  # the plugins footer linked ut-docs, a 404 for visitors). Allow-list of public
+  # repos lives in the script; the self-test plants a link and expects a fail.
+  check-private-repo-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - run: node scripts/guard-private-repo-links.mjs
+      - run: node --test scripts/guard-private-repo-links_test.mjs
+
   # Any /opt or /usr path the site tells a shop owner to run must exist in the
   # shipped package (ut-docs#541: download.html pointed at
   # /opt/unitill/bin/unitill-kiosk-setup, which the .deb has never contained).
@@ -142,6 +155,8 @@ jobs:
       # rewriting, fallback, prev/next, image checks, ref resolution (no network).
       - run: node --test src/lib/help_test.mjs
       - run: node --test scripts/guard-help_test.mjs
+      # ut-docs#6887: site inventory export (ADR-0211 section 3).
+      - run: node --test scripts/seo-inventory_test.mjs
       # `npm run build` = `astro build && node scripts/postbuild.mjs`. Run
       # the two halves separately so this guard still checks Astro's
       # publicDir pass-through byte-for-byte BEFORE postbuild deliberately
@@ -168,6 +183,8 @@ jobs:
           fi
           echo "OK: every site/ file is present in dist/ byte-for-byte"
       - run: node scripts/postbuild.mjs
+      # ut-docs#6887: must read the final, post-inlined HTML, so it runs right after postbuild.
+      - run: node scripts/seo-inventory.mjs
       # ut-docs#442: the Content-Security-Policy's script-src is a hash
       # allowlist over the site's EXECUTABLE inline <script>s only (see
       # scripts/generate-csp.js's file header — a blog post's JSON-LD
@@ -188,6 +205,8 @@ jobs:
       # Two real fixture builds (a new locale appears by data alone; an absent
       # locale leaves no route, page, sitemap, hreflang or switcher entry).
       - run: node --test scripts/locale-fixtures_test.mjs
+      # ut-docs#6277: the partner privacy page is not emitted while its flag is OFF.
+      - run: node --test scripts/partner-privacy-gate_test.mjs
       # ut-docs#5355: every public help topic in every locale, every internal
       # link/image resolves, no front-matter leakage, sitemap vs canonicals.
       - run: node scripts/guard-help.mjs

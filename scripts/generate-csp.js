@@ -108,6 +108,8 @@ const STATIC_DIRECTIVES = {
   // banner (site/consent.js, ut-docs#3507).
   "img-src": ["'self'", "data:", ...GA_HOSTS],
   "font-src": ["'self'"],
+  // The tour page's <video> (ut-docs#7748): its own file only, never a third-party host.
+  "media-src": ["'self'"],
   // download.html's client-side "upgrade to the live release" fetch
   // (site/download.html), plus GA4 after consent (see img-src).
   "connect-src": ["'self'", "https://api.github.com", ...GA_HOSTS, "https://*.analytics.google.com"],
@@ -181,6 +183,7 @@ function buildCSP(scriptHashes) {
     "style-src",
     "img-src",
     "font-src",
+    "media-src",
     "connect-src",
     "object-src",
     "base-uri",
@@ -215,7 +218,7 @@ if (mode === "check") {
 
 // --write
 siteConfig.globalHeaders = { ...siteConfig.globalHeaders, "Content-Security-Policy": csp };
-const written = JSON.stringify(siteConfig, null, 2) + "\n";
+const written = JSON.stringify(siteConfig) + "\n";
 fs.writeFileSync(siteConfigPath, written);
 // Keep dist/ in sync too — astro build copies publicDir (site/) to dist/ at
 // the START of the build, before this script ever runs, so dist's copy is
