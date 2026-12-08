@@ -165,7 +165,7 @@ test("real metadata: marketing copy is standard, binding claims are legal", () =
   const meta = JSON.parse(fs.readFileSync(path.join(repo, "i18n/en.meta.json"), "utf8"));
   for (const k of ["foot.tagline", "hero.cta1", "close.cta", "close.title", "free.title", "nav.start", "wiz.cta.download", "wiz.price.pick"])
     assert.equal(meta[k].review, "standard", k);
-  for (const k of ["wiz.privacy", "wiz.res.sent", "wiz.talk.note", "consent.text", "foot.privacy", "foot.terms", "foot.impressum", "wiz.price.month", "wiz.price.tse", "wiz.price.tsemin", "wiz.n.detsemin", "wiz.gap.tr", "wiz.q.card.hint", "why.exit.d", "pluginspage.perm.net", "free.body", "wiz.gap.mobilesync", "wiz.gap.accountant", "wiz.gap.phone", "wiz.r.membersmore", "wiz.r.archive", "wiz.o.needs.archive", "wiz.q.people.hint", "about.body", "hero.note"])
+  for (const k of ["wiz.privacy", "wiz.res.sent", "wiz.talk.note", "consent.text", "foot.privacy", "foot.terms", "foot.impressum", "wiz.price.month", "wiz.r.deowntse", "wiz.n.detsemin", "wiz.gap.tr", "wiz.q.card.hint", "why.exit.d", "pluginspage.perm.net", "free.body", "wiz.gap.mobilesync", "wiz.gap.accountant", "wiz.gap.phone", "wiz.r.membersmore", "wiz.r.archive", "wiz.o.needs.archive", "wiz.q.people.hint", "about.body", "hero.note"])
     assert.equal(meta[k].review, "legal", k);
 });
 test("real metadata: legal-tier count is pinned so re-classification shows in review", () => {
@@ -175,7 +175,8 @@ test("real metadata: legal-tier count is pinned so re-classification shows in re
   // 73: + wiz.o.needs.archive (states the 7-to-10-year retention, review of ut-docs#4962).
   // 117: +3 pilot-page keys (#92: where.t/de/uk); 114: + 41 pricing/contact keys (pricing page and its meta, ut-docs#4963; the contact pilot card and note, ut-docs#1434).
   // 118: + dl.win.store.note (UK-only Microsoft Store availability statement, ut-docs#6408); dl.win.store is standard.
-  assert.equal(Object.values(meta).filter((e) => e.review === "legal").length, 118);
+  // 119 (ut-docs#7299): - wiz.price.tse, wiz.price.tsemin, wiz.n.deowndevice (no plan carries a TSE line); wiz.r.defiscal -> wiz.r.deowntse is one removed, one added; + pricing.tse.hw, pricing.tse.cloud, pricing.tse.own, pricing.tse.ask (the separate German TSE price list).
+  assert.equal(Object.values(meta).filter((e) => e.review === "legal").length, 119);
 });
 
 test("core is only allowed on standard keys", () => {

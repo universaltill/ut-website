@@ -12,7 +12,7 @@
 import pricesSource from '../../site/plan-prices.js?raw';
 
 type Plan = { monthly: number; annualPerMonth: number };
-interface Market { currency: string; tsePerMainTill: number; plans: Record<string, Plan>; tseFromPlan?: string; tseMinMonths?: number }
+interface Market { currency: string; tsePerMainTill: number; plans: Record<string, Plan>; ownTse?: boolean }
 interface Prices { effectiveFrom: string; extraLocation: { monthly: number; annualPerMonth: number; maxLocations: number }; includedLocations: number; markets: Record<string, Market> }
 
 export const PRICES: Prices = (() => {
@@ -125,9 +125,14 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
     }).join('');
     const enterprise = `<article class="card price-card" data-plan="enterprise"><h3>${tx('wiz.plan.enterprise')}</h3><p class="price-main">${tx('pricing.talk')}</p><ul class="price-feats"><li>${tx('pricing.f.enterprise.1')}</li></ul><p class="price-cta"><a class="btn" href="${talk}">${tx('wiz.cta.talk')}</a></p></article>`;
     let tse = '';
-    if (mk.tsePerMainTill > 0) {
-      const v = { price: money(cur, mk.tsePerMainTill), tse: money(cur, mk.tsePerMainTill), months: num(mk.tseMinMonths ?? 0) };
-      tse = `<div class="price-tse" data-tse><h3>${tx('pricing.tse.t')}</h3><p>${tx('wiz.n.detsemin', v)}</p><p>${tx('wiz.price.tse', v)}</p><p>${tx('wiz.price.tsemin', v)}</p><p>${tx('wiz.n.deowndevice')}</p></div>`;
+    // No plan carries a TSE line (ut-docs#7299). Where the law asks for a TSE it has its
+    // own price list under the plans, never inside a plan card: a hardware TSE, a cloud
+    // TSE, or the shop's own supported TSE. The rows carry no amount until the ut-docs
+    // price files record a customer price for them; never type one here.
+    if (mk.ownTse) {
+      const rows = ['hw', 'cloud', 'own'].map((k) => `<li data-tse-kind="${k}">${tx('pricing.tse.' + k)}</li>`).join('');
+      const ask = 'mailto:hello@universaltill.com?subject=TSE%20prices%20(Germany)';
+      tse = `<section class="price-tse" data-tse><h3>${tx('pricing.tse.t')}</h3><p>${tx('wiz.n.detsemin')}</p><ul class="price-tse-list">${rows}</ul><p class="price-cta"><a class="btn" href="${ask}">${tx('pricing.tse.ask')}</a></p></section>`;
     }
     const label = tx('pricing.market.' + m);
     return `<div class="price-market" data-market="${m}" role="group" aria-label="${esc(dict['pricing.market.' + m])}"><h2>${label}</h2><div class="grid price-grid">${cards}${enterprise}</div>${tse}</div>`;

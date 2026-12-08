@@ -2,7 +2,7 @@
   "schema_version": 1,
   "decided_by": "product owner",
   "decided_on": "2026-11-12",
-  "decision_source": "ut-docs#4962 (follow the feature ladder in reference/subscription-plans.md: Shop for fiscal/TSE, Pro for multi-user or advanced reporting; publish the mapping as data next to plan-prices.json)",
+  "decision_source": "ut-docs#4962 (follow the feature ladder in reference/subscription-plans.md: Shop for fiscal/TSE, Pro for multi-user or advanced reporting; publish the mapping as data next to plan-prices.json); fiscal rule: product owner 2026-11-29, ut-docs#7299 (the shop buys its own fiscal device on every plan, so the fiscal answer no longer raises the plan)",
   "applies_to": "the universaltill.com Find your setup wizard (ut-website site/wizard-rules.js, ut-docs#4193)",
   "plans": ["local", "local_plus", "shop", "pro", "multi_location", "enterprise"],
   "rule_semantics": "A rule's if is an AND over wizard answers (question id -> option ids). A one-choice answer matches when it is in the list; needs matches when ANY listed option is ticked. A string value names a top-level list of this file. The recommended plan is the highest plan of all matching rules with built true (local when none match). A rule with built false is a ladder row that is not built yet: it never raises the plan or the price; it is shown as a not-yet line.",
@@ -10,7 +10,7 @@
   "plan_rules": [
     { "id": "huge", "if": { "sites": ["huge"] }, "plan": "enterprise", "ladder_row": "Locations", "built": true },
     { "id": "multi", "if": { "sites": ["few", "many"] }, "plan": "multi_location", "ladder_row": "Locations", "built": true },
-    { "id": "managed-fiscal", "if": { "needs": ["fiscal"], "country": "managed_fiscal_markets" }, "plan": "shop", "ladder_row": "Fiscal device and audit export (where the market requires one)", "built": true },
+    { "id": "own-fiscal-device", "if": { "needs": ["fiscal"], "country": "managed_fiscal_markets" }, "plan": "local", "ladder_row": "Fiscal device and audit export (where the market requires one)", "built": true },
     { "id": "members-2", "if": { "people": ["upto2"] }, "plan": "shop", "ladder_row": "Team members on my., besides the owner", "built": true },
     { "id": "members-5", "if": { "people": ["upto5"] }, "plan": "pro", "ladder_row": "Team members on my., besides the owner", "built": true },
     { "id": "members-more", "if": { "people": ["more"] }, "plan": "multi_location", "ladder_row": "Team members on my., besides the owner", "built": true },
@@ -24,10 +24,10 @@
     { "id": "phone", "if": { "needs": ["phone"] }, "plan": "pro", "ladder_row": "Phone", "built": false, "tracked_by": "ut-docs#4190" }
   ],
   "notes": [
-    "Tills: unlimited tills in one shop, synced over the shop's own network, are on every plan and the software is never metered per till (ladder row 'Unlimited tills in one shop'). So the wizard asks no till-count question: several tills on one network never change the plan. A till away from the shop's network is the 'away' rule (Pro once ut-docs#4196 ships). In Germany the managed TSE line is priced per main till in plan-prices.json.",
+    "Tills: unlimited tills in one shop, synced over the shop's own network, are on every plan and the software is never metered per till (ladder row 'Unlimited tills in one shop'). So the wizard asks no till-count question: several tills on one network never change the plan. A till away from the shop's network is the 'away' rule (Pro once ut-docs#4196 ships). In Germany no plan carries a TSE line: the shop buys its own TSE (plan-prices.json, tse_choice).",
     "Team members are the people who sign in to my. besides the owner (ut-cloud subscription.MemberLimit: Shop 2, Pro 5, Multi-location 20, Enterprise and chains no plan cap; ut-docs#4115, Multi-location cut from 50 to 20 on 2026-11-19 by ut-docs#6713). Till staff accounts, fixed roles and shifts are on every plan and are not team members.",
     "More than 5 team members lands on Multi-location even with one location: it is the cheapest plan with more than 5 (20). More than 20 is Enterprise and chains (talk to us); the wizard does not ask for it separately.",
-    "managed_fiscal_markets lists the wizard country ids where we provide a managed fiscal device from Shop (today Germany's TSE). A market joins when its managed device exists (subscription-plans.md, Fiscal markets); the website's reason text for that rule names Germany and needs a new key when a second market joins.",
+    "managed_fiscal_markets is a historic name, kept so that schema_version 1 readers keep working: it lists the wizard country ids where the law requires a fiscal device and the wizard says so (today Germany's TSE). Since 2026-11-29 we provide no managed fiscal device: the shop buys its own on every plan, so rule own-fiscal-device is a Local rule and only adds a reason line. A market joins when its row in subscription-plans.md (Fiscal markets) exists; the website's reason text for that rule names Germany and needs a new key when a second market joins.",
     "built false = Coming soon in subscription-plans.md Implementation status. Flip it to true the day the row ships; the website then refuses to load until it gives that rule a reason line and drops its not-yet line."
   ]
 }

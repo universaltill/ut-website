@@ -48,14 +48,15 @@
   // Monthly list prices come from ONE file: data/plan-prices.json (vendored
   // from ut-docs reference/plan-prices.json, CI-checked), shipped to the page as
   // site/plan-prices.js. No amount is typed in this file. extraLocation: price of
-  // each location beyond the included ones (up to maxLocations). tsePerMainTill:
-  // Germany only, from tseFromPlan up. annual = per month, billed yearly.
+  // each location beyond the included ones (up to maxLocations). annual = per
+  // month, billed yearly. No plan carries a TSE line (ut-docs#7299): in Germany
+  // the shop buys its own TSE, so there is no TSE amount here.
   var SRC = root.UT_PLAN_PRICES;
   if (!SRC) throw new Error("wizard-rules: plan-prices.js must load first");
   var PRICES = {};
   Object.keys(SRC.markets).forEach(function (m) {
     var mk = SRC.markets[m];
-    var o = { currency: mk.currency, extraLocation: SRC.extraLocation.monthly, tsePerMainTill: mk.tsePerMainTill, tseMinMonths: mk.tseMinMonths || 0, annual: {} };
+    var o = { currency: mk.currency, extraLocation: SRC.extraLocation.monthly, annual: {} };
     PLAN_ORDER.forEach(function (p) {
       var pl = mk.plans[p];
       if (pl && pl.monthly > 0) { o[p] = pl.monthly; o.annual[p] = pl.annualPerMonth; }
@@ -63,7 +64,6 @@
     PRICES[m] = o;
   });
   var INCLUDED_LOCATIONS = SRC.includedLocations;
-  var TSE_FROM = SRC.markets.de.tseFromPlan;
 
   // Where each outcome sends the visitor. "download" = the free local app,
   // "cloud" = my.universaltill.com, "talk" = a person.
@@ -88,7 +88,7 @@
 
   // i18n reason line per BUILT data rule (key ids are this site's, not ut-docs').
   var REASON_OF_RULE = {
-    huge: "wiz.r.huge", multi: "wiz.r.multi", "managed-fiscal": "wiz.r.defiscal",
+    huge: "wiz.r.huge", multi: "wiz.r.multi", "own-fiscal-device": "wiz.r.deowntse",
     "members-2": "wiz.r.members2", "members-5": "wiz.r.members5", "members-more": "wiz.r.membersmore",
     roles: "wiz.r.roles", archive: "wiz.r.archive", remote: "wiz.r.remote",
     tables: "wiz.r.tables", stock: "wiz.r.stock",
@@ -164,12 +164,10 @@
     { id: "biz-salon", if: { biz: ["salon"] }, text: "wiz.n.salon" },
     { id: "biz-stall", if: { biz: ["stall"] }, text: "wiz.n.stall" },
     { id: "uk-fiscal", if: { country: ["uk"], needs: ["fiscal"] }, text: "wiz.n.ukfiscal" },
-    // Germany: a TSE is required by law whatever the till. Shown whenever the
-    // visitor did not tick the fiscal need (the fiscal tick has its own notes).
-    { id: "de-tse-law", if: { country: ["de"], noNeeds: ["fiscal"] }, text: "wiz.n.detsemin" },
-    // Only when the German fiscal need ALONE put them on Shop (onlyBy): with
-    // locations, people or roles pushing the plan up, Local would not fit anyway.
-    { id: "de-own-device", if: { country: ["de"], needs: ["fiscal"], onlyBy: ["managed-fiscal"] }, text: "wiz.n.deowndevice" },
+    // Germany: a TSE is required by law whatever the till, and the shop buys its
+    // own on every plan (ut-docs#7299). Shown to every German visitor, with or
+    // without the fiscal tick, so no German result implies zero total cost.
+    { id: "de-tse-law", if: { country: ["de"] }, text: "wiz.n.detsemin" },
     { id: "card-none", if: { card: ["none"] }, text: "wiz.n.cardnone" },
   ];
 
@@ -233,9 +231,7 @@
     else if (!a.country) price = { kind: "pick" };
     else if (!priceInfo) price = { kind: "unpublished" };
     else {
-      // Local and Local Plus bring their own TSE: the managed-TSE line starts at TSE_FROM (Shop).
-      price = { kind: "monthly", currency: priceInfo.currency, monthly: priceInfo[plan], annual: priceInfo.annual[plan], tse: rank(plan) >= rank(TSE_FROM) ? priceInfo.tsePerMainTill : 0 };
-      price.tseMinMonths = price.tse > 0 ? priceInfo.tseMinMonths : 0;
+      price = { kind: "monthly", currency: priceInfo.currency, monthly: priceInfo[plan], annual: priceInfo.annual[plan] };
       if (plan === "multi") {
         price.extraLocation = priceInfo.extraLocation;
         price.includedLocations = INCLUDED_LOCATIONS;
