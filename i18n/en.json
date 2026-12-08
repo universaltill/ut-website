@@ -554,9 +554,10 @@
   "contact.pilot.cta": "Join the free pilot",
   "contact.partners.t": "Partners",
   "contact.partners.d": "Resellers and installers who want to work with Universal Till in their country.",
-  "contact.partnerde.t": "Our partner in Germany",
+  "contact.partnerde.t": "Our distributor in Germany",
   "contact.partnerde.country": "Germany",
-  "contact.partnerde.indep": "HAAFT-IT is an independent business. It is not part of Task Runner Technology Ltd and cannot make contracts or commitments in our name.",
+  "contact.partnerde.role": "HAAFT-IT is our distributor for Germany. It handles sales, setup and local support for shops there, and looks after German regulatory matters for Universal Till, such as the fiscal requirements for tills. Universal Till is not yet ready for fiscal use in Germany: shops there use it only as a pilot next to their current till.",
+  "contact.partnerde.contract": "HAAFT-IT is an independent business, not a branch of Task Runner Technology Ltd. Your Universal Till account and any paid plan are a contract with Task Runner Technology Ltd, and our terms and price list set what they include. Anything you order from HAAFT-IT itself, such as installation, hardware or on-site service, is a contract with HAAFT-IT.",
   "contact.security.t": "Report a security issue",
   "contact.security.d": "Found a vulnerability? Email us the details and how to reproduce it. Please do not post it publicly first.",
   "contact.privacy": "Emailing us shares your address and message with us."

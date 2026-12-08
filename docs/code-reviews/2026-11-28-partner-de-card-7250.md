@@ -18,7 +18,7 @@ One new card on `/<locale>/contact`, after `#partners`, before `#security`: head
 | R7 | nit | README's Contact paragraph does not mention the card or `tests/partner-de.spec.js`. No rule requires it; its existing sentences stay true (mailto set unchanged, no form). | Optional one sentence. |
 
 ## Verification (by the reviewer)
-- Data exact, byte-checked: `HAAFT-IT`, `Nima Haghighi`, `Eisvogelweg 15`, `54296 Trier`, `Deutschland` (de) / `Germany` (en), `USt-IdNr.:` `DE370378150`. The card in `site/contact.html` is pure ASCII (no look-alike hyphen, no NBSP). No phone, email, service, price, certification, fiscal or availability claim in en or de; "partner" appears only in the heading. German reads naturally and equals the legal record's wording.
+- Data exact, byte-checked: `HAAFT-IT`, the proprietor's name (line removed 2026-12-08), `Eisvogelweg 15`, `54296 Trier`, `Deutschland` (de) / `Germany` (en), `USt-IdNr.:` `DE370378150`. The card in `site/contact.html` is pure ASCII (no look-alike hyphen, no NBSP). No phone, email, service, price, certification, fiscal or availability claim in en or de; "partner" appears only in the heading. German reads naturally and equals the legal record's wording.
 - `node scripts/gen-locales.mjs`: output byte-identical to the committed-to-be `site/i18n-data.js`, `git status` unchanged; `--check` up to date. `guard-i18n-meta` OK (558 keys), `check-i18n-keys` OK (327 keys), compliance-claims guard OK.
 - Fresh build + Playwright: `partner-de`, `contact-page`, `csp` specs 189 passed; after restore `partner-de` + `contact-page` 55 passed. CSP spec zero violations; the card adds no external asset, no inline script.
 - Mutation run (VAT `…105`, postcode `54269`, scroll-margin rule deleted; restored and compared byte for byte): 13 failed on the exact values "54296 Trier" and "DE370378150" in all 12 locales, 10 passed, none noticed the missing scroll margin (R2).
@@ -34,3 +34,6 @@ Code approved for a DRAFT PR. Not approved to publish until R1 is closed on #725
 - R2 fixed: `tests/partner-de.spec.js` "anchor lands below the sticky header"; verified red with the `scroll-margin-top` rule deleted, green restored.
 - R5 fixed: country line, exactly-once data, no phone/email-like text and no claim words are now asserted.
 - R3 decision (keep `standard`, owner informed) and R4 (add the three strings to Weblate) stay on #7250; R1 is the publish gate: PR stays DRAFT.
+
+## Superseded 2026-12-08
+The wording, the publish gates (R1) and the review tier (R3) were decided on 2026-12-08: see `2026-12-08-distributor-de-card-7250.md`. The "partner" heading and the independence line described above did not ship.

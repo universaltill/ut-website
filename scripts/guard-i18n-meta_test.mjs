@@ -176,7 +176,8 @@ test("real metadata: legal-tier count is pinned so re-classification shows in re
   // 117: +3 pilot-page keys (#92: where.t/de/uk); 114: + 41 pricing/contact keys (pricing page and its meta, ut-docs#4963; the contact pilot card and note, ut-docs#1434).
   // 118: + dl.win.store.note (UK-only Microsoft Store availability statement, ut-docs#6408); dl.win.store is standard.
   // 119 (ut-docs#7299): - wiz.price.tse, wiz.price.tsemin, wiz.n.deowndevice (no plan carries a TSE line); wiz.r.defiscal -> wiz.r.deowntse is one removed, one added; + pricing.tse.hw, pricing.tse.cloud, pricing.tse.own, pricing.tse.ask (the separate German TSE price list).
-  assert.equal(Object.values(meta).filter((e) => e.review === "legal").length, 119);
+  // 121 (ut-docs#7250): + contact.partnerde.role, contact.partnerde.contract (what our German distributor does, and who the customer's contract is with).
+  assert.equal(Object.values(meta).filter((e) => e.review === "legal").length, 121);
 });
 
 test("core is only allowed on standard keys", () => {

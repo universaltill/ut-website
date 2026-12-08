@@ -554,9 +554,10 @@
   "contact.pilot.cta": {"description":"Button on the pilot card that opens the Join the pilot page.","review":"legal"},
   "contact.partners.t": {"description":"Heading of the card for partners (resellers and installers).","review":"standard"},
   "contact.partners.d": {"description":"Short text of the partners card.","review":"standard"},
-  "contact.partnerde.t": {"description":"Heading of the card naming our partner in Germany. HAAFT-IT, Trier and Task Runner Technology Ltd are proper nouns: do not translate.","review":"standard"},
-  "contact.partnerde.country": {"description":"Country line of the German partner's postal address on the Contact page.","review":"standard"},
-  "contact.partnerde.indep": {"description":"Statement that the German partner HAAFT-IT is independent and cannot bind Task Runner Technology Ltd. HAAFT-IT and Task Runner Technology Ltd are proper nouns: do not translate.","review":"standard"},
+  "contact.partnerde.t": {"description":"Heading of the card naming our distributor in Germany on the Contact page.","review":"standard"},
+  "contact.partnerde.country": {"description":"Country line of the German distributor's postal address on the Contact page.","review":"standard"},
+  "contact.partnerde.role": {"description":"What our German distributor HAAFT-IT does (sales, setup, local support, German regulatory matters for us), and that Universal Till is not yet ready for fiscal use in Germany (pilots only). No claim of certification, approval, legal or tax advice, or availability: do not add one. HAAFT-IT is a proper noun: do not translate.","review":"legal"},
+  "contact.partnerde.contract": {"description":"Legal statement of who the customer contracts with: the Universal Till account and paid plan with Task Runner Technology Ltd (our terms and price list set what they include), the distributor's own services with HAAFT-IT. HAAFT-IT, Universal Till and Task Runner Technology Ltd are proper nouns: do not translate.","review":"legal"},
   "contact.security.t": {"description":"Heading of the security card.","review":"standard"},
   "contact.security.d": {"description":"Short text of the security card: a request for a private report with reproduction steps.","review":"standard"},
   "contact.privacy": {"description":"Small note at the foot of the Contact page, before the link to the privacy policy.","review":"legal"}
