@@ -416,5 +416,9 @@
   "help.shot.alt": "Screenshot: {title}",
   "help.back": "Alle Hilfethemen",
   "help.count.filtered": "{n} von {total} Themen",
-  "help.clear": "Suche löschen"
+  "help.clear": "Suche löschen",
+  "contact.partnerde.t": "Unser Distributor in Deutschland",
+  "contact.partnerde.country": "Deutschland",
+  "contact.partnerde.role": "HAAFT-IT ist unser Distributor (Vertriebspartner) für Deutschland. Das Unternehmen übernimmt dort Vertrieb, Einrichtung und Support vor Ort und kümmert sich für Universal Till um die regulatorischen Themen in Deutschland, zum Beispiel die steuerlichen Anforderungen an Kassensysteme. Universal Till ist in Deutschland noch nicht für den steuerlich relevanten Einsatz bereit: Geschäfte nutzen es dort nur im Pilotbetrieb neben ihrer bisherigen Kasse.",
+  "contact.partnerde.contract": "HAAFT-IT ist ein eigenständiges Unternehmen und keine Niederlassung der Task Runner Technology Ltd. Ihr Universal-Till-Konto und ein kostenpflichtiger Tarif sind ein Vertrag mit der Task Runner Technology Ltd; was sie umfassen, regeln unsere Bedingungen und unsere Preisliste. Was Sie bei HAAFT-IT selbst beauftragen, zum Beispiel Installation, Hardware oder Service vor Ort, ist ein Vertrag mit HAAFT-IT."
 }
