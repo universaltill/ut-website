@@ -12,8 +12,14 @@
 // wired into the release pipeline yet (no packaged download) — shown
 // honestly, not hidden and not given a broken download link.
 import PLUGIN_LIST from './plugin-list.json';
+import { SOURCE_LOCALE } from './locales';
 
 const ORG = 'universaltill';
+
+// ut-docs#8014: "Report this listing" on every plugin page. The cloud's report
+// form is /ui/{locale}/plugins/{slug}/report (ut-cloud internal/api/storefront_report.go,
+// slug = the manifest id); the till links the same URL, always in the source locale.
+const CLOUD_ORIGIN = 'https://cloud.universaltill.com';
 
 // Logos and screenshots are copied into the build and served from this site,
 // so the CSP's img-src stays 'self' (scripts/generate-csp.js). Only raster
@@ -57,6 +63,8 @@ export interface Plugin {
   repoUrl: string;
   releaseUrl: string;
   downloadUrl: string;
+  /** The cloud's report form for this listing; '' when the manifest has no id or the plugin has no release. */
+  reportUrl: string;
 }
 
 const RASTER: { type: string; ext: string; sniff: (b: Uint8Array) => boolean }[] = [
@@ -73,6 +81,11 @@ const RASTER: { type: string; ext: string; sniff: (b: Uint8Array) => boolean }[]
       String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP',
   },
 ];
+
+/** Where a visitor reports a listing; '' for a plugin without a manifest id (no dead link). */
+export function reportUrl(id: string): string {
+  return id ? `${CLOUD_ORIGIN}/ui/${SOURCE_LOCALE}/plugins/${encodeURIComponent(id)}/report` : '';
+}
 
 /** The first sentence of a manifest description — the card's one-liner. */
 export function taglineOf(description: string): string {
@@ -187,6 +200,10 @@ async function loadOne(p: { repo: string; branch: string; hasRelease: boolean })
     // newest tag, and every release carries the same latest.tar.gz asset name.
     releaseUrl: `https://github.com/${ORG}/${p.repo}/releases/latest`,
     downloadUrl: `https://github.com/${ORG}/${p.repo}/releases/latest/download/latest.tar.gz`,
+    // The cloud creates a listing only on the first release upload (ut-cloud
+    // internal/downloads/ingest.go resolveListing), so an unreleased plugin has
+    // none and its report form would 404.
+    reportUrl: p.hasRelease ? reportUrl(String(manifest.id ?? '')) : '',
   };
 }
 

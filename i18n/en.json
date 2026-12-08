@@ -362,6 +362,7 @@
   "pluginspage.screenshots": "Screenshots",
   "pluginspage.screenshot": "Screenshot",
   "pluginspage.source": "Source code on GitHub",
+  "pluginspage.report": "Report this listing",
   "pluginspage.instore": "You can also install it from the plugin store inside Universal Till.",
   "pluginspage.perm.tender": "Take payments at checkout as a payment method.",
   "pluginspage.perm.events": "Be told about till events, such as a finished sale.",

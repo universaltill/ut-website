@@ -64,6 +64,27 @@ test.describe("plugin detail page", () => {
     await expect(page.locator('main a[href="/en-gb/plugins/"]')).toBeVisible();
   });
 
+  // ut-docs#8014: Microsoft Store policy 11.13 wants a report route from every listing page.
+  test("every plugin page, in every locale, links the cloud report form for its manifest id", async ({ request }) => {
+    const manifests = JSON.parse(fs.readFileSync(new URL("../src/lib/plugin-list.json", import.meta.url), "utf8"));
+    const html = await raw(request, "/en-gb/plugins/payment-sumup/");
+    const m = html.match(/<a href="(https:\/\/cloud\.universaltill\.com\/ui\/en-gb\/plugins\/[^"]+\/report)"[^>]*>/);
+    expect(m, "report link").not.toBeNull();
+    expect(m[0]).toContain('rel="noopener nofollow"');
+    expect(m[0]).toContain('data-i18n="pluginspage.report"');
+    for (const locale of LOCALES) {
+      for (const p of manifests) {
+        const slug = p.repo.replace(/^ut-plugin-/, "");
+        const page = await raw(request, `/${locale}/plugins/${slug}/`);
+        // Same URL in every locale. A released plugin has exactly one link; an
+        // unreleased one has no cloud listing yet (the listing is created by the
+        // first release upload), so it gets none rather than a 404.
+        const links = page.match(/href="https:\/\/cloud\.universaltill\.com\/ui\/en-gb\/plugins\/[^"]+\/report"/g) ?? [];
+        expect(links, `${locale}/${slug}`).toHaveLength(p.hasRelease ? 1 : 0);
+      }
+    }
+  });
+
   test("a plugin with no packaged release says so instead of a download link", async ({ page }) => {
     await page.goto("/en-gb/plugins/integration-webhook/");
     await expect(page.locator('[data-i18n="pluginspage.norelease"]')).toBeVisible();

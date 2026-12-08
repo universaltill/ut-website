@@ -393,6 +393,8 @@ img { max-width: 100%; }
 .plugin-head-text { flex: 1 1 280px; min-width: 0; }
 .plugin-head h1 { margin: 0; overflow-wrap: anywhere; }
 .plugin-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: 1.2rem; }
+.plugin-report { font-size: .9rem; margin: .8rem 0 0; }
+.plugin-report a { display: inline-block; padding-block: .75rem; margin-block: -.75rem; }
 .plugin-instore { font-size: .9rem; margin: .8rem 0 0; }
 .plugin-body { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
 .plugin-main h2, .plugin-side h2 { font-size: 1.15rem; margin: 2rem 0 .8rem; }
