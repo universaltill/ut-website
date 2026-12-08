@@ -1,0 +1,133 @@
+---
+title: "Kassensystem für Friseure und Barbershops: Personal, Leistungen, Bons"
+date: 2026-12-07
+excerpt: "Kassensystem für Friseure und Salons: Mitarbeiter anlegen, pro Leistung festhalten, wer sie erbracht hat, Namen auf den Bon drucken. Kostenlos testen."
+author: "Universal Till"
+draft: false
+coverImage: "/images/barber-shop-till-sale-staff-names-1024.webp"
+# Translated from ../en-gb/till-system-for-barbers-and-salons.mdx by the pipeline's own
+# model (ut-docs/reference/translation.md). Change the English original
+# first, then bring this file in line with it.
+machineTranslated: true
+---
+
+In einem Barbershop oder Salon ist der Verkauf kein Produkt, sondern ein Mensch,
+der eine Arbeit erledigt: ein Haarschnitt von Alex, ein Bartschnitt von Sam, eine
+Farbe von Jordan. Universal Till Version 0.38.0 bringt das, was ein **Kassensystem
+für Friseure und Salons** dafür braucht, und ein neuer Dienstleistungsbetrieb
+startet jetzt mit Einstellungen für Leistungen statt für den Einzelhandel. Alles
+unten ist in der Kasse selbst gebaut und funktioniert deshalb auch ohne Internet.
+
+## Eine Liste Ihrer Friseure und Stylisten führen
+
+Öffnen Sie das Menü und wählen Sie **Staff (who did it)**. Tippen Sie einen Namen
+ein, tippen Sie auf **Add**, und wiederholen Sie das für jeden, der am Stuhl
+arbeitet. Namen dürfen bis zu 40 Zeichen lang sein, die Liste fasst bis zu 60
+Personen.
+
+<img
+  src="/images/barber-shop-till-staff-roster.webp"
+  srcset="/images/barber-shop-till-staff-roster-480.webp 480w, /images/barber-shop-till-staff-roster-640.webp 640w, /images/barber-shop-till-staff-roster-768.webp 768w, /images/barber-shop-till-staff-roster-1024.webp 1024w, /images/barber-shop-till-staff-roster.webp 1280w"
+  sizes="(min-width: 800px) 720px, 100vw"
+  width="1280" height="768" loading="lazy" decoding="async"
+  alt="Personalliste einer Barbershop-Kasse mit drei Mitarbeitern, Alex, Sam und Jordan, und eingeschaltetem Schalter Ask who did it (englische Bedienoberfläche)"
+  style="width:100%;height:auto;border-radius:.5rem;margin:1rem 0"
+/>
+
+Das sind Einträge in einer Liste, keine Zugänge. Mitarbeiter haben keine PIN und
+können sich nicht an der Kasse anmelden; wer einen Friseur hinzufügt, gibt ihm
+also keinen Zugriff. Wenn Sie jemanden umbenennen, behalten bereits erfasste
+Verkäufe den Namen, mit dem sie gemacht wurden. Wenn jemand geht, nimmt **Remove
+from list** ihn aus der Auswahl, sein Name bleibt auf vergangenen Verkäufen.
+
+## Festhalten, wer jede Leistung erbracht hat
+
+Ist **Ask who did it when an item is added** eingeschaltet, öffnet das Hinzufügen
+einer Leistung zum Verkauf die Frage **Who did it?** mit einer großen Taste pro
+Person. Tippen Sie auf den Namen, und die Zeile kommt mit dieser Person in den
+Verkauf.
+
+<img
+  src="/images/barber-shop-till-who-did-it.webp"
+  srcset="/images/barber-shop-till-who-did-it-480.webp 480w, /images/barber-shop-till-who-did-it-640.webp 640w, /images/barber-shop-till-who-did-it-768.webp 768w, /images/barber-shop-till-who-did-it-1024.webp 1024w, /images/barber-shop-till-who-did-it.webp 1280w"
+  sizes="(min-width: 800px) 720px, 100vw"
+  width="1280" height="768" loading="lazy" decoding="async"
+  alt="Barbershop-Kasse fragt Who did it bei einem Haarschnitt, mit einer Taste für Alex, Sam und Jordan (englische Bedienoberfläche)"
+  style="width:100%;height:auto;border-radius:.5rem;margin:1rem 0"
+/>
+
+Der Name bleibt als kleines Etikett an der Warenkorbzeile. Tippen Sie darauf, um
+die Person zu ändern, oder wählen Sie **Nobody**. Zwei Leistungen von zwei
+Personen sind zwei Zeilen, jede Zeile nennt also eine Person. Ein geparkter
+Verkauf merkt sich, wer was gemacht hat, der Name erscheint beim Verkauf im
+Journal, und eine Rückgabe dieser Zeile behält denselben Namen.
+
+Sie entscheiden pro Leistung, ob gefragt wird. Öffnen Sie den Artikel im Sortiment
+und stellen Sie **Ask who did it** auf immer fragen oder nie fragen, zum Beispiel
+nie bei einer Dose Haarwachs. Solange die Personalliste leer ist, fragt die Kasse
+nie.
+
+## Wer es war, auf den Bon drucken
+
+Öffnen Sie unter **Settings, Receipts & printers** den **Receipt designer** und
+setzen Sie das Häkchen bei **Show who did each item (staff name)**. Der Name
+steht dann hinter dem Artikelnamen auf dem Bon. Zeilen ohne gewählte Person
+werden wie bisher gedruckt, und die Vorschau aktualisiert sich beim Anhaken.
+
+<img
+  src="/images/barber-shop-receipt-staff-names.webp"
+  width="466" height="612" loading="lazy" decoding="async"
+  alt="Bon einer Barbershop-Kasse auf dem Bildschirm mit Haarschnitt, Kinderschnitt, Bartschnitt und Heißtuchrasur, jeweils gefolgt vom Namen der Person (englische Bedienoberfläche)"
+  style="max-width:100%;height:auto;border-radius:.5rem;margin:1rem 0"
+/>
+
+## Ein neuer Dienstleistungsbetrieb startet mit Leistungen
+
+Wenn Sie bei der Einrichtung eines neuen Geschäfts **Barber, salon or service**
+wählen, startet die Kasse mit Voreinstellungen für diese Art von Betrieb statt
+mit denen für den Einzelhandel:
+
+- Eine Kachel **Services** im Menü für Ihre Preisliste aus Schnitten, Bärten und
+  Farben.
+- Tische, Küchenbildschirme und die Frage Im Haus oder zum Mitnehmen aus dem Weg
+  geräumt.
+- Artikel werden ohne Bestandsführung verkauft, denn ein Haarschnitt hat keinen
+  Bestand, den man zählen müsste.
+- Kategorie-Tasten auf dem Verkaufsbildschirm, mit Schnelltasten für jede Leistung.
+- **Ask who did it** bereits eingeschaltet.
+
+<img
+  src="/images/barber-shop-till-services-menu.webp"
+  srcset="/images/barber-shop-till-services-menu-480.webp 480w, /images/barber-shop-till-services-menu-640.webp 640w, /images/barber-shop-till-services-menu-768.webp 768w, /images/barber-shop-till-services-menu-1024.webp 1024w, /images/barber-shop-till-services-menu.webp 1280w"
+  sizes="(min-width: 800px) 720px, 100vw"
+  width="1280" height="768" loading="lazy" decoding="async"
+  alt="Menü einer Barbershop-Kasse mit den Kacheln Services, Shifts, Journal, Reports, Settings und Staff, ohne Tisch- oder Küchenkacheln (englische Bedienoberfläche)"
+  style="width:100%;height:auto;border-radius:.5rem;margin:1rem 0"
+/>
+
+Nichts wird endgültig versteckt. Weggeräumte Kacheln und Einstellungen sind unter
+**Show all tiles** und **More settings** einen Tipp entfernt, und ein bestehendes
+Geschäft wird nie hinter Ihrem Rücken verändert.
+
+## Was Friseure und Salons außerdem bekommen
+
+- **Es läuft auch ohne Internet weiter.** Verkäufe, Bons und Bargeld laufen
+  weiter, wenn das WLAN ausfällt. Lesen Sie, [wie die Kasse offline arbeitet](/de-de/blog/offline-pos-keeps-selling-without-internet/).
+- **Es läuft auf Geräten, die Sie schon besitzen**, etwa Laptop, Tablet, Handy
+  oder Raspberry Pi. Siehe [welche Geräte funktionieren](/de-de/blog/pos-on-hardware-you-already-own/).
+- **Mehr als ein Stuhl, mehr als eine Kasse.** Die Personalliste wird vorerst
+  auf jeder Kasse einzeln geführt, legen Sie also dieselben Namen auf jeder Kasse
+  an, die fragen soll. Der Schalter **Ask who did it** ist auf allen gleich. Siehe
+  [mehrere Kassen, ein Geschäft](/de-de/blog/multiple-tills-one-shop/).
+- **Der Local-Tarif kostet nichts.** Was die kostenpflichtigen Cloud-Tarife
+  zusätzlich bieten, sehen Sie in den [Preisen](/de-de/pricing).
+
+Noch nicht dabei: Terminplanung und Online-Buchung. Dieses Update betrifft die
+Kasse am Tresen.
+
+## Am eigenen Tresen ausprobieren
+
+[Universal Till herunterladen](/de-de/download), bei der Einrichtung **Barber,
+salon or service** wählen, Personal anlegen und einen Haarschnitt verkaufen. Nicht
+sicher, welches Gerät? [Finden Sie Ihr Setup](/de-de/find-your-setup) mit wenigen
+Fragen.
