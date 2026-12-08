@@ -108,6 +108,8 @@ const STATIC_DIRECTIVES = {
   // banner (site/consent.js, ut-docs#3507).
   "img-src": ["'self'", "data:", ...GA_HOSTS],
   "font-src": ["'self'"],
+  // The tour page's <video> (ut-docs#7748): its own file only, never a third-party host.
+  "media-src": ["'self'"],
   // download.html's client-side "upgrade to the live release" fetch
   // (site/download.html), plus GA4 after consent (see img-src).
   "connect-src": ["'self'", "https://api.github.com", ...GA_HOSTS, "https://*.analytics.google.com"],
@@ -181,6 +183,7 @@ function buildCSP(scriptHashes) {
     "style-src",
     "img-src",
     "font-src",
+    "media-src",
     "connect-src",
     "object-src",
     "base-uri",

@@ -72,6 +72,19 @@ jobs:
       - run: bash scripts/guard-mail-addresses.sh
       - run: bash scripts/guard-mail-addresses_test.sh
 
+  # A public page must never link a PRIVATE universaltill repo (ut-docs#7841:
+  # the plugins footer linked ut-docs, a 404 for visitors). Allow-list of public
+  # repos lives in the script; the self-test plants a link and expects a fail.
+  check-private-repo-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - run: node scripts/guard-private-repo-links.mjs
+      - run: node --test scripts/guard-private-repo-links_test.mjs
+
   # Any /opt or /usr path the site tells a shop owner to run must exist in the
   # shipped package (ut-docs#541: download.html pointed at
   # /opt/unitill/bin/unitill-kiosk-setup, which the .deb has never contained).

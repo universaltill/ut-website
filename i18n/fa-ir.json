@@ -279,7 +279,7 @@
   "pluginspage.type.button": "دکمه‌ها",
   "pluginspage.download": "دانلود آخرین نسخه",
   "pluginspage.norelease": "هنوز نسخهٔ بسته‌بندی‌شده‌ای ندارد",
-  "pluginspage.footer": "افزونهٔ خودتان را می‌سازید؟ هر افزونهٔ این صفحه یک نمونهٔ عملی است — مرجع مانیفست افزونه و ADRها را در <a href=\"https://github.com/universaltill/ut-docs\">ut-docs</a> ببینید.",
+  "pluginspage.footer": "افزونهٔ خودتان را می‌سازید؟ هر افزونهٔ این صفحه یک نمونهٔ عملی است — نحوهٔ ساخت افزونه و محتوای مانیفست آن را در <a href=\"https://github.com/universaltill/universal-till/blob/main/docs/plugin_guidelines.md\">راهنمای توسعهٔ افزونه</a> ببینید.",
   "pluginspage.free": "رایگان",
   "pluginspage.kind.payment": "پرداخت",
   "pluginspage.kind.integration": "یکپارچه‌سازی",

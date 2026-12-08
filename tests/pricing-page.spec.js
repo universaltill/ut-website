@@ -63,11 +63,11 @@ test.describe("/pricing: prices come from the data, in the raw HTML", () => {
       expect(ptext).toContain(money(locale, c.currency, c.extra_location.monthly_minor));
       expect(ptext).toContain(money(locale, c.currency, c.extra_location.annual_per_month_minor));
       // ut-docs#7299: no market has a plan-level TSE line; a market with tse_choice gets the
-      // "you buy your own TSE" box, which carries no amount.
+      // separate TSE price list under the plans; no amount until ut-docs records one.
       expect(c.tse_per_main_till, `${mid} must carry no plan-level TSE line`).toBeNull();
       if (c.tse_choice) {
         expect(panel).toContain("data-tse");
-        const box = norm(text(panel.match(/<div class="price-tse" data-tse[^>]*>[\s\S]*?<\/div>/)[0]));
+        const box = norm(text(panel.match(/<section class="price-tse" data-tse[^>]*>[\s\S]*?<\/section>/)[0]));
         expect(box).toContain("TSE");
         expect(box, "the TSE box names no amount").not.toMatch(/[£€]\s?\d|\d\s?[£€]|\b(GBP|EUR)\b/);
       } else {
@@ -110,15 +110,25 @@ test.describe("/pricing: prices come from the data, in the raw HTML", () => {
     expect(uk).not.toMatch(/TSE/);
   });
 
-  test("de-de: the German panel says the shop buys its own TSE: no TSE price, no minimum term", async ({ request }) => {
+  test("de-de: the TSE price list is separate from the plan cards: hardware, cloud, own TSE; no amount, no minimum term", async ({ request }) => {
     const html = await (await request.get("/de-de/pricing")).text();
     const de = html.match(/<div class="price-market" data-market="de"[\s\S]*?(?=<div class="price-gaps")/)[0];
-    const box = norm(text(de.match(/<div class="price-tse" data-tse[^>]*>[\s\S]*?<\/div>/)[0]));
+    const raw = de.match(/<section class="price-tse" data-tse[^>]*>[\s\S]*?<\/section>/)[0];
+    const box = norm(text(raw));
+    // Its own list after the plan grid, never inside a plan card.
+    expect(de.indexOf('class="price-tse"')).toBeGreaterThan(de.lastIndexOf('data-plan="enterprise"'));
+    expect([...raw.matchAll(/data-tse-kind="([a-z]+)"/g)].map((m) => m[1])).toEqual(["hw", "cloud", "own"]);
+    expect(raw).toContain('href="mailto:hello@universaltill.com?subject=TSE%20prices%20(Germany)"');
+    for (const card of de.match(/<article class="card price-card"[\s\S]*?<\/article>/g)) expect(card).not.toMatch(/TSE/);
     expect(box).toContain("TSE");
     // Legal-tier keys: English until a human approves the German text.
-    if (!translated("de-de", "wiz.n.detsemin")) expect(box).toContain("You buy your own, a device or a contract with your own provider, and pay the seller or provider directly");
+    if (!translated("de-de", "wiz.n.detsemin")) expect(box).toContain("A TSE is a separate product with its own prices: it is not part of any plan price. You can get a hardware TSE or a cloud TSE through us, or use your own TSE if it is one we support (ask us which). Fiscal use in Germany is not generally available yet: today it runs only for shops that have agreed it with us, so ask us before you rely on it.");
+    if (!translated("de-de", "pricing.tse.hw")) expect(box).toContain("Hardware TSE (a USB or microSD device at your main till), a one-time purchase: price on request.");
+    if (!translated("de-de", "pricing.tse.cloud")) expect(box).toContain("Cloud TSE (signs online, no device at the till), a yearly product: price on request.");
+    if (!translated("de-de", "pricing.tse.own")) expect(box).toContain("Your own TSE, if it is one we support: no TSE price from us.");
+    // Owner, 2026-12-08: never "we sell no TSE", never part of a plan, never free from us.
+    expect(box).not.toMatch(/we (sell|charge) no|charge nothing|you buy your own|from a seller or provider|free TSE|TSE (is|for) free|kostenlose TSE/i);
     expect(box).not.toMatch(/managed|minimum term|Mindestlaufzeit|for each main till|[€]\s?\d|\d\s?[€]/i);
-    expect(DATA.countries.de.tse_choice.we_sell_or_resell_tse).toBe(false);
     expect(html).not.toMatch(/data-market="(uk|eu)"/);
   });
 });

@@ -90,8 +90,8 @@ test("more than 10 locations is Enterprise and chains: talk to us, no invented p
   expect(r.price).toEqual({ kind: "talk" });
 });
 
-// ut-docs#7299 (owner, 2026-11-29): the shop buys its own TSE on every plan and we sell none.
-test("Germany: a fiscal need alone stays on the free app, with the own-TSE reason and the law note", () => {
+// ut-docs#7299: a TSE is a separate product on every plan; a fiscal need never raises the plan.
+test("Germany: a fiscal need alone stays on the free app, with the separate-TSE reason and the law note", () => {
   const r = rec({ country: "de", needs: ["fiscal"] });
   expect(r).toMatchObject({ plan: "local", route: "download" });
   expect(r.price).toEqual({ kind: "free" });
@@ -125,7 +125,7 @@ test("no price in any market carries a TSE amount or a TSE minimum term", () => 
   }
   const de = JSON.parse(read("data/plan-prices.json")).countries.de;
   expect(de.tse_per_main_till).toBeNull();
-  expect(de.tse_choice).toMatchObject({ bundled_in_plans: false, shop_selects_provider: true, we_sell_or_resell_tse: false });
+  expect(de.tse_choice).toMatchObject({ bundled_in_plans: false, shop_selects_provider: true });
   expect(Object.keys(de.tse_choice).some((k) => /minor|price|vendor|provider_name/.test(k))).toBe(false);
   expect(ctx.UT_PLAN_PRICES.markets.de).toMatchObject({ tsePerMainTill: 0, ownTse: true });
   expect("tseFromPlan" in ctx.UT_PLAN_PRICES.markets.de).toBe(false);

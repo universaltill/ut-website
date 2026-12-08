@@ -1,0 +1,122 @@
+---
+title: "Till System for Barbers and Salons: Staff, Services, Receipts"
+date: 2026-12-07
+excerpt: "A till system for barbers and salons: list your staff, record who did each service, print names on receipts and start with services. Free to try."
+author: "Universal Till"
+draft: false
+coverImage: "/images/barber-shop-till-sale-staff-names-1024.webp"
+---
+
+In a barber shop or salon the sale is not a product, it is a person doing a job:
+a haircut by Alex, a beard trim by Sam, a colour by Jordan. Universal Till
+version 0.38.0 adds the pieces a **till system for barbers and salons** needs to
+remember that, and a new service shop now starts set up for services instead of
+retail. Everything below was built in the till itself, so it works the same way
+without internet.
+
+## Keep a list of your barbers and stylists
+
+Open the menu and choose **Staff (who did it)**. Type a name, tap **Add**, and
+repeat for everyone who works the chairs. Names can be up to 40 characters and
+the list holds up to 60 people.
+
+<img
+  src="/images/barber-shop-till-staff-roster.webp"
+  srcset="/images/barber-shop-till-staff-roster-480.webp 480w, /images/barber-shop-till-staff-roster-640.webp 640w, /images/barber-shop-till-staff-roster-768.webp 768w, /images/barber-shop-till-staff-roster-1024.webp 1024w, /images/barber-shop-till-staff-roster.webp 1280w"
+  sizes="(min-width: 800px) 720px, 100vw"
+  width="1280" height="768" loading="lazy" decoding="async"
+  alt="Staff roster screen of a barber shop till listing three staff, Alex, Sam and Jordan, with the Ask who did it switch turned on"
+  style="width:100%;height:auto;border-radius:.5rem;margin:1rem 0"
+/>
+
+These are people on the list, not logins. Staff have no PIN and cannot sign in
+to the till, so adding a barber does not give them access to anything. If you
+rename someone, sales already rung up keep the name they were made with. If
+someone leaves, **Remove from list** takes them off the picker but keeps their
+name on past sales.
+
+## Record who did each service on the sale
+
+With **Ask who did it when an item is added** switched on, adding a service to
+the sale opens a **Who did it?** question with one big button per person. Tap
+the name and the line goes onto the sale with that person on it.
+
+<img
+  src="/images/barber-shop-till-who-did-it.webp"
+  srcset="/images/barber-shop-till-who-did-it-480.webp 480w, /images/barber-shop-till-who-did-it-640.webp 640w, /images/barber-shop-till-who-did-it-768.webp 768w, /images/barber-shop-till-who-did-it-1024.webp 1024w, /images/barber-shop-till-who-did-it.webp 1280w"
+  sizes="(min-width: 800px) 720px, 100vw"
+  width="1280" height="768" loading="lazy" decoding="async"
+  alt="Barber shop till asking Who did it for a haircut, with a button for Alex, Sam and Jordan"
+  style="width:100%;height:auto;border-radius:.5rem;margin:1rem 0"
+/>
+
+The name stays as a small tag on the basket line. Tap the tag to change the
+person, or choose **Nobody**. Two services by two people are two lines, so each
+line names one person. A held sale remembers who did what when you bring it
+back, the name shows on the sale in the journal, and a refund of that line keeps
+the same name.
+
+You decide per service whether to ask. Open the item in the catalogue and set
+**Ask who did it** to always ask or never ask, for example never for a bottle of
+hair wax. The till never asks while the staff list is empty.
+
+## Print who did it on the receipt
+
+In **Settings, Receipts & printers**, open the **Receipt designer** and tick
+**Show who did each item (staff name)**. The name then follows the item name on
+the receipt. Lines with nobody picked print as they always did, and the preview
+updates as you tick.
+
+<img
+  src="/images/barber-shop-receipt-staff-names.webp"
+  width="466" height="612" loading="lazy" decoding="async"
+  alt="Barber shop receipt on the till screen listing a haircut, kids cut, beard trim and hot towel shave, each followed by the staff member's name"
+  style="max-width:100%;height:auto;border-radius:.5rem;margin:1rem 0"
+/>
+
+## A new service shop starts with services
+
+When you set up a new shop and pick **Barber, salon or service**, the till starts
+with defaults for that kind of business instead of retail ones:
+
+- A **Services** tile in the menu for your price list of cuts, trims and colours.
+- Tables, kitchen screens and the dine-in or takeaway question tucked out of the
+  way.
+- Items sold without tracking stock, because a haircut has no stock to count.
+- Category buttons on the sale screen, with quick buttons for each service.
+- **Ask who did it** already switched on.
+
+<img
+  src="/images/barber-shop-till-services-menu.webp"
+  srcset="/images/barber-shop-till-services-menu-480.webp 480w, /images/barber-shop-till-services-menu-640.webp 640w, /images/barber-shop-till-services-menu-768.webp 768w, /images/barber-shop-till-services-menu-1024.webp 1024w, /images/barber-shop-till-services-menu.webp 1280w"
+  sizes="(min-width: 800px) 720px, 100vw"
+  width="1280" height="768" loading="lazy" decoding="async"
+  alt="Menu of a barber shop till with Services, Shifts, Journal, Reports, Settings and Staff tiles and no table or kitchen tiles"
+  style="width:100%;height:auto;border-radius:.5rem;margin:1rem 0"
+/>
+
+Nothing is hidden for good. Tucked-away tiles and settings are one tap away under
+**Show all tiles** and **More settings**, and an existing shop is never changed
+behind your back.
+
+## What a barber or salon also gets
+
+- **It keeps working without internet.** Sales, receipts and cash carry on when
+  the Wi-Fi drops. Read [how the till works offline](/en-gb/blog/offline-pos-keeps-selling-without-internet/).
+- **It runs on hardware you already own**, such as a laptop, tablet, phone or
+  Raspberry Pi. See [which devices work](/en-gb/blog/pos-on-hardware-you-already-own/).
+- **More than one chair, more than one till.** The staff list is kept on each
+  till for now, so add the same names on every till that should ask. The
+  **Ask who did it** switch is the same on all of them. See
+  [multiple tills, one shop](/en-gb/blog/multiple-tills-one-shop/).
+- **The Local plan costs nothing.** Check the [pricing](/en-gb/pricing) for what
+  the paid cloud plans add.
+
+Not there yet: appointments and online booking. This update is about the till at
+the counter.
+
+## Try it on your own counter
+
+[Download Universal Till](/en-gb/download), pick **Barber, salon or service**
+in setup, add your staff and ring up a haircut. Not sure which device to use?
+[Find your setup](/en-gb/find-your-setup) in a couple of questions.

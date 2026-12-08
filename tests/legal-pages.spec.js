@@ -9,6 +9,8 @@ import { I18N } from "./helpers/locales.js";
 // impressum" uses the bare term "Impressum" in every locale (not a
 // translation — the DDG obligation's own name), so that one is checked for
 // real content everywhere.
+import fs from "node:fs";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 
 const SLUGS = ["impressum", "privacy", "terms"];
@@ -130,20 +132,51 @@ test.describe("live-payments legal pages", () => {
     await page.goto("/en-gb/legal/app-privacy/");
     await expect(page.locator("h1")).toHaveText("Privacy notice for the Universal Till apps");
     const body = await page.locator("article").innerText();
-    expect(body).toContain("Version 1.0");
+    expect(body).toContain("Version 1.2");
     expect(body).toContain("11442274");
     expect(body).toContain("ZC263752");
     await expect(page.locator('article a[href*="ico.org.uk"]').first()).toBeVisible();
     for (const flow of ["Till check-in", "Usage statistics", "Problem reports", "Diagnostic mode", "Paid-plan cloud sync", "Plugin marketplace", "Update checks", "Barcode lookup", "Payment providers", "The app stores"]) {
       await expect(page.locator("h3", { hasText: flow })).toHaveCount(1);
     }
-    // The check-in is planned (ut-docs#6559): the notice must say so, and must not
-    // promise a control that is not in the released apps.
-    expect(body).toContain("planned");
-    expect(body).toContain("We will never send your sales, customers, staff or items.");
+    // The check-in shipped in 0.36.2 (ut-docs#6559, #7634): the notice states the shipped
+    // facts, the exact switch label, and no longer claims the shop name is sent.
+    expect(body).toContain("0.36.2");
+    expect(body).toContain("Send usage facts");
+    expect(body).not.toContain("planned: not in the released apps");
+    expect(body).not.toContain("the shop name you chose");
+    // v0.36.8 sends the shop name, till name and city (ut-docs#7716, legal record 2026-12-04 s.10 C1/C7):
+    // the false "not sent" sentence must be gone and the facts, section 1A and the switch effect stated.
+    expect(body).not.toContain("We do not send your shop name or the till");
+    expect(body).toMatch(/shop name, the till.s name, your country and city/);
+    expect(body).toContain("stop sending your shop name, till name and city");
+    await expect(page.locator("h3", { hasText: "1A. Shop details you share" })).toHaveCount(1);
+    expect(body).toContain("Share these details with Universal Till");
+    // The location button ships with #7722 (legal record 2026-12-04 s.11 item 5): the old
+    // "never sends us your position" sentence must be gone and the s.11.5 wording present.
+    expect(body).not.toContain("Your till never sends us your position");
+    expect(body).not.toContain("the till does not read your location.");
+    expect(body).toMatch(/Your till sends us your position only if you press .Use my current location. \(in Settings > Shop details\)/);
+    expect(body).toContain("once, to look up the address, and we do not keep it");
+    expect(body).toContain("We keep only the address you confirm");
+    // The notice-read receipt sentence (legal C6, checkin-notice-v4).
+    expect(body).toMatch(/If a manager presses .I have read this. on the till.s notice, the till also tells us which version was read, when, and that a manager pressed it\. It does not tell us who\./);
+    expect(body).toContain("your shop is the controller and we are the processor (section 5)");
+    expect(body).not.toContain("DRAFT: needs owner approval");
+    // A claimed or paired shop's check-in carries staff accounts (ut-docs#7634 review R1):
+    // the notice must say so and must not keep the flat "never ... staff" promise in section 1.
+    expect(body).toContain("staff accounts (user names, display names and roles, never PINs or passwords)");
+    expect(body).toContain("The check-in never carries your sales, customers or items");
+    expect(body).not.toContain("We never send your sales, customers, staff or items");
     expect(body).not.toContain("Press Stop sending");
     await page.goto("/en-gb/legal/privacy/");
     await expect(page.locator('article a[href="/en-gb/legal/app-privacy/"]')).toHaveCount(1);
+  });
+
+  test("universaltill.com/privacy, printed in the till notices, reaches the app privacy notice (ut-docs#7716 H1)", async () => {
+    const cfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "site/staticwebapp.config.json"), "utf8"));
+    const r = cfg.routes.find((x) => x.route === "/privacy");
+    expect(r).toMatchObject({ redirect: "/en-gb/legal/app-privacy/", statusCode: 301 });
   });
 
   test("the in-app legal view has no Pricing or Get started route (ADR-0194 2.3, ut-docs#6398)", async ({ page }) => {
