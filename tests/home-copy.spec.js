@@ -8,6 +8,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+// A TSE line of ours, in English or German (ut-docs#7299: none exists).
+const MANAGED_TSE = /managed (fiscal device|TSE)|TSE line|verwaltete[rn]? TSE|TSE-Zeile|per month[^.]*for each main till|Monate Mindestlaufzeit|-month minimum per activated/i;
 import { I18N, translated } from "./helpers/locales.js";
 const LOCALES = Object.keys(I18N);
 const ORDER = ["hero", "why", "free", "switch", "solutions", "tour", "manage", "hardware", "plugins", "get-started", "about", "faq", "close"];
@@ -56,15 +58,11 @@ for (const locale of LOCALES) {
     }
     await expect(page.locator('#close a[href="mailto:support@universaltill.com"]')).toHaveCount(1);
     await expect(page.locator("#close .btn.primary.big")).toHaveCount(1);
-    if (locale === "de-de" && translated(locale, "why.hardware.d")) {
-      const why = await page.locator("#why").innerText();
-      expect(why).toContain("TSE");
-      // The German TSE figures are read from the vendored price file, never typed twice (plan-prices.md mirror rule).
-      const tse = JSON.parse(fs.readFileSync(path.join(ROOT, "data/plan-prices.json"), "utf8")).countries.de.tse_per_main_till;
-      expect(D["why.hardware.d"]).toContain(`${tse.monthly_minor / 100} € im Monat zzgl. MwSt.`);
-      expect(D["why.exit.d"]).toContain(`${tse.min_months_per_activated_till} Monate Mindestlaufzeit`);
+    if (locale === "de-de") {
+      // ut-docs#7299: no plan carries a TSE line, so no published German copy may state one.
+      for (const k of ["why.hardware.d", "why.exit.d"]) if (translated(locale, k)) expect(D[k], k).not.toMatch(MANAGED_TSE);
       // A free claim in Germany must name the legally required TSE (UWG §5).
-      expect(D["free.pay"]).toContain("TSE");
+      if (translated(locale, "free.pay")) expect(D["free.pay"]).toContain("TSE");
     }
     // no horizontal overflow at phone width
     await page.setViewportSize({ width: 360, height: 740 });
@@ -80,36 +78,36 @@ test("no dict value in any locale claims 'no contract'", () => {
   for (const l of LOCALES) for (const [k, v] of Object.entries(I18N[l])) expect(String(v), `${l} ${k}`).not.toMatch(re);
 });
 
-test("en-gb and de-de carry the monthly-billing wording; the German FAQ names the TSE", () => {
+test("en-gb and de-de carry the monthly-billing wording; the FAQ says a German shop also needs a TSE, separate from the plans", () => {
   const en = I18N["en-gb"];
   for (const k of ["faq.a2", "meta.home.desc", "start.lede"]) expect(en[k], k).toContain("no minimum term on monthly billing");
-  // Germany's managed-TSE minimum is told next to the plan's "no minimum term" (ut-docs#5473, legal review M1).
-  const tseMin = JSON.parse(fs.readFileSync(path.join(ROOT, "data/plan-prices.json"), "utf8")).countries.de.tse_per_main_till.min_months_per_activated_till;
-  expect(en["faq.a2"]).toContain(`in Germany, the managed TSE line (optional, from Shop) has a ${tseMin}-month minimum per activated main till`);
+  // ut-docs#7299: the "is it really free" answer names the TSE a German shop needs besides its plan (UWG §5).
+  expect(en["faq.a2"]).toContain("In Germany you also need a TSE (certified fiscal security device): a separate product, not part of any plan price.");
   // These German claims are legal-tier keys: they are checked whenever the German text is
-  // published (a human approved it); until then the page shows the English text and the
-  // English text is what the claims checks above already cover.
-  const tse = JSON.parse(fs.readFileSync(path.join(ROOT, "data/plan-prices.json"), "utf8")).countries.de.tse_per_main_till;
+  // published (a human approved it); until then the page shows the English text.
   if (translated("de-de", "faq.a2")) {
     expect(I18N["de-de"]["faq.a2"]).toContain("TSE");
-    // The German managed-TSE minimum term comes from the vendored price file, never typed twice (#4203 M1).
-    expect(I18N["de-de"]["faq.a2"]).toContain(`${tse.min_months_per_activated_till} Monate Mindestlaufzeit`);
+    expect(I18N["de-de"]["faq.a2"]).not.toMatch(MANAGED_TSE);
   }
-  // /start shows no why.exit.d caveat, so its German "keine Mindestlaufzeit" must carry the TSE exception itself.
-  if (translated("de-de", "start.lede")) expect(I18N["de-de"]["start.lede"]).toContain("TSE");
 });
 
-// ut-docs#5485 — every headline "no minimum term" claim carries Germany's managed-TSE exception in the same sentence.
-test("headline 'no minimum term' claims carry the Germany managed-TSE exception (en-gb)", () => {
+// ut-docs#7299: no plan carries a TSE line, so there is no Germany exception to "no minimum
+// term". Owner, 2026-12-08: a TSE is a separate product (ours or the shop's own supported one);
+// no key may say we sell none, that a plan includes one, or that we supply one free.
+test("no English key states a managed TSE, a TSE price or a TSE minimum term", () => {
   const en = I18N["en-gb"];
-  const tseMin = JSON.parse(fs.readFileSync(path.join(ROOT, "data/plan-prices.json"), "utf8")).countries.de.tse_per_main_till.min_months_per_activated_till;
-  expect(en["hero.lede"]).toContain("No minimum term on monthly billing, except Germany's managed TSE line.");
-  expect(en["start.lede"]).toContain("no minimum term on monthly billing, except Germany's managed TSE line.");
-  expect(en["meta.home.desc"]).toContain("no minimum term on monthly billing (Germany's managed TSE line excepted)");
-  expect(en["why.exit.d"]).toContain("No minimum term on monthly billing:");
-  expect(en["why.exit.d"]).toContain(`The one exception is Germany's managed TSE line, which has a ${tseMin}-month minimum per activated main till.`);
-  for (const k of ["hero.lede", "why.exit.d", "start.lede", "meta.home.desc"]) expect(en[k], k).not.toMatch(/certified|compliant/i);
-  // Legal M1 (ut-docs#5485): the card heading must not deny the tie-in its own body names.
+  expect(en["hero.lede"]).toContain("No minimum term on monthly billing. No card-machine tie-in.");
+  expect(en["start.lede"]).toMatch(/no minimum term on monthly billing\.$/);
+  expect(en["meta.home.desc"]).toMatch(/no minimum term on monthly billing\.$/);
+  expect(en["why.exit.d"]).toBe("No minimum term on monthly billing: cancel any month and take all your data with you, free.");
+  for (const k of ["hero.lede", "why.exit.d", "start.lede", "meta.home.desc"]) expect(en[k], k).not.toMatch(/certified|compliant|TSE|Germany/i);
+  for (const [k, v] of Object.entries(en)) expect(String(v), k).not.toMatch(MANAGED_TSE);
+  for (const [k, v] of Object.entries(en)) expect(String(v), k).not.toMatch(/we (sell|charge) no|charge nothing for|you buy your own|from a seller or provider|includes? a TSE|free TSE|TSE (is|for) free/i);
+  for (const k of ["wiz.price.tse", "wiz.price.tsemin", "wiz.r.defiscal", "wiz.n.deowndevice"]) expect(k in en, k).toBe(false);
+  // The plan data (a byte copy of ut-docs) carries no plan-level TSE line.
+  const de = JSON.parse(fs.readFileSync(path.join(ROOT, "data/plan-prices.json"), "utf8")).countries.de;
+  expect(de.tse_per_main_till).toBeNull();
+  expect(de.tse_choice).toMatchObject({ bundled_in_plans: false });
   expect(en["why.exit.t"]).toBe("No tie-in on your plan.");
 });
 

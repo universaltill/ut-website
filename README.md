@@ -157,9 +157,13 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   chosen from the URL locale by `marketOf` (ut-docs#6722): en-gb UK GBP, de-de Germany EUR,
   el-gr/es-es/fr-fr/it-it/pt-pt Eurozone EUR; every other locale shows no prices (free Local +
   Talk to us). No tabs, no picker, no `pricing.js`. Annual billing first (per-month equivalent, ten months billed up front, "two
-  months free"), monthly as the alternative, everything "excl. VAT". Germany adds the TSE line
-  and its 12-month minimum from the wizard's own keys (`wiz.price.tse`, `wiz.price.tsemin`,
-  `wiz.n.detsemin`); a locale without a market says "not published yet". Free Local goes to `/download`,
+  months free"), monthly as the alternative, everything "excl. VAT". No plan carries a TSE
+  line (owner, 2026-11-29, ut-docs#7299): a market whose data has `tse_choice` (Germany) gets a
+  separate TSE price list under the plan cards (`pricing.tse.t`, `wiz.n.detsemin`, rows
+  `pricing.tse.hw` / `.cloud` / `.own`, owner 2026-12-08): a hardware or cloud TSE through us,
+  or the shop's own supported TSE. The rows say "price on request" and carry no amount and no
+  vendor name until ut-docs records a customer price (never type one here); `gen-plan-prices.mjs` fails if a plan-level TSE line ever comes back in the
+  data; a locale without a market says "not published yet". Free Local goes to `/download`,
   paid plans to the wizard (its last step stays the only link on to my.universaltill.com),
   Enterprise and chains to a `hello@` mailto. Feature lines say only what is live today and
   reuse the wizard's "Not yet" lines; no competitor names, no off-site backup claim. Every
@@ -173,17 +177,30 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   their `.html` forms are hand-kept 301s to en-gb). `scripts/gen-plan-prices.mjs` now also
   carries the extra-location annual price. Tests: `tests/pricing-page.spec.js`,
   `tests/contact-page.spec.js`.
+- **Tour page (ut-docs#7748), unlisted.** `src/pages/[...lang]/tour.astro` builds
+  `/en-gb/tour` only: English, `noindex`, no hreflang, not in the sitemap or the SEO
+  inventory, linked from no page (`tests/tour-page.spec.js` checks all of that). Phone
+  first; copy is the legal-approved wording (ut-docs `legal-reviews/2026-12-02-tour-page-claims-7748.md`),
+  so change it only with a new legal pass. Plan prices come from `planPriceStrings()` in
+  `src/lib/pricing.ts` (the pricing page's own keys), never typed. Its Open Graph /
+  Twitter tags go through BaseLayout's `head` slot. Assets live in `site/tour-assets/`
+  (served `X-Robots-Tag: noindex` by a hand-kept route): screenshots (`tour-<step>-phone.webp`,
+  `-till.webp`), the 9:16 slide PDF, its page-1 PNG and `og.png`; the PDF link's size is
+  read from the file at build. The demo video slot appears only when
+  `site/tour-assets/tour-demo.mp4` and `tour-demo-poster.webp` are both committed (after the
+  video's own claims check); CSP already allows `media-src 'self'`.
 - **Home page copy (ut-docs#4203).** `site/index.html` order: hero, `#why`
   (4 cards), `#free`, `#switch`, then the older sections, with `#close` (the
   closing "Start free" CTA + support mailbox) last. Claims there are checked
   against shipped behaviour: "no minimum term" (not "no contract" - annual
-  billing exists) and, in `de-de` only, the managed TSE exception to "never
-  charged per till". Every English headline "no minimum term" claim
-  (`hero.lede`, `why.exit.d`, `start.lede`, `meta.home.desc`) carries
-  Germany's managed-TSE exception in the same sentence (ut-docs#5485);
-  `why.exit.d`, `faq.a2` and the wizard's `wiz.n.detsemin` / `wiz.price.tsemin`
-  lines name the 12-month minimum, pinned to `data/plan-prices.json`
-  (ut-docs#5473). `tests/home-copy.spec.js`.
+  billing exists). No plan carries a TSE line (owner, 2026-11-29, ut-docs#7299): the
+  headline "no minimum term" claims (`hero.lede`, `why.exit.d`, `start.lede`,
+  `meta.home.desc`) carry no Germany exception any more, `faq.a2` and the
+  wizard's `wiz.n.detsemin` / `wiz.r.deowntse` say a German shop needs a TSE
+  as a separate product (through us, or its own supported one; owner 2026-12-08).
+  No key may say we sell no TSE, put a TSE in a plan price, call one free, or
+  state a TSE amount or minimum term (this replaces ut-docs#5473 and ut-docs#5485).
+  `tests/home-copy.spec.js`.
 - **`/llms.txt` and `/llms-full.txt` (ut-docs#4319)** — the llmstxt.org
   summary of the site for AI assistants, plus the full English home copy and
   every en-gb blog post as Markdown. Generated at build by

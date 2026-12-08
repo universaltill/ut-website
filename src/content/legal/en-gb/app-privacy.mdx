@@ -1,12 +1,12 @@
 ---
 title: "Privacy notice for the Universal Till apps"
 summary: "What the Universal Till till apps (Windows, Android, iPhone and iPad, Raspberry Pi) send off your device, why, for how long, and your rights."
-updated: 2026-11-17
+updated: 2026-12-04
 ---
 
-Version 1.0 (draft) · 2026-11-17
+Version 1.2 · 2026-12-04
 
-> **DRAFT: needs owner approval (ut-docs#6398). Not yet in force. Remove this line when the owner approves the text on the card. Items in [square brackets] are open points the owner must settle or confirm before this notice is published.**
+> **Sections marked "not in the released apps yet" are not in force yet. Items in [square brackets] are details we are still confirming.**
 
 This notice covers the Universal Till till apps: the software you install from the Microsoft Store, Google Play, the App Store or our website. For our website and the billing of paid plans, see the [privacy policy](/en-gb/legal/privacy/). English is the operative text.
 
@@ -20,19 +20,56 @@ Task Runner Technology Ltd ("we", "us"), 82 A James Carter Road, Mildenhall, Suf
 
 For each flow: what is sent, why, our legal basis under UK GDPR, how long we keep it, and whether you can stop it.
 
-### 1. Till check-in (planned: not in the released apps yet)
+### 1. Till check-in
 
-**Status.** The start-up check-in described here is planned (ut-docs#6559) and is not in the apps you can download today. Until a release adds it, the apps send nothing in this section. This section is the notice that will apply from that release; the plan is for the app to show this wording and offer a control to stop it before anything is sent.
+**Status.** The check-in is in the apps from version 0.36.2. It is on by default. You can stop it (see **Stopping** below).
 
-**What we will send.** Each time the till starts: its software version, system type, country, language, the shop name you chose, a random till code and when it last started; and when the till updates itself or a plugin is added, updated or removed, which version or plugin changed and when. We will never send your sales, customers, staff or items. Your till will work whether or not it can reach us, and this will never delay a sale.
+**What we send.** The till sends these facts about itself:
 
-**Why.** To run and support Universal Till, to see which versions are in use and fix problems, to keep the service secure, and to count how many tills use it.
+- a random till code (not an advertising ID);
+- its software version, system type and release channel (for example, direct download or app store);
+- its country and language (for a shop in Germany, the first registration also says "de" as its region);
+- when it last started.
 
-**Legal basis.** Legitimate interests (UK GDPR Art. 6(1)(f)): running and improving our own service. We have weighed this against your privacy because the data is about the till, not your customers.
+Each check-in also carries the id of the till's approval key. The first time it registers, the till also sends a second random till code and the public approval key itself. The key protects your shop from someone else claiming your till. It holds no secret. If you accepted the cloud terms on that till, it also sends the terms version and language.
 
-**How long.** [Retention period to be set by the owner before this flow ships; this text will then state it.] We will not keep it longer than we need it for the purpose above.
+When the till updates itself, or a plugin is added, updated or removed, it sends a change event. A change event says which version it changed from and to, or which plugin (its id, whether it was installed, updated or removed, and the versions), and when.
 
-**Stopping.** The plan is for the release that adds the check-in to include a setting to stop it. You can also email us. Cloud features you use still need to connect.
+The check-in also carries your **shop name, the till's name, your country and city** (you enter them in setup; you need them to finish setup) and whether the till is your shop's main till. A till sends these only after it has shown you the in-app notice that lists them. Once your shop is claimed or paired in a Universal Till account, or has a paid plan, each check-in also carries the till's settings (such as tax settings, connected devices and plugin settings) and the shop's set-up: staff accounts (user names, display names and roles, never PINs or passwords), roles, menu categories and option groups, kitchen stations and guest tables, and the till's recent warnings and errors. This is so your account can show and manage them. For that set-up data, including the staff accounts, your shop is the controller and we are the processor (section 5). If a manager presses "I have read this" on the till's notice, the till also tells us which version was read, when, and that a manager pressed it. It does not tell us who. The check-in never carries your sales, customers or items; those go to our cloud only on a paid plan (section 5).
+
+Our servers also see the internet address the till connects from. We use it to work out the country and city the connection comes from, for security and support.
+
+We store this in our cloud, hosted for us by Microsoft Azure in France.
+
+You do not have to send it: the till works the same with the switch off.
+
+**When.** The till does not register on its own until setup is finished and it has shown you this wording. The first registration then goes right after you finish setup, before you can reach the switch described below. Installing or updating a plugin (also during setup) or setting up a fiscal (TSE) device also registers the till, if it is not registered yet, because these need a shop record in our cloud; it sends the same facts. If we cannot reach it, the till tries again in the background. After that, the till checks in on its own at most once each time the app starts, and only when the version or the day has changed. It also checks in for a short time after it first registers, after a manager installs or updates a plugin or uses a cloud action in Settings, and about once an hour for up to 90 days after a paid plan starts or ends, so that the change reaches the till. A shop on a paid plan checks in every few minutes as part of the cloud service (section 5). Change events go with the next check-in. The till works whether or not it can reach us, and this never delays a sale.
+
+**Why.** To run and support Universal Till, to recognise your shop when we help you, to see which versions are in use and fix problems, to keep the service secure, to count how many tills and shops use it, and to understand where it is used (for example, how many shops in each country and city) so we can keep improving it. We never sell this data or use it for advertising.
+
+**Legal basis.** Legitimate interests (UK GDPR Art. 6(1)(f)): running and improving our own service. We have weighed this against your privacy: for a shop that is not claimed, paired or on a paid plan the facts are about the till and your shop's name and place, not your customers or staff; they are what you would expect a till to tell its maker; and you can switch it off.
+
+**How long.** For a shop that has not been claimed and has no paid plan: we keep a till's details until 12 months after it last checked in, and its change history for 12 months. An unclaimed shop with no paid plan is deleted, with its name, country and city, within about 13 months after its tills last checked in. We keep a record of your shop's name and name changes in our audit log for up to 12 months. For such a shop we keep the address a till last connected from until 90 days after it last connected. After that we delete them. Once a shop is claimed, paired or on a paid plan, we keep the till's details, with the address it last connected from, for as long as the shop's account lasts. For every shop we keep the history of a till's addresses for 90 days. We do not yet keep the record that a manager read the notice in our cloud: the till keeps it. When we start to, we will keep it for as long as your shop's record exists, and say so here.
+
+**Stopping.** Go to Settings > Privacy > Cloud record and switch off **Send usage facts**. You need to be a manager. It applies to all tills of the shop. The tills then stop sending your shop name, till name and city, stop registering on their own, stop the start-up check-in and stop sending change events. A check-in you start yourself (for example by installing a plugin or using a cloud action) and the plan check still happen; they send the facts described above. It does not delete what we already hold: email [support@universaltill.com](mailto:support@universaltill.com) and we will delete it. You can also object, or ask us to stop, by email. Cloud features you use still need to connect.
+
+### 1A. Shop details you share (address and contact details)
+
+**What we send.** On the last setup step, and later in Settings > Shop details, you can enter your shop's street address, a contact name, an email address, a phone number and a website. All of them are optional. A box, "Share these details with Universal Till", is ticked when you first see it. While it is ticked, your main till sends the details you entered to our cloud. If you untick it, or leave the fields empty, nothing is sent and the details stay on your till.
+
+**Why.** We use your address and website to understand where Universal Till is used (for example, how many shops use it in each country and city) and to improve it for shops like yours. We use your contact name, email and phone only to contact you about your shop and your service, such as a problem with your till or your account. We never sell these details or use them for advertising. We do not use them for marketing unless you separately agree; that would be a separate choice, never ticked for you.
+
+**Legal basis.** Legitimate interests (UK GDPR Art. 6(1)(f)): knowing where our product is used, improving it, and being able to reach the shops that use it. We have weighed this against your privacy. You choose what to enter, we tell you the purposes next to the box, and we use the details only for the purposes above. We do not ask for your consent for this. You can object at any time by unticking the box.
+
+**Who sees them.** You, in your shop's account at my.universaltill.com if you have one (and in an export of your account), and our staff with access to shop records. They are stored for us by Microsoft Azure in France. If you set up card payments with Stripe, we pass your shop address to Stripe as the location of your card reader; Stripe keeps it under its own privacy notice. If you connect an assistant or another service to your account yourself, it can read them. We do not publish them.
+
+**Location.** Your till sends us your position only if you press "Use my current location" (in Settings > Shop details): once, to look up the address, and we do not keep it. Our server passes the position on once to an address lookup service (by default the public Photon service run by komoot) to find the address, and keeps no record of it. We keep only the address you confirm. We hold map coordinates only if you enter them yourself at my.universaltill.com.
+
+**If you trade as yourself.** If you are a sole trader or a partnership, your shop name and these details can identify you, so we treat them as your personal data, with all the rights below. If the contact name is someone else's, please let them know we have it.
+
+**How long.** While the box stays ticked and your shop's record exists. If you untick the box, or clear the details on your till, we delete them from our cloud when your main till next connects. If you clear a detail at my.universaltill.com, we delete it there at once, but your till shares it again the next time you change your details on the till. So to remove a detail for good, remove it on the till too. An unclaimed shop with no paid plan is deleted within about 13 months after its tills last checked in; a shop with an account is deleted when the account is closed. We keep a record that you shared or stopped sharing (when, from which till, and which version of this notice you saw, never the details themselves) for as long as the shop's record exists, and a log of which fields changed for up to 12 months.
+
+**Stopping.** Untick "Share these details with Universal Till" in Settings > Shop details (you need to be a manager), or email [support@universaltill.com](mailto:support@universaltill.com). You can also object, ask to see, correct or delete them, or delete your account (see **Your rights**).
 
 ### 2. Usage statistics (only if you switch them on)
 
@@ -40,7 +77,7 @@ For each flow: what is sent, why, our legal basis under UK GDPR, how long we kee
 
 **Legal basis.** Your consent (Art. 6(1)(a)) and, for reading information on your device, your consent under the Privacy and Electronic Communications Regulations.
 
-**How long.** [Retention period to be set by the owner before this flow ships.] This flow is also not in the released apps yet.
+**How long.** [Retention period to be set by the owner before this flow ships.] This flow is not in the released apps yet.
 
 **Stopping.** Switch it off in Settings at any time. That is as easy as switching it on.
 
@@ -113,7 +150,7 @@ You can refuse any permission and still use the till.
 - **Microphone**, when you record a voice note for a problem report.
 - **Camera**, to scan a barcode with the camera or to take an item or report photo. The image is processed on your device for scanning; it leaves the device only if you attach it to a problem report or an item you sync.
 - **Photos or files**, if you choose a picture to add.
-- **Bluetooth**, to connect to card readers and Bluetooth printers you set up. On older Android versions Android ties Bluetooth scanning to a location permission; the till does not read your location.
+- **Bluetooth**, to connect to card readers and Bluetooth printers you set up. On older Android versions Android ties Bluetooth scanning to a location permission; the till does not read your location for that. The only time it asks for your location is when you press "Use my current location" in Settings > Shop details, where the till offers it.
 - **Local network** (iPhone and iPad), to find and sync with the other tills in your shop and your printers. This traffic stays on your network.
 - **Location** (iPhone and iPad), asked for only by Stripe's card-payment software if a card reader is used, as card networks require. [Owner to confirm that it is not used or asked for in the first App Store release.]
 - **Notifications** (Android), to show the till's running notice while it works in the background.

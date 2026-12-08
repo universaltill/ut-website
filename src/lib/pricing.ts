@@ -12,7 +12,7 @@
 import pricesSource from '../../site/plan-prices.js?raw';
 
 type Plan = { monthly: number; annualPerMonth: number };
-interface Market { currency: string; tsePerMainTill: number; plans: Record<string, Plan>; tseFromPlan?: string; tseMinMonths?: number }
+interface Market { currency: string; tsePerMainTill: number; plans: Record<string, Plan>; ownTse?: boolean }
 interface Prices { effectiveFrom: string; extraLocation: { monthly: number; annualPerMonth: number; maxLocations: number }; includedLocations: number; markets: Record<string, Market> }
 
 export const PRICES: Prices = (() => {
@@ -38,6 +38,51 @@ export const marketOf = (locale: string): string | null =>
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
 
+function formatters(locale: string, bcp47: string) {
+  // Digits follow the surrounding text, as in the wizard: Persian digits in fa, Latin elsewhere.
+  const numLocale = locale === 'fa-ir' ? bcp47 + '-u-nu-arabext' : bcp47 + '-u-nu-latn';
+  const num = (n: number) => new Intl.NumberFormat(numLocale).format(n);
+  // Whole amounts show no decimals; 24.17 keeps its cents (same rule as the wizard).
+  const money = (currency: string, amount: number) => {
+    const frac = Math.round(amount) === amount ? 0 : 2;
+    return new Intl.NumberFormat(numLocale, { style: 'currency', currency, minimumFractionDigits: frac, maximumFractionDigits: frac }).format(amount);
+  };
+  const date = new Intl.DateTimeFormat(numLocale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(PRICES.effectiveFrom + 'T00:00:00Z'));
+  return { num, money, date };
+}
+
+export interface PlanPriceStrings { plan: string; name: string; main: string; total: string | null; monthly: string | null }
+
+/**
+ * Plain-text price lines of one market's plans, from the SAME keys and the
+ * same formatting as the pricing page cards above (ut-docs#7748: the tour page
+ * shows them in its own cards, so its prices can never differ from /pricing).
+ * Text only; the caller escapes. The English page has no fallback keys.
+ */
+export function planPriceStrings(locale: string, bcp47: string, dict: Record<string, string>): { plans: PlanPriceStrings[]; vat: string; effective: string; includedLocations: number } {
+  const market = marketOf(locale);
+  if (!market) throw new Error(`planPriceStrings: no priced market for ${locale}`);
+  const { money, date } = formatters(locale, bcp47);
+  const tx = (key: string, vars: Record<string, string> = {}): string => {
+    const raw = dict[key];
+    if (raw == null) throw new Error(`pricing: missing key ${key} for ${locale}`);
+    return fill(raw, vars);
+  };
+  const mk = PRICES.markets[market];
+  const plans = ALL_PLANS.map((p) => {
+    const pl = mk.plans[p];
+    if (pl.monthly === 0) return { plan: p, name: tx('wiz.plan.' + p), main: tx('wiz.price.free'), total: null, monthly: null };
+    return {
+      plan: p,
+      name: tx('wiz.plan.' + p),
+      main: tx('pricing.price.annual', { price: money(mk.currency, pl.annualPerMonth) }),
+      total: tx('pricing.price.annual.total', { total: money(mk.currency, pl.monthly * 10) }),
+      monthly: tx('pricing.price.monthly', { price: money(mk.currency, pl.monthly) }),
+    };
+  });
+  return { plans, vat: tx('pricing.vat'), effective: tx('pricing.effective', { date }), includedLocations: PRICES.includedLocations };
+}
+
 export interface PricingResult { html: string; usedFallback: boolean }
 
 export function pricingHtml(locale: string, bcp47: string, dict: Record<string, string>): PricingResult {
@@ -51,15 +96,7 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
     usedFallback = true;
     return `<span lang="en" dir="ltr" data-i18n-fallback>${text}</span>`;
   };
-  // Digits follow the surrounding text, as in the wizard: Persian digits in fa, Latin elsewhere.
-  const numLocale = locale === 'fa-ir' ? bcp47 + '-u-nu-arabext' : bcp47 + '-u-nu-latn';
-  const num = (n: number) => new Intl.NumberFormat(numLocale).format(n);
-  // Whole amounts show no decimals; 24.17 keeps its cents (same rule as the wizard).
-  const money = (currency: string, amount: number) => {
-    const frac = Math.round(amount) === amount ? 0 : 2;
-    return new Intl.NumberFormat(numLocale, { style: 'currency', currency, minimumFractionDigits: frac, maximumFractionDigits: frac }).format(amount);
-  };
-  const date = new Intl.DateTimeFormat(numLocale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(PRICES.effectiveFrom + 'T00:00:00Z'));
+  const { num, money, date } = formatters(locale, bcp47);
   const talk = 'mailto:hello@universaltill.com?subject=Plans%20and%20pricing';
 
   const panel = (m: string): string => {
@@ -88,9 +125,14 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
     }).join('');
     const enterprise = `<article class="card price-card" data-plan="enterprise"><h3>${tx('wiz.plan.enterprise')}</h3><p class="price-main">${tx('pricing.talk')}</p><ul class="price-feats"><li>${tx('pricing.f.enterprise.1')}</li></ul><p class="price-cta"><a class="btn" href="${talk}">${tx('wiz.cta.talk')}</a></p></article>`;
     let tse = '';
-    if (mk.tsePerMainTill > 0) {
-      const v = { price: money(cur, mk.tsePerMainTill), tse: money(cur, mk.tsePerMainTill), months: num(mk.tseMinMonths ?? 0) };
-      tse = `<div class="price-tse" data-tse><h3>${tx('pricing.tse.t')}</h3><p>${tx('wiz.n.detsemin', v)}</p><p>${tx('wiz.price.tse', v)}</p><p>${tx('wiz.price.tsemin', v)}</p><p>${tx('wiz.n.deowndevice')}</p></div>`;
+    // No plan carries a TSE line (ut-docs#7299). Where the law asks for a TSE it has its
+    // own price list under the plans, never inside a plan card: a hardware TSE, a cloud
+    // TSE, or the shop's own supported TSE. The rows carry no amount until the ut-docs
+    // price files record a customer price for them; never type one here.
+    if (mk.ownTse) {
+      const rows = ['hw', 'cloud', 'own'].map((k) => `<li data-tse-kind="${k}">${tx('pricing.tse.' + k)}</li>`).join('');
+      const ask = 'mailto:hello@universaltill.com?subject=TSE%20prices%20(Germany)';
+      tse = `<section class="price-tse" data-tse><h3>${tx('pricing.tse.t')}</h3><p>${tx('wiz.n.detsemin')}</p><ul class="price-tse-list">${rows}</ul><p class="price-cta"><a class="btn" href="${ask}">${tx('pricing.tse.ask')}</a></p></section>`;
     }
     const label = tx('pricing.market.' + m);
     return `<div class="price-market" data-market="${m}" role="group" aria-label="${esc(dict['pricing.market.' + m])}"><h2>${label}</h2><div class="grid price-grid">${cards}${enterprise}</div>${tse}</div>`;
