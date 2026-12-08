@@ -47,6 +47,9 @@ const facts = [
             : <span class="muted" data-i18n="pluginspage.norelease">{T('pluginspage.norelease')}</span>}
           <a class="btn" href={p.repoUrl} data-i18n="pluginspage.source">{T('pluginspage.source')}</a>
         </div>
+        {p.reportUrl && (
+          <p class="muted plugin-report"><a href={p.reportUrl} rel="noopener nofollow" data-i18n="pluginspage.report">{T('pluginspage.report')}</a></p>
+        )}
         {p.hasRelease && <p class="muted plugin-instore" data-i18n="pluginspage.instore">{T('pluginspage.instore')}</p>}
       </div>
     </header>

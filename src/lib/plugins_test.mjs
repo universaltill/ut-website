@@ -202,3 +202,37 @@ test("plugin-assets endpoint: one route per picture, bytes and type preserved", 
     assert.deepEqual(new Uint8Array(await res.arrayBuffer()), want);
   }
 });
+
+// ut-docs#8014: every plugin page links to the cloud "Report this listing" form
+// (same URL the till builds, always the source locale; slug = manifest id).
+test("reportUrl: cloud report form for the manifest id, escaped; empty id has none", async () => {
+  const { reportUrl } = await freshModule();
+  assert.equal(reportUrl("com.universaltill.x"), "https://cloud.universaltill.com/ui/en-gb/plugins/com.universaltill.x/report");
+  assert.equal(reportUrl("a/b c"), "https://cloud.universaltill.com/ui/en-gb/plugins/a%2Fb%20c/report");
+  assert.equal(reportUrl(""), "");
+});
+
+test("loadPlugins: reportUrl from the manifest id, empty when the manifest has none", async () => {
+  const [a, b] = LIST;
+  stubFetch({
+    [`${a.repo}/manifest.json`]: manifest({ id: "com.universaltill.x" }),
+    [`${b.repo}/manifest.json`]: manifest({ id: undefined }),
+  });
+  const { loadPlugins } = await freshModule();
+  const all = await loadPlugins();
+  assert.equal(all.find((p) => p.repo === a.repo).reportUrl, "https://cloud.universaltill.com/ui/en-gb/plugins/com.universaltill.x/report");
+  assert.equal(all.find((p) => p.repo === b.repo).reportUrl, "");
+});
+
+// Review of ut-docs#8014: a cloud listing is created only by the plugin's first
+// release upload (ut-cloud internal/downloads/ingest.go resolveListing), so a
+// plugin not yet wired into the release pipeline has no listing and its report
+// form would 404 — no link for it.
+test("loadPlugins: no reportUrl for a plugin without a release (no cloud listing yet)", async () => {
+  const unreleased = LIST.find((p) => !p.hasRelease);
+  assert.ok(unreleased, "plugin-list.json has a hasRelease:false plugin to check");
+  stubFetch({ [`${unreleased.repo}/manifest.json`]: manifest({ id: "com.universaltill.unreleased" }) });
+  const { loadPlugins } = await freshModule();
+  const all = await loadPlugins();
+  assert.equal(all.find((p) => p.repo === unreleased.repo).reportUrl, "");
+});

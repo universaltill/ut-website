@@ -362,6 +362,7 @@
   "pluginspage.screenshots": {"description":"Heading of the screenshots gallery on a plugin detail page.","review":"standard"},
   "pluginspage.screenshot": {"description":"Alt text base for a plugin screenshot image (a number may be appended by the page).","review":"standard"},
   "pluginspage.source": {"description":"Link text to the plugin's source code on GitHub.","review":"standard"},
+  "pluginspage.report": {"description":"Link text on a plugin page that opens the marketplace form for reporting that plugin listing (illegal, harmful or misleading content).","review":"standard"},
   "pluginspage.instore": {"description":"Sentence on a plugin page: it can also be installed from the plugin store inside the till.","review":"standard"},
   "pluginspage.perm.tender": {"description":"Permission line: the plugin can take payments at checkout as a payment method. Security disclosure, keep exact.","review":"legal"},
   "pluginspage.perm.events": {"description":"Permission line: the plugin is told about till events such as a finished sale. Security disclosure.","review":"legal"},
