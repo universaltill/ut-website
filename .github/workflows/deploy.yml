@@ -15,12 +15,6 @@ on:
   schedule:
     - cron: "17 * * * *"
 
-# ut-docs#6893: one deploy at a time, none cancelled, so "the previous deploy"
-# (the IndexNow baseline and log below) is well defined.
-concurrency:
-  group: deploy-website
-  cancel-in-progress: false
-
 jobs:
   # Cheap gate for the scheduled run: is the release the site's download links point at
   # behind the newest product release? Every other trigger deploys
@@ -61,6 +55,13 @@ jobs:
     needs: check
     if: needs.check.outputs.should_deploy == 'true'
     runs-on: ubuntu-latest
+    # ut-docs#6893: one deploy at a time, none cancelled, so "the previous
+    # deploy" (the IndexNow baseline and log below) is well defined. On the job,
+    # not the workflow: the hourly check-only run must never join the group,
+    # where it could cancel a pending push deploy (review round 1 M1).
+    concurrency:
+      group: deploy-website
+      cancel-in-progress: false
     permissions:
       contents: read
     steps:

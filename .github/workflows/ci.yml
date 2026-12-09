@@ -160,6 +160,7 @@ jobs:
       # ut-docs#6893: IndexNow (changed pages, the submit, the log) and its key guard; no network.
       - run: node --test scripts/indexnow_test.mjs
       - run: node --test scripts/check-indexnow-key_test.mjs
+      - run: node --test scripts/deploy-workflow_test.mjs
       - run: node scripts/check-indexnow-key.mjs
       # `npm run build` = `astro build && node scripts/postbuild.mjs`. Run
       # the two halves separately so this guard still checks Astro's

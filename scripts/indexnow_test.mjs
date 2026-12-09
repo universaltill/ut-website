@@ -179,3 +179,44 @@ test("runSubmit: writes the merged log, warns, never throws", async () => {
   assert.match(e2.message, /no IndexNow key file/);
   assert.deepEqual(JSON.parse(fs.readFileSync(args.logOut, "utf8")).map((x) => x.id), ["124-1", "123-2"]);
 });
+
+// ---- review round 1 (Fable 5.2) -----------------------------------------------------
+import { workflowText, SIGNATURE_FIELDS } from "./lib/indexnow.mjs";
+
+test("L3: third-party text can't start a workflow command", () => {
+  assert.equal(workflowText("ok\r\n::error::boom\n::add-mask::x"), "ok error::boom add-mask::x");
+  assert.equal(workflowText("::warning::x"), "warning::x");
+  assert.equal(workflowText(null), "");
+});
+
+test("L3: runSubmit prints IndexNow's answer on one line, never as a command", async () => {
+  const d = path.join(tmp, `w${n++}`); fs.mkdirSync(path.join(d, "dist", "seo"), { recursive: true });
+  fs.writeFileSync(path.join(d, "dist", KEY + ".txt"), KEY);
+  fs.writeFileSync(path.join(d, "dist", "seo", "inventory.json"), JSON.stringify(next));
+  fs.writeFileSync(path.join(d, "prev.json"), JSON.stringify(prev));
+  const logs = [];
+  await runSubmit({ prev: path.join(d, "prev.json"), next: path.join(d, "dist", "seo", "inventory.json"), logIn: path.join(d, "l.json"), logOut: path.join(d, "l.json"), dist: path.join(d, "dist"),
+    env: { GITHUB_RUN_ID: "9", GITHUB_RUN_ATTEMPT: "1", GITHUB_SHA: SHA }, fetch: fakeFetch({ posts: [{ status: 403, body: "bad\n::set-output name=x::y\r\n::error::pwned" }] }).fn, now: () => NOW, sleep: async () => {}, log: (s) => logs.push(s) });
+  for (const l of logs.flatMap((s) => s.split(/\r?\n/))) {
+    assert.ok(!/^::(?!warning::IndexNow )/.test(l), `a line starts a command: ${l}`);
+  }
+});
+
+test("L5: a new row field doesn't mark every page changed; a listed field does", () => {
+  const a = row("/x");
+  assert.equal(signature({ ...a, laterField: 1 }), signature(a));
+  for (const f of SIGNATURE_FIELDS) {
+    if (f === "path" || f === "links") continue;
+    assert.notEqual(signature({ ...a, [f]: "different" }), signature(a), f);
+  }
+  const prevInv = inv([row("/a")], { schemaVersion: "1.1" });
+  const nextInv = inv([{ ...row("/a"), faqQuestions: 0, jsonLd: [] }]);
+  assert.deepEqual(changedPaths(prevInv, nextInv), { ok: true, added: [], changed: [], removed: [] });
+});
+
+test("contract paths and a future submittedAt", () => {
+  const e = entry({ id: "1-1", submittedAt: NOW, buildSha: SHA, urlCount: 1, outcome: "accepted", httpStatus: 200, paths: ["/a b"] });
+  assert.equal(validItem(e), false);
+  const fut = entry({ id: "2-1", submittedAt: new Date(NOW.getTime() + 3600e3), buildSha: SHA, urlCount: 0, outcome: "no_changes" });
+  assert.deepEqual(mergeLog([fut], [], NOW), []);
+});

@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { runSubmit } from "./lib/indexnow.mjs";
+import { runSubmit, workflowText } from "./lib/indexnow.mjs";
 
 try {
   const { values: a } = parseArgs({ options: { prev: { type: "string" }, next: { type: "string" }, "log-in": { type: "string" }, "log-out": { type: "string" } } });
@@ -17,13 +17,13 @@ try {
     dist: path.dirname(path.dirname(path.resolve(next))), env: process.env, fetch: globalThis.fetch,
   });
   if (process.env.GITHUB_STEP_SUMMARY) {
-    const cell = (v) => String(v ?? "-").replace(/[|\r\n]+/g, " ");
+    const cell = (v) => workflowText(v ?? "-").replace(/\|/g, " ").replace(/[<>`]/g, " ");
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
       "### IndexNow (ut-docs#6893)", "", "| Outcome | URLs | HTTP | Message |", "|---|---|---|---|",
       `| ${cell(item.outcome)} | ${item.urlCount} | ${cell(item.httpStatus)} | ${cell(item.message)} |`, "",
     ].join("\n"));
   }
 } catch (e) {
-  console.log(`::warning::IndexNow step error: ${String(e?.message || e)} (the deploy itself succeeded)`);
+  console.log(`::warning::IndexNow step error: ${workflowText(e?.message || e)} (the deploy itself succeeded)`);
 }
 process.exit(0);

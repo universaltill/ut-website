@@ -30,11 +30,30 @@ export const OUTCOMES = ["accepted", "rejected", "rate_limited", "failed", "no_c
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
-/** A row's content signature: its JSON without the navigation ("chrome") links, so a menu change resubmits nothing. */
+/**
+ * The row fields a page's signature covers (review round 1 L5): a fixed list, so a field a later inventory version
+ * adds doesn't mark every page changed at once. `links` count without the navigation ("chrome") links, so a menu
+ * change resubmits nothing. Add a field here deliberately, knowing the next deploy then resubmits every page.
+ */
+export const SIGNATURE_FIELDS = ["path", "locale", "kind", "noindex", "title", "description", "canonical", "hreflang", "headings", "bodyText", "links"];
+
+/** A row's content signature over SIGNATURE_FIELDS. */
 export function signature(row) {
-  const links = Array.isArray(row.links) ? row.links.filter((l) => !(isObj(l) && l.area === "chrome")) : row.links;
-  return crypto.createHash("sha256").update(JSON.stringify({ ...row, links })).digest("hex");
+  const pick = {};
+  for (const f of SIGNATURE_FIELDS) pick[f] = row[f] === undefined ? null : row[f];
+  if (Array.isArray(pick.links)) pick.links = pick.links.filter((l) => !(isObj(l) && l.area === "chrome"));
+  return crypto.createHash("sha256").update(JSON.stringify(pick)).digest("hex");
 }
+
+/**
+ * Third-party text made safe for the Actions log (review round 1 L3): one line (CR/LF become spaces) and no leading
+ * "::", so IndexNow's answer can never be read as a workflow command.
+ */
+export function workflowText(s) {
+  return String(s ?? "").replace(/[\r\n]+/g, " ").replace(/^(\s*::)+/, "").replace(/\s+::/g, " ").trim();
+}
+
+export const MAX_SKEW_MS = 10 * 60 * 1000;
 
 const usable = (inv) => isObj(inv) && typeof inv.schemaVersion === "string" && /^1\./.test(inv.schemaVersion) &&
   Array.isArray(inv.rows) && inv.rows.every((r) => isObj(r) && typeof r.path === "string" && r.path.startsWith("/"));
@@ -87,7 +106,7 @@ export function validItem(x) {
     (x.httpStatus === null || intIn(x.httpStatus, 100, 599)) &&
     OUTCOMES.includes(x.outcome) &&
     (x.message === null || (typeof x.message === "string" && [...x.message].length <= MAX_MESSAGE)) &&
-    Array.isArray(x.paths) && x.paths.length <= MAX_PATHS && x.paths.every((p) => typeof p === "string" && p.startsWith("/") && p.length <= 2048) &&
+    Array.isArray(x.paths) && x.paths.length <= MAX_PATHS && x.paths.every((p) => typeof p === "string" && /^\/[\x21-\x7e]*$/.test(p) && p.length <= 2048) &&
     intIn(x.pathsOmitted, 0, Number.MAX_SAFE_INTEGER);
 }
 
@@ -99,7 +118,8 @@ export function mergeLog(cacheLog, liveIndexNow, now) {
     for (const x of list) if (validItem(x) && !byId.has(x.id)) byId.set(x.id, x);
   }
   const oldest = now.getTime() - MAX_AGE_MS;
-  return [...byId.values()].filter((x) => Date.parse(x.submittedAt) >= oldest)
+  const newest = now.getTime() + MAX_SKEW_MS;
+  return [...byId.values()].filter((x) => Date.parse(x.submittedAt) >= oldest && Date.parse(x.submittedAt) <= newest)
     .sort((a, b) => cmp(b.submittedAt, a.submittedAt) || cmp(b.id, a.id)).slice(0, MAX_LOG);
 }
 
@@ -176,11 +196,12 @@ export async function runSubmit({ prev, next, logIn, logOut, dist, env = {}, fet
     fs.mkdirSync(path.dirname(logOut), { recursive: true });
     fs.writeFileSync(logOut, JSON.stringify(logged) + "\n");
   } catch (e) {
-    log(`::warning::IndexNow: the log could not be written: ${errText(e)}`);
+    log(`::warning::IndexNow: the log could not be written: ${workflowText(errText(e))}`);
   }
-  log(`IndexNow: ${item.outcome}, ${item.urlCount} URLs, HTTP ${item.httpStatus ?? "-"}${item.message ? ": " + item.message : ""}`);
+  const msg = item.message ? ": " + workflowText(item.message) : "";
+  log(`IndexNow: ${item.outcome}, ${item.urlCount} URLs, HTTP ${item.httpStatus ?? "-"}${msg}`);
   if (item.outcome !== "accepted" && item.outcome !== "no_changes") {
-    log(`::warning::IndexNow ${item.outcome}${item.message ? ": " + item.message.replace(/[\r\n]+/g, " ") : ""} (the deploy itself succeeded)`);
+    log(`::warning::IndexNow ${item.outcome}${msg} (the deploy itself succeeded)`);
   }
   return item;
 }

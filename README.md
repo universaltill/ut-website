@@ -340,8 +340,18 @@ root); `scripts/check-indexnow-key.mjs` fails CI on a second key file or the key
 anywhere else. The result of each deploy is one `indexNow[]` item (inventory
 schema 1.2), carried to the next build through the Actions cache and the live
 inventory, where ut-cloud's Bing tab reads it. The step never fails a deploy.
+GitHub evicts an Actions cache entry unused for 7 days, or the oldest ones once
+the repo passes 10 GB of cache; the next build then has only the live inventory,
+which carries every record except the newest deploy's, so an eviction loses at
+most that one record (nothing warns about it; the Bing
+tab simply has no row for that deploy). Only the `deploy` job holds the
+`deploy-website` concurrency group, so the hourly check-only run never cancels
+a pending deploy. Third-party text (IndexNow's answer) is printed on one line
+and never as a workflow command. A page's change signature covers a fixed list
+of row fields (`SIGNATURE_FIELDS`), so a new inventory field doesn't resubmit
+every page.
 To rotate the key: replace the file (new random 32 hex, same content as the
-name). Tests: `node --test scripts/indexnow_test.mjs scripts/check-indexnow-key_test.mjs`.
+name). Tests: `node --test scripts/indexnow_test.mjs scripts/check-indexnow-key_test.mjs scripts/deploy-workflow_test.mjs`.
 
 ## Published locales (ADR-0177, ut-docs#5406) — no locale is named in code
 
