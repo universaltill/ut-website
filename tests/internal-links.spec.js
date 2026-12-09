@@ -47,40 +47,87 @@ function targets(html) {
   return out;
 }
 
-test("every sitemap page links only to URLs that answer 200 directly", async ({ request }) => {
-  const pages = await sitemapPaths(request);
-  expect(pages.length).toBeGreaterThan(40);
-  const linkedFrom = new Map();
-  for (const page of pages) {
-    const html = await (await request.get(page)).text();
-    for (const t of targets(html)) {
-      if (!linkedFrom.has(t)) linkedFrom.set(t, page);
+const canonicalOf = (html) => html.match(/<link\b[^>]*rel="canonical"[^>]*>/i)?.[0].match(/href="([^"]*)"/)?.[1];
+
+// One crawl of the whole site per worker, shared by the tests below when they
+// land in the same worker (fullyParallel may split them; each then crawls once).
+// Memoised as plain data, so it outlives the per-test `request` fixture that
+// made it; only the facts the tests read are kept, not ~60 MB of page HTML.
+let crawled;
+function crawlLinks(request) {
+  crawled ??= (async () => {
+    const pages = await sitemapPaths(request);
+    expect(pages.length).toBeGreaterThan(40);
+    const linkedFrom = new Map();
+    for (const page of pages) {
+      const html = await (await request.get(page)).text();
+      for (const t of targets(html)) {
+        if (!linkedFrom.has(t)) linkedFrom.set(t, page);
+      }
     }
-  }
+    const results = [];
+    for (const [target, from] of linkedFrom) {
+      const res = await request.get(target, { maxRedirects: 0 });
+      const headers = res.headers();
+      const isHtml = res.status() === 200 && (headers["content-type"] ?? "").includes("text/html");
+      const html = isHtml ? await res.text() : "";
+      results.push({
+        target, from, status: res.status(), headers, isHtml,
+        canonical: canonicalOf(html),
+        // Test 1's exemption markers (ut-docs#3811, ADR-0177), verbatim.
+        says: html.includes('data-i18n="news.untranslated"') || html.includes("data-legal-english") || html.includes("data-untranslated") || /<meta name="robots" content="noindex"/.test(html),
+        noindex: /<meta\b[^>]*name="robots"[^>]*content="[^"]*noindex/i.test(html) || /noindex/i.test(headers["x-robots-tag"] ?? ""),
+      });
+    }
+    return { pages, results };
+  })();
+  return crawled;
+}
+
+test("every sitemap page links only to URLs that answer 200 directly", async ({ request }) => {
+  const { results } = await crawlLinks(request);
   const bad = [];
-  for (const [target, from] of linkedFrom) {
-    const res = await request.get(target, { maxRedirects: 0 });
-    if (res.status() !== 200) {
-      bad.push(`${from} → ${target} answers ${res.status()} ${res.headers()["location"] ?? ""}`.trim());
+  for (const { target, from, status, headers, isHtml, canonical, says } of results) {
+    if (status !== 200) {
+      bad.push(`${from} → ${target} answers ${status} ${headers["location"] ?? ""}`.trim());
       continue;
     }
-    if (!(res.headers()["content-type"] ?? "").includes("text/html")) continue;
-    const html = await res.text();
-    const canonical = html.match(/<link\b[^>]*rel="canonical"[^>]*>/i)?.[0].match(/href="([^"]*)"/)?.[1];
+    if (!isHtml) continue;
     // The one allowed exception (ut-docs#3811): an untranslated page that
     // says so, canonicalising to its own en-gb original. The footer has to
     // link /de-de/legal/privacy/ to keep a German reader in German, and the
     // page is out of the sitemap — but nothing else may canonicalise away.
     const enOriginal = target.replace(/^\/[a-z]{2}-[a-z]{2}\//, "/en-gb/");
     // Also allowed (ADR-0177): the English legal text served at a locale URL with its
-    // "English is binding" notice, and an unreviewed machine translation (noindex).
-    const says = html.includes('data-i18n="news.untranslated"') || html.includes("data-legal-english") || html.includes("data-untranslated") || /<meta name="robots" content="noindex"/.test(html);
+    // "English is binding" notice, and an unreviewed machine translation (noindex)
+    // — `says`, computed in the crawl.
     if (canonical && local(canonical) === enOriginal && says) continue;
     if (canonical && local(canonical) !== target.split("?")[0]) {
       bad.push(`${from} → ${target} is a duplicate of ${local(canonical)}`);
     }
   }
   expect(bad, bad.join("\n")).toEqual([]);
+});
+
+// ut-docs#8027: the mirror image. A linked page that is its own canonical and
+// not noindex is indexable, so it belongs in sitemap.xml. English stand-ins
+// (canonical → en-gb) and noindex pages are out on purpose and never reach here.
+test("every linked page that is its own canonical and not noindex is in sitemap.xml (ut-docs#8027)", async ({ request }) => {
+  const { pages, results } = await crawlLinks(request);
+  const sitemap = new Set(pages);
+  const outside = [];
+  for (const { target, from, isHtml, canonical, noindex } of results) {
+    if (!isHtml) continue; // non-200, or not a page
+    const path = target.split("?")[0];
+    if (!canonical) {
+      if (!noindex && !sitemap.has(path)) outside.push(`${from} → ${path} has no canonical, is not noindex and is not in sitemap.xml`);
+      continue;
+    }
+    if (local(canonical) === path && !noindex && !sitemap.has(path)) {
+      outside.push(`${from} → ${path} is indexable (own canonical, no noindex) but not in sitemap.xml`);
+    }
+  }
+  expect(outside, outside.join("\n")).toEqual([]);
 });
 
 test("links to the language picker are nofollow (it is noindex)", async ({ request }) => {
