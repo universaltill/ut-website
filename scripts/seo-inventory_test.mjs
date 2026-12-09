@@ -119,7 +119,7 @@ test("parseSitemapLocs decodes entities", () => {
 
 test("buildInventory: rows, header, locales, translated, redirect row path", () => {
   const inv = run(std());
-  assert.equal(inv.schemaVersion, "1.0"); assert.equal(inv.buildSha, "abc"); assert.equal(inv.deployRunId, "7");
+  assert.equal(inv.schemaVersion, "1.1"); assert.equal(inv.buildSha, "abc"); assert.equal(inv.deployRunId, "7");
   assert.equal(inv.computedAt, "2030-01-02T03:04:05Z");
   assert.deepEqual(inv.rows.map((r) => r.path), ["/de-de", "/en-gb", "/en-gb/blog/"]);
   assert.deepEqual(inv.locales, [{ code: "en-gb", bcp47: "en-GB", dir: "ltr", humanReviewed: false }, { code: "de-de", bcp47: "de-DE", dir: "ltr", humanReviewed: true }]);
@@ -127,7 +127,7 @@ test("buildInventory: rows, header, locales, translated, redirect row path", () 
   assert.equal(de.locale, "de-de"); assert.equal(de.translated, false); assert.equal(de.fallbackElements, 1);
   assert.equal(inv.rows[2].kind, "blog");
   assert.deepEqual(Object.keys(inv), ["schemaVersion", "buildSha", "deployRunId", "computedAt", "contentSha256", "locales", "problems", "declaredOwners", "indexNow", "rows"]);
-  assert.deepEqual(Object.keys(de), ["path", "locale", "kind", "noindex", "title", "description", "canonical", "hreflang", "headings", "bodyText", "links", "translated", "fallbackElements"]);
+  assert.deepEqual(Object.keys(de), ["path", "locale", "kind", "noindex", "title", "description", "canonical", "hreflang", "headings", "bodyText", "links", "translated", "fallbackElements", "faqQuestions", "jsonLd"]);
   assert.match(inv.contentSha256, /^[0-9a-f]{64}$/);
 });
 
@@ -223,4 +223,58 @@ test("buildInventory: percent-encoded sitemap path resolves to the decoded file"
   const fx = fixture({ files: { "en-gb/blog/caf\u00e9/index.html": page() }, routes: [], locs: [`${HOST}/en-gb/blog/caf%C3%A9/`] });
   assert.deepEqual(run(fx).rows.map((r) => r.path), ["/en-gb/blog/caf%C3%A9/"]);
   assert.throws(() => run(fixture({ files: {}, routes: [], locs: [`${HOST}/en-gb/%E0%A4%A`] })), /percent-encoding/);
+});
+
+// ---- inventory 1.1 (ut-docs#6891): faqQuestions + jsonLd ----------------------
+const FAQ6 = '<main><h1>Home</h1><section id="faq" class="section"><h2>Questions</h2><div class="faq">' +
+  [1, 2, 3, 4, 5, 6].map((i) => `<details class="faq-item"><summary>Q${i}?</summary><p>A${i}.</p></details>`).join("") + "</div></section></main>";
+const ld = (o) => `<script type="application/ld+json">${typeof o === "string" ? o : JSON.stringify(o)}</script>`;
+
+test("extractPage: faqQuestions counts details inside a .faq container in main", () => {
+  const ex = (html) => extractPage(html, { pageUrl: HOST + "/en-gb", isSource: true });
+  assert.equal(ex(page({ main: FAQ6 })).faqQuestions, 6);
+  assert.equal(ex(page()).faqQuestions, 0);
+  // details outside a .faq container, or a .faq outside main, do not count
+  assert.equal(ex(page({ main: '<main><details><summary>x</summary></details></main>', extra: '<div class="faq"><details><summary>y</summary></details></div>' })).faqQuestions, 0);
+  // class list match, not substring
+  assert.equal(ex(page({ main: '<main><div class="faqs"><details></details></div><div class="x faq y"><details></details><div><details></details></div></div></main>' })).faqQuestions, 2);
+  assert.equal(ex("<html><body><div class=faq><details></details></div></body></html>").faqQuestions, null);
+  assert.equal(ex("<html><body><main><div class=faq><details></details></div></main><main></main></body></html>").faqQuestions, null);
+});
+
+test("extractPage: jsonLd is the raw text of each ld+json script, head and body, in order, NFC", () => {
+  const a = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [] };
+  const r = extractPage(page({ head: ld(a) + '<script type="text/javascript">var x</script>' + '<script type=" Application/LD+JSON ; charset=utf-8">{"b":"Cafe\u0301"}</script>', main: '<main><p>x</p>' + ld("  {\"c\":1}  ") + '</main>' }), { pageUrl: HOST + "/en-gb", isSource: true });
+  assert.deepEqual(r.jsonLd, [JSON.stringify(a), '{"b":"Cafe\u0301"}'.normalize("NFC"), '  {"c":1}  ']);
+  const nfc = extractPage(page({ head: ld('{"n":"Cafe\u0301"}') }), { pageUrl: HOST + "/en-gb", isSource: true });
+  assert.equal(nfc.jsonLd[0], '{"n":"Caf\u00e9"}');
+  assert.deepEqual(extractPage(page(), { pageUrl: HOST + "/en-gb", isSource: true }).jsonLd, []);
+  const nul = extractPage(page({ head: '<script type="application/ld+json">{"a":"x\u0000y"}</script>' }), { pageUrl: HOST + "/en-gb", isSource: true });
+  assert.equal(nul.jsonLd[0], "{\"a\":\"x\uFFFDy\"}");
+  // no main: jsonLd still read (whole document)
+  assert.equal(extractPage("<html><head>" + ld({}) + "</head><body></body></html>", { pageUrl: HOST + "/en-gb", isSource: true }).jsonLd.length, 1);
+});
+
+test("buildInventory: jsonLd limits (>8 dropped json_ld_too_many, >64 KiB dropped json_ld_too_large)", () => {
+  const nine = Array.from({ length: 9 }, (_, i) => ld({ i })).join("");
+  const big = "{\"x\":\"" + "\u00e9".repeat(32768) + "\"}"; // 65,544 UTF-8 bytes, 32,776 chars
+  const edge = "{\"x\":\"" + "a".repeat(65536 - 8) + "\"}"; // exactly 65,536 bytes: kept
+  const fx = fixture({
+    files: { "en-gb/index.html": page({ head: nine, main: FAQ6 }), "en-gb/pricing/index.html": page({ head: ld(big) + ld(edge) }) },
+    routes: [{ route: "/en-gb", rewrite: "/en-gb/index.html" }],
+    locs: [`${HOST}/en-gb`, `${HOST}/en-gb/pricing/`],
+  });
+  const inv = run(fx);
+  const [home, pricing] = inv.rows;
+  assert.equal(home.faqQuestions, 6); assert.equal(pricing.faqQuestions, 0);
+  assert.deepEqual(home.jsonLd, Array.from({ length: 8 }, (_, i) => JSON.stringify({ i })));
+  assert.deepEqual(pricing.jsonLd, [edge]);
+  assert.equal(Buffer.byteLength(edge), 65536);
+  const p = inv.problems.filter((x) => x.code.startsWith("json_ld"));
+  assert.deepEqual(p.map((x) => [x.path, x.code]), [["/en-gb", "json_ld_too_many"], ["/en-gb/pricing/", "json_ld_too_large"]]);
+  for (const x of p) assert.ok(typeof x.message === "string" && x.message.length > 0);
+});
+
+test("keyword map stays at its own schemaVersion 1.0", () => {
+  assert.doesNotThrow(() => validateKeywordMap({ schemaVersion: "1.0", terms: [] }, ["en-gb"]));
 });

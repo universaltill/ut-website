@@ -312,7 +312,8 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
 `npm run build` ends with `node scripts/seo-inventory.mjs`, which writes
 `dist/seo/inventory.json`: one row per `sitemap.xml` URL (path, locale, kind,
 title, description, canonical, hreflang, h1–h3, `<main>` body text, links,
-translated/fallback counts), read from the final built HTML. The file is served
+translated/fallback counts, and since schema 1.1 (ut-docs#6891) the visible FAQ
+question count and the raw JSON-LD scripts), read from the final built HTML. The file is served
 `noindex` (a hand-kept route in `site/staticwebapp.config.json`) so ut-cloud can
 fetch it after a deploy; the deploy's live check asserts 200, `noindex` and
 `buildSha == GITHUB_SHA`. Term-to-page ownership lives in

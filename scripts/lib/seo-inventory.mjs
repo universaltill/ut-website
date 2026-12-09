@@ -1,8 +1,7 @@
 // SEO site inventory (ut-docs#6887, ADR-0211 section 3): one row per sitemap URL,
 // extracted from the FINAL built HTML in dist/ (after postbuild) so it describes
 // what is served. Pure functions except buildInventory, which reads dist/.
-// Contract: docs/code-reviews/2026-11-22-seo-inventory-6887.md (until the
-// ut-docs reference/contracts/seo-inventory.md lands with the cloud half).
+// Contract: ut-docs reference/contracts/seo-inventory.md (schema 1.1, ut-docs#6891).
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -11,7 +10,11 @@ import { parse } from "parse5";
 import { websiteLocales, SOURCE } from "./locales.mjs";
 import { resolveRequest } from "./swa-routes.mjs";
 
-export const SCHEMA_VERSION = "1.0";
+export const SCHEMA_VERSION = "1.1"; // 1.1 adds faqQuestions + jsonLd (ut-docs#6891)
+// The keyword map (data/seo-keyword-map.json) has its own version, unchanged by 1.1.
+export const KEYWORD_MAP_VERSION = "1.0";
+export const MAX_JSON_LD = 8; // scripts per page
+export const MAX_JSON_LD_BYTES = 65536; // UTF-8 bytes per script; a bigger one is dropped, never truncated
 export const MAX_BYTES = 31457280; // 30 MiB
 const SITE = "https://www.universaltill.com/";
 const HOSTS = new Set(["www.universaltill.com", "universaltill.com"]);
@@ -47,6 +50,9 @@ function* walkEls(n) {
   for (const c of n.childNodes || []) if (c.tagName) { yield c; yield* walkEls(c); }
 }
 const text = (n) => (n.childNodes || []).filter((c) => c.nodeName === "#text").map((c) => c.value).join("");
+// Script type as a browser matches it: trimmed, case-insensitive, parameters ignored.
+const isJsonLd = (e) => tag(e) === "script" && (attr(e, "type") || "").split(";")[0].trim().toLowerCase() === "application/ld+json";
+const classes = (e) => (attr(e, "class") || "").split(/\s+/);
 const clean = (s) => { const t = s.replace(/\s+/g, " ").trim().normalize("NFC"); return t === "" ? null : t; };
 
 function collect(n, out) {
@@ -77,7 +83,8 @@ export function extractPage(html, { pageUrl, isSource }) {
     canonical: links("canonical")[0] ? attr(links("canonical")[0], "href") || null : null,
     hreflang: links("alternate").filter((e) => attr(e, "hreflang")).map((e) => ({ hreflang: attr(e, "hreflang"), href: attr(e, "href") ?? null })),
     noindex: metas("robots").some((e) => /noindex/i.test(attr(e, "content") || "")),
-    headings: [], bodyText: null, links: [], translated: null, fallbackElements: null,
+    headings: [], bodyText: null, links: [], translated: null, fallbackElements: null, faqQuestions: null, jsonLd: [],
+    jsonLdProblems: [],
     problem: mains.length === 0 ? "no_main" : mains.length > 1 ? "multiple_main" : undefined,
   };
   for (const a of els.filter((e) => tag(e) === "a" && hasAttr(e, "href"))) {
@@ -86,7 +93,20 @@ export function extractPage(html, { pageUrl, isSource }) {
     let u; try { u = new URL(href, pageUrl); } catch { continue; }
     out.links.push({ href: u.href, area: inMain.has(a) ? "body" : "chrome", internal: isInternal(u), rel: attr(a, "rel") || null });
   }
+  // Raw text of every ld+json script in the document (head included), not parsed.
+  // parse5 already turns U+0000 in script text into U+FFFD; do the same defensively.
+  let extra = 0;
+  for (const e of els.filter(isJsonLd)) {
+    const raw = text(e).replace(/\u0000/g, "\uFFFD").normalize("NFC");
+    if (Buffer.byteLength(raw) > MAX_JSON_LD_BYTES) { out.jsonLdProblems.push({ code: "json_ld_too_large", message: `a JSON-LD script of ${Buffer.byteLength(raw)} bytes is over the ${MAX_JSON_LD_BYTES}-byte cap and was dropped` }); continue; }
+    if (out.jsonLd.length >= MAX_JSON_LD) { extra++; continue; }
+    out.jsonLd.push(raw);
+  }
+  if (extra) out.jsonLdProblems.push({ code: "json_ld_too_many", message: `${extra} JSON-LD script(s) past the first ${MAX_JSON_LD} were dropped` });
   if (main) {
+    // Visible FAQ questions: details elements inside a .faq container in <main>.
+    const faqs = [...inMain].filter((e) => classes(e).includes("faq"));
+    out.faqQuestions = new Set(faqs.flatMap((f) => [...walkEls(f)].filter((e) => tag(e) === "details"))).size;
     out.bodyText = textOf(main);
     out.headings = [...inMain].filter((e) => /^h[1-3]$/.test(tag(e))).map((e) => ({ level: Number(tag(e)[1]), text: textOf(e) }));
     if (isSource) { out.fallbackElements = 0; out.translated = true; }
@@ -101,7 +121,7 @@ export function extractPage(html, { pageUrl, isSource }) {
 // ---- keyword map ---------------------------------------------------------------
 export function validateKeywordMap(map, localeUrls) {
   const bad = (m) => { throw new Error(`seo-keyword-map: ${m}`); };
-  if (!map || map.schemaVersion !== SCHEMA_VERSION) bad(`schemaVersion must be "${SCHEMA_VERSION}"`);
+  if (!map || map.schemaVersion !== KEYWORD_MAP_VERSION) bad(`schemaVersion must be "${KEYWORD_MAP_VERSION}"`);
   if (!Array.isArray(map.terms)) bad("terms must be an array");
   const seen = new Set();
   for (const t of map.terms) {
@@ -160,8 +180,10 @@ export function buildInventory({ distDir, config, list, map = null, env = {}, no
     if (!locale) problems.push({ path: p, code: "unknown_locale", message: `first path segment ${JSON.stringify(seg)} is not a website locale` });
     const x = extractPage(fs.readFileSync(r.filePath, "utf8"), { pageUrl: loc, isSource: locale === SOURCE });
     if (x.problem) problems.push({ path: p, code: x.problem, message: x.problem === "no_main" ? "page has no <main>" : "page has more than one <main>" });
+    for (const q of x.jsonLdProblems) problems.push({ path: p, ...q });
+    delete x.jsonLdProblems;
     delete x.problem;
-    rows.push({ path: p, locale, kind: kindOf(locale ? p.slice(locale.length + 1) : p), noindex: x.noindex, title: x.title, description: x.description, canonical: x.canonical, hreflang: x.hreflang, headings: x.headings, bodyText: x.bodyText, links: x.links, translated: x.translated, fallbackElements: x.fallbackElements });
+    rows.push({ path: p, locale, kind: kindOf(locale ? p.slice(locale.length + 1) : p), noindex: x.noindex, title: x.title, description: x.description, canonical: x.canonical, hreflang: x.hreflang, headings: x.headings, bodyText: x.bodyText, links: x.links, translated: x.translated, fallbackElements: x.fallbackElements, faqQuestions: x.faqQuestions, jsonLd: x.jsonLd });
   }
   rows.sort((a, b) => cmp(a.path, b.path));
 
