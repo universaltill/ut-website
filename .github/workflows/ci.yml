@@ -48,6 +48,12 @@ jobs:
       - uses: actions/checkout@v7
       - run: bash scripts/guard-compliance-claims.sh
       - run: bash scripts/guard-compliance-claims_test.sh
+      # ut-docs#6899: data/wording-rules.json is the one list both guards and
+      # the SEO inventory's published wordingRules read; the website's port of
+      # universal-till's ADR-0106 D guard, imitation tier only.
+      - run: node --test scripts/wording-rules_test.mjs
+      - run: bash scripts/guard-competitor-naming.sh
+      - run: bash scripts/guard-competitor-naming_test.sh
       - run: bash scripts/guard-plan-names.sh
       - run: bash scripts/guard-plan-names_test.sh
       # ut-docs#4193: one source for public prices; retired prices fail; the

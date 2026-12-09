@@ -1,7 +1,7 @@
 // SEO site inventory (ut-docs#6887, ADR-0211 section 3): one row per sitemap URL,
 // extracted from the FINAL built HTML in dist/ (after postbuild) so it describes
 // what is served. Pure functions except buildInventory, which reads dist/.
-// Contract: ut-docs reference/contracts/seo-inventory.md (schema 1.1, ut-docs#6891).
+// Contract: ut-docs reference/contracts/seo-inventory.md (schema 1.3, ut-docs#6899).
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -10,8 +10,43 @@ import { parse } from "parse5";
 import { websiteLocales, SOURCE } from "./locales.mjs";
 import { resolveRequest } from "./swa-routes.mjs";
 import { mergeLog } from "./indexnow.mjs";
+import { loadWordingRules, publishedWordingRules } from "./wording-rules.mjs";
 
-export const SCHEMA_VERSION = "1.2"; // 1.1 adds faqQuestions + jsonLd (ut-docs#6891); 1.2 the indexNow[] item (ut-docs#6893)
+// 1.1 adds faqQuestions + jsonLd (ut-docs#6891); 1.2 the indexNow[] item (ut-docs#6893); 1.3 wordingRules,
+// contentPaths and the row sourcePath (ut-docs#6899).
+export const SCHEMA_VERSION = "1.3";
+/**
+ * The content collections a page can be added to or translated in as one file (src/content.config.ts), with the
+ * URL each file is served at. `{slug}` is the file name; a `url` without `{slug}` serves one fixed file whose slug
+ * is the URL's last segment (connector: claude.mdx, support: support.mdx). partner-notice is left out: it is never
+ * in the sitemap. Published as the 1.3 header `contentPaths` (ut-docs#6899).
+ */
+export const CONTENT_PATHS = [
+  { kind: "blog", file: "src/content/blog/{locale}/{slug}.mdx", url: "/{locale}/blog/{slug}/" },
+  { kind: "legal", file: "src/content/legal/{locale}/{slug}.mdx", url: "/{locale}/legal/{slug}/" },
+  { kind: "connector", file: "src/content/connector/{locale}/{slug}.mdx", url: "/{locale}/claude/" },
+  { kind: "support", file: "src/content/support/{locale}/{slug}.mdx", url: "/{locale}/support/" },
+];
+const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
+
+/**
+ * The repo-relative file a content-collection row is built from, or null: marketing, help and plugin pages, and a
+ * locale that serves the English file as a fallback (no file of its own on disk).
+ */
+export function sourcePathOf(row, contentPaths, repoRoot) {
+  if (!row.locale) return null;
+  const c = contentPaths.find((x) => x.kind === row.kind);
+  if (!c) return null;
+  const esc = (t) => t.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+  const pat = c.url.replace(/\/$/, "");
+  const re = new RegExp("^" + esc(pat).replace("{locale}", esc(row.locale)).replace("{slug}", "([^/]+)") + "/?$");
+  const m = re.exec(row.path);
+  if (!m) return null;
+  const slug = c.url.includes("{slug}") ? m[1] : pat.split("/").pop();
+  if (!SLUG.test(slug ?? "")) return null;
+  const rel = c.file.replace("{locale}", row.locale).replace("{slug}", slug);
+  return fs.existsSync(path.join(repoRoot, rel)) ? rel : null;
+}
 // The keyword map (data/seo-keyword-map.json) has its own version, unchanged by 1.1.
 export const KEYWORD_MAP_VERSION = "1.0";
 export const MAX_JSON_LD = 8; // scripts per page
@@ -35,6 +70,7 @@ export function kindOf(localePath) {
   if (localePath.startsWith("/help/")) return "help";
   if (localePath.startsWith("/plugins/")) return "plugin";
   if (localePath.startsWith("/claude/")) return "connector";
+  if (localePath === "/support" || localePath.startsWith("/support/")) return "support"; // ut-docs#6899
   return "marketing";
 }
 
@@ -153,7 +189,8 @@ function defaultGitSha() {
   try { return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null; } catch { return null; }
 }
 
-export function buildInventory({ distDir, config, list, map = null, env = {}, now = new Date(), maxBytes = MAX_BYTES, gitSha = defaultGitSha, indexNow = [] }) {
+export function buildInventory({ distDir, config, list, map = null, env = {}, now = new Date(), maxBytes = MAX_BYTES, gitSha = defaultGitSha, indexNow = [],
+  repoRoot = path.resolve(distDir, ".."), wordingRules = publishedWordingRules(loadWordingRules()), contentPaths = CONTENT_PATHS }) {
   const fail = (m) => { throw new Error(`seo-inventory: ${m}`); };
   const locales = websiteLocales(list);
   const urls = locales.map((l) => l.url);
@@ -184,7 +221,8 @@ export function buildInventory({ distDir, config, list, map = null, env = {}, no
     for (const q of x.jsonLdProblems) problems.push({ path: p, ...q });
     delete x.jsonLdProblems;
     delete x.problem;
-    rows.push({ path: p, locale, kind: kindOf(locale ? p.slice(locale.length + 1) : p), noindex: x.noindex, title: x.title, description: x.description, canonical: x.canonical, hreflang: x.hreflang, headings: x.headings, bodyText: x.bodyText, links: x.links, translated: x.translated, fallbackElements: x.fallbackElements, faqQuestions: x.faqQuestions, jsonLd: x.jsonLd });
+    rows.push({ path: p, locale, kind: kindOf(locale ? p.slice(locale.length + 1) : p), noindex: x.noindex, title: x.title, description: x.description, canonical: x.canonical, hreflang: x.hreflang, headings: x.headings, bodyText: x.bodyText, links: x.links, translated: x.translated, fallbackElements: x.fallbackElements, faqQuestions: x.faqQuestions, jsonLd: x.jsonLd, sourcePath: null });
+    rows[rows.length - 1].sourcePath = sourcePathOf(rows[rows.length - 1], contentPaths, repoRoot);
   }
   rows.sort((a, b) => cmp(a.path, b.path));
 
@@ -203,10 +241,12 @@ export function buildInventory({ distDir, config, list, map = null, env = {}, no
     buildSha,
     deployRunId: env.GITHUB_RUN_ID ? String(env.GITHUB_RUN_ID) : null,
     computedAt: now.toISOString().replace(/\.\d{3}Z$/, "Z"),
-    contentSha256: crypto.createHash("sha256").update(JSON.stringify({ rows, declaredOwners: owners })).digest("hex"),
+    contentSha256: crypto.createHash("sha256").update(JSON.stringify({ rows, declaredOwners: owners, wordingRules, contentPaths })).digest("hex"),
     locales: locales.map((l) => ({ code: l.url, bcp47: l.bcp47 ?? null, dir: l.dir ?? null, humanReviewed: l.human_reviewed === true })),
     problems,
     declaredOwners: owners,
+    wordingRules,
+    contentPaths,
     // Outside contentSha256: a new IndexNow result alone is not new content.
     indexNow,
     rows,

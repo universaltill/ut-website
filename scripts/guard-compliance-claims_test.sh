@@ -219,6 +219,22 @@ cp "${html_ok}"/*.html "${html_empty4}/"
 cp "${astro_ok}"/*.astro "${astro_empty4}/"
 expect_fail "an empty legal dir alone (blog+html+astro populated)" "${loc_ok}" "${blog_empty4}" "${html_empty4}" "${astro_empty4}" "${legal_empty4}"
 
+# ut-docs#6899: the terms come from data/wording-rules.json, the one list the
+# SEO inventory publishes too. A term added there (WORDING_RULES_FILE points
+# the guard at a copy) must fail the guard on a fixture that the real list
+# passes, and a broken rules file must fail closed.
+rules_new="${TMPDIR}/wording-rules-new.json"
+node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("data/wording-rules.json","utf8"));r.compliance.terms.push("zz-made-up-claim");fs.writeFileSync(process.argv[1],JSON.stringify(r))' "${rules_new}"
+read -r blog_new html_new astro_new legal_new <<<"$(fresh_dirs new_term | tr '\n' ' ')"
+echo '<p>Our ZZ-Made-Up-Claim promise.</p>' >"${html_new}/claim.html"
+cp "${blog_ok}"/*.mdx "${blog_new}/"
+cp "${astro_ok}"/*.astro "${astro_new}/"
+cp "${legal_ok}"/*.mdx "${legal_new}/"
+expect_pass "a phrase that is not on the real list" "${loc_ok}" "${blog_new}" "${html_new}" "${astro_new}" "${legal_new}"
+WORDING_RULES_FILE="${rules_new}" expect_fail "the same phrase once it is added to data/wording-rules.json" "${loc_ok}" "${blog_new}" "${html_new}" "${astro_new}" "${legal_new}"
+echo '{"version":1}' >"${TMPDIR}/wording-rules-broken.json"
+WORDING_RULES_FILE="${TMPDIR}/wording-rules-broken.json" expect_fail "a broken rules file (fails closed)" "${loc_ok}" "${blog_ok}" "${html_ok}" "${astro_ok}" "${legal_ok}"
+
 # The real, unmodified tree must still pass (no forbidden claims shipped yet).
 expect_pass "the real repo tree" "site/i18n.js" "src/content/blog" "site" "src" "src/content/legal"
 

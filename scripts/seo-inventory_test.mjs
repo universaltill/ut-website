@@ -9,8 +9,9 @@ import path from "node:path";
 import { resolveRequest } from "./lib/swa-routes.mjs";
 import {
   parseSitemapLocs, kindOf, isInternal, extractPage, validateKeywordMap, declaredOwners,
-  buildInventory, serializeInventory,
+  buildInventory, serializeInventory, CONTENT_PATHS,
 } from "./lib/seo-inventory.mjs";
+import { loadWordingRules, publishedWordingRules } from "./lib/wording-rules.mjs";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ut-seo-inv-"));
 process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -55,12 +56,13 @@ test("resolveRequest: rewrite, directory index, redirect, missing, traversal", (
   assert.equal(r("/../../etc/passwd").forbidden, true);
 });
 
-test("kindOf: six kinds", () => {
+test("kindOf: seven kinds", () => {
   assert.equal(kindOf("/blog/x/"), "blog");
   assert.equal(kindOf("/legal/privacy/"), "legal");
   assert.equal(kindOf("/help/x/"), "help");
   assert.equal(kindOf("/plugins/x/"), "plugin");
   assert.equal(kindOf("/claude/x/"), "connector");
+  assert.equal(kindOf("/support/"), "support"); // ut-docs#6899: a content-collection page, not marketing
   assert.equal(kindOf("/download"), "marketing");
   assert.equal(kindOf(""), "marketing");
 });
@@ -119,15 +121,15 @@ test("parseSitemapLocs decodes entities", () => {
 
 test("buildInventory: rows, header, locales, translated, redirect row path", () => {
   const inv = run(std());
-  assert.equal(inv.schemaVersion, "1.2"); assert.equal(inv.buildSha, "abc"); assert.equal(inv.deployRunId, "7");
+  assert.equal(inv.schemaVersion, "1.3"); assert.equal(inv.buildSha, "abc"); assert.equal(inv.deployRunId, "7");
   assert.equal(inv.computedAt, "2030-01-02T03:04:05Z");
   assert.deepEqual(inv.rows.map((r) => r.path), ["/de-de", "/en-gb", "/en-gb/blog/"]);
   assert.deepEqual(inv.locales, [{ code: "en-gb", bcp47: "en-GB", dir: "ltr", humanReviewed: false }, { code: "de-de", bcp47: "de-DE", dir: "ltr", humanReviewed: true }]);
   const de = inv.rows[0];
   assert.equal(de.locale, "de-de"); assert.equal(de.translated, false); assert.equal(de.fallbackElements, 1);
   assert.equal(inv.rows[2].kind, "blog");
-  assert.deepEqual(Object.keys(inv), ["schemaVersion", "buildSha", "deployRunId", "computedAt", "contentSha256", "locales", "problems", "declaredOwners", "indexNow", "rows"]);
-  assert.deepEqual(Object.keys(de), ["path", "locale", "kind", "noindex", "title", "description", "canonical", "hreflang", "headings", "bodyText", "links", "translated", "fallbackElements", "faqQuestions", "jsonLd"]);
+  assert.deepEqual(Object.keys(inv), ["schemaVersion", "buildSha", "deployRunId", "computedAt", "contentSha256", "locales", "problems", "declaredOwners", "wordingRules", "contentPaths", "indexNow", "rows"]);
+  assert.deepEqual(Object.keys(de), ["path", "locale", "kind", "noindex", "title", "description", "canonical", "hreflang", "headings", "bodyText", "links", "translated", "fallbackElements", "faqQuestions", "jsonLd", "sourcePath"]);
   assert.match(inv.contentSha256, /^[0-9a-f]{64}$/);
 });
 
@@ -285,7 +287,7 @@ test("buildInventory 1.2: indexNow is carried as given and stays outside content
   const plain = run(fx);
   const item = { id: "123-1", submittedAt: "2030-01-01T00:00:00Z", buildSha: "a".repeat(40), endpoint: "api.indexnow.org", urlCount: 1, httpStatus: 200, outcome: "accepted", message: null, paths: ["/en-gb"], pathsOmitted: 0 };
   const withLog = run(fx, { indexNow: [item] });
-  assert.equal(withLog.schemaVersion, "1.2");
+  assert.equal(withLog.schemaVersion, "1.3");
   assert.deepEqual(withLog.indexNow, [item]);
   assert.equal(withLog.contentSha256, plain.contentSha256);
   assert.deepEqual(plain.indexNow, []);
@@ -302,4 +304,85 @@ test("indexNowFor: merges the cache log and the live copy's items; missing or br
   assert.deepEqual(indexNowFor({ SEO_INDEXNOW_LOG: path.join(dir, "log.json"), SEO_PREV_INVENTORY: path.join(dir, "prev.json") }, now).map((x) => x.id), ["2-1", "1-1"]);
   assert.deepEqual(indexNowFor({}, now), []);
   assert.deepEqual(indexNowFor({ SEO_INDEXNOW_LOG: path.join(dir, "nope.json"), SEO_PREV_INVENTORY: path.join(dir, "broken.json") }, now), []);
+});
+
+// ---- 1.3 (ut-docs#6899): wordingRules, contentPaths, sourcePath -------------------------
+/** A dist plus a repo root holding the content files that exist (de-de has no translation of "a-post"). */
+function contentFixture() {
+  const routes = [];
+  const files = {};
+  const locs = [];
+  const add = (p) => { files[`${p.slice(1)}/index.html`] = page({ canonical: p }); locs.push(`${HOST}${p}/`); };
+  for (const p of ["/en-gb", "/en-gb/blog/a-post", "/de-de/blog/a-post", "/en-gb/legal/privacy", "/de-de/legal/privacy", "/en-gb/claude", "/de-de/claude", "/en-gb/support", "/en-gb/help/x", "/en-gb/plugins/y", "/en-gb/download"]) add(p);
+  const fx = fixture({ files, routes, locs });
+  const repo = path.join(tmp, `repo${n++}`);
+  for (const f of ["src/content/blog/en-gb/a-post.mdx", "src/content/legal/en-gb/privacy.mdx", "src/content/connector/en-gb/claude.mdx", "src/content/connector/de-de/claude.mdx", "src/content/support/en-gb/support.mdx"]) {
+    fs.mkdirSync(path.dirname(path.join(repo, f)), { recursive: true });
+    fs.writeFileSync(path.join(repo, f), "---\ntitle: x\n---\n");
+  }
+  return { ...fx, repoRoot: repo };
+}
+const byPath = (inv) => Object.fromEntries(inv.rows.map((r) => [r.path.replace(/\/$/, ""), r]));
+
+test("1.3: sourcePath is the content file of a content-collection page; null for marketing, help, plugin and an English fallback", () => {
+  const inv = run(contentFixture());
+  const r = byPath(inv);
+  assert.equal(r["/en-gb/blog/a-post"].sourcePath, "src/content/blog/en-gb/a-post.mdx");
+  assert.equal(r["/en-gb/legal/privacy"].sourcePath, "src/content/legal/en-gb/privacy.mdx");
+  assert.equal(r["/en-gb/claude"].sourcePath, "src/content/connector/en-gb/claude.mdx");
+  assert.equal(r["/de-de/claude"].sourcePath, "src/content/connector/de-de/claude.mdx");
+  assert.equal(r["/en-gb/support"].sourcePath, "src/content/support/en-gb/support.mdx");
+  assert.equal(r["/en-gb/support"].kind, "support");
+  // de-de serves the English post as a fallback: no de-de file, so no source path.
+  assert.equal(r["/de-de/blog/a-post"].sourcePath, null);
+  assert.equal(r["/de-de/legal/privacy"].sourcePath, null);
+  for (const p of ["/en-gb", "/en-gb/help/x", "/en-gb/plugins/y", "/en-gb/download"]) assert.equal(r[p].sourcePath, null, p);
+});
+
+test("1.3: contentPaths are the content collections, and every sourcePath matches its kind's file pattern", () => {
+  const inv = run(contentFixture());
+  assert.deepEqual(inv.contentPaths, CONTENT_PATHS);
+  assert.deepEqual(inv.contentPaths.map((c) => c.kind), ["blog", "legal", "connector", "support"]);
+  for (const c of inv.contentPaths) {
+    assert.match(c.file, /^src\/content\/.*\{locale\}.*\{slug\}.*\.mdx$/);
+    assert.match(c.url, /^\//);
+  }
+  const rows = inv.rows.filter((r) => r.sourcePath !== null);
+  assert.equal(rows.length, 5);
+  for (const r of rows) {
+    const c = inv.contentPaths.find((x) => x.kind === r.kind);
+    assert.ok(c, r.path);
+    const re = new RegExp("^" + c.file.replace(/[.]/g, "\\.").replace("{locale}", r.locale).replace("{slug}", "[a-z0-9][a-z0-9-]{0,79}") + "$");
+    assert.match(r.sourcePath, re);
+    assert.match(r.sourcePath, /^src\/content\/[A-Za-z0-9._/-]{1,280}$/);
+    assert.ok(!r.sourcePath.includes(".."));
+  }
+});
+
+test("1.3: the real content tree: every content file on disk matches a contentPaths pattern", () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  for (const c of CONTENT_PATHS) {
+    const dir = path.join(root, c.file.split("/{locale}")[0]);
+    assert.ok(fs.existsSync(dir), dir);
+    for (const loc of fs.readdirSync(dir)) for (const f of fs.readdirSync(path.join(dir, loc))) {
+      assert.match(loc, /^[a-z]{2,3}-[a-z0-9]{2,8}$/);
+      assert.match(f.replace(/\.mdx$/, ""), /^[a-z0-9][a-z0-9-]{0,79}$/, `${c.kind}/${loc}/${f}`);
+    }
+  }
+});
+
+test("1.3: wordingRules is the expansion of data/wording-rules.json, the guards' exact term lists", () => {
+  const inv = run(std());
+  assert.deepEqual(inv.wordingRules, publishedWordingRules(loadWordingRules()));
+  assert.deepEqual(inv.wordingRules.rules.map((r) => r.id), ["compliance", "competitor-imitation"]);
+});
+
+test("1.3: contentSha256 covers wordingRules and contentPaths, so a rule change alone makes a new batch", () => {
+  const fx = std();
+  const base = run(fx);
+  const wr = structuredClone(base.wordingRules);
+  wr.rules[0].terms.push("zz-new");
+  assert.notEqual(run(fx, { wordingRules: wr }).contentSha256, base.contentSha256);
+  assert.notEqual(run(fx, { contentPaths: CONTENT_PATHS.slice(1) }).contentSha256, base.contentSha256);
+  assert.equal(run(fx).contentSha256, base.contentSha256);
 });

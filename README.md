@@ -313,12 +313,15 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
 `dist/seo/inventory.json`: one row per `sitemap.xml` URL (path, locale, kind,
 title, description, canonical, hreflang, h1–h3, `<main>` body text, links,
 translated/fallback counts, and since schema 1.1 (ut-docs#6891) the visible FAQ
-question count and the raw JSON-LD scripts), read from the final built HTML. The file is served
+question count and the raw JSON-LD scripts, and since 1.3 (ut-docs#6899) each
+content-collection page's `sourcePath`), read from the final built HTML. The 1.3
+header also carries `wordingRules` and `contentPaths` (the content files' path
+patterns), for the SEO panel's AI drafts. The file is served
 `noindex` (a hand-kept route in `site/staticwebapp.config.json`) so ut-cloud can
 fetch it after a deploy; the deploy's live check asserts 200, `noindex` and
 `buildSha == GITHUB_SHA`. Term-to-page ownership lives in
 `data/seo-keyword-map.json` (`declaredOwners[]` in the file). The header's
-`contentSha256` (hash of `rows` + `declaredOwners`) changes when any content
+`contentSha256` (hash of `rows`, `declaredOwners`, `wordingRules`, `contentPaths`) changes when any content
 does, even on the same `buildSha` (help and plugin pages are cloned at build
 time); the cloud half will key its re-import on it, which needs ADR-0211 §3.1
 and §6.2 amended first. The build fails on a sitemap URL that does not resolve
@@ -464,7 +467,18 @@ source and translator metadata, edited here). Nothing else lists a locale.
   `.astro` glob, which never matches `.mdx`). Same denylist and
   `compliance-claim:allow` escape-hatch convention as `universal-till`'s own
   `scripts/ci/guard-compliance-claims.sh` — kept in sync by hand across the
-  two repos.
+  two repos. Since ut-docs#6899 the terms live in `data/wording-rules.json`.
+- `data/wording-rules.json` (ut-docs#6899) is the one hand-edited list of
+  wording rules: the compliance terms above and the ADR-0106 D competitor
+  names, product names, prefixes and suffixes. `scripts/lib/wording-rules.mjs`
+  expands it for both guards and for the SEO inventory, which publishes the
+  literal lists as `wordingRules` so the admin SEO panel checks AI drafts
+  against exactly what CI checks. `scripts/guard-competitor-naming.sh` (+
+  `_test.sh`, same CI job) is the website port of `universal-till`'s guard,
+  imitation tier only ("SumUp-style", "wie ready2order"): the site may name a
+  provider it integrates or imports from; `naming-rule:allow` marks a
+  reviewed exception (not in `i18n/*.json`). Tests:
+  `node --test scripts/wording-rules_test.mjs`.
 - **Content-Security-Policy (ut-docs#442).** `site/staticwebapp.config.json`'s
   `globalHeaders` carries a restrictive CSP (`default-src 'none'`, everything
   else opted in narrowly: `script-src`, `connect-src https://api.github.com`
