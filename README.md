@@ -221,6 +221,14 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   `/<locale>/<page>.html`; i18n.js still runs on top for language switching.
   `site/robots.txt` allows everything and names the sitemap.
   `tests/seo-prerender.spec.js` checks all of it on the raw, JS-free response.
+- **Out of the sitemap on purpose (ut-docs#8027).** English stand-ins of a
+  blog post, help topic or legal page served at a locale URL (marked
+  `news.untranslated`, `data-untranslated` or `data-legal-english`) canonicalise
+  to their `/en-gb/` original, and the language picker and `/en-gb/tour` are
+  `noindex`; none of them belongs in `sitemap.xml`. Anything else a sitemap page
+  links to that is its own canonical and not `noindex` must be listed:
+  `tests/internal-links.spec.js` ("every linked page that is its own canonical
+  and not noindex is in sitemap.xml") fails otherwise.
 - **Links point at final URLs only (ut-docs#3798).** The prerender rewrites
   the templates' unprefixed links (`/download`, `/legal/privacy`) to
   `/<locale>/download` and `/<locale>/legal/privacy/`. Astro pages' canonical
