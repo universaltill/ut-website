@@ -9,8 +9,9 @@ import { execFileSync } from "node:child_process";
 import { parse } from "parse5";
 import { websiteLocales, SOURCE } from "./locales.mjs";
 import { resolveRequest } from "./swa-routes.mjs";
+import { mergeLog } from "./indexnow.mjs";
 
-export const SCHEMA_VERSION = "1.1"; // 1.1 adds faqQuestions + jsonLd (ut-docs#6891)
+export const SCHEMA_VERSION = "1.2"; // 1.1 adds faqQuestions + jsonLd (ut-docs#6891); 1.2 the indexNow[] item (ut-docs#6893)
 // The keyword map (data/seo-keyword-map.json) has its own version, unchanged by 1.1.
 export const KEYWORD_MAP_VERSION = "1.0";
 export const MAX_JSON_LD = 8; // scripts per page
@@ -152,7 +153,7 @@ function defaultGitSha() {
   try { return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null; } catch { return null; }
 }
 
-export function buildInventory({ distDir, config, list, map = null, env = {}, now = new Date(), maxBytes = MAX_BYTES, gitSha = defaultGitSha }) {
+export function buildInventory({ distDir, config, list, map = null, env = {}, now = new Date(), maxBytes = MAX_BYTES, gitSha = defaultGitSha, indexNow = [] }) {
   const fail = (m) => { throw new Error(`seo-inventory: ${m}`); };
   const locales = websiteLocales(list);
   const urls = locales.map((l) => l.url);
@@ -206,7 +207,8 @@ export function buildInventory({ distDir, config, list, map = null, env = {}, no
     locales: locales.map((l) => ({ code: l.url, bcp47: l.bcp47 ?? null, dir: l.dir ?? null, humanReviewed: l.human_reviewed === true })),
     problems,
     declaredOwners: owners,
-    indexNow: [],
+    // Outside contentSha256: a new IndexNow result alone is not new content.
+    indexNow,
     rows,
   };
   const size = Buffer.byteLength(serializeInventory(inv));
@@ -215,3 +217,15 @@ export function buildInventory({ distDir, config, list, map = null, env = {}, no
 }
 
 export const serializeInventory = (obj) => JSON.stringify(obj) + "\n";
+
+/**
+ * indexNow[] for this build (ut-docs#6893): the IndexNow log the deploy restored from the Actions cache
+ * (SEO_INDEXNOW_LOG) merged with the live inventory's items (SEO_PREV_INVENTORY), the previous deploy's. Either
+ * missing or unreadable counts as empty; CI sets neither, so [].
+ */
+export function indexNowFor(env, now) {
+  const read = (p) => { try { return p ? JSON.parse(fs.readFileSync(p, "utf8")) : null; } catch { return null; } };
+  const log = read(env.SEO_INDEXNOW_LOG);
+  const prev = read(env.SEO_PREV_INVENTORY);
+  return mergeLog(Array.isArray(log) ? log : [], prev && Array.isArray(prev.indexNow) ? prev.indexNow : [], now);
+}

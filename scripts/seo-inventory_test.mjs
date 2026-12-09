@@ -119,7 +119,7 @@ test("parseSitemapLocs decodes entities", () => {
 
 test("buildInventory: rows, header, locales, translated, redirect row path", () => {
   const inv = run(std());
-  assert.equal(inv.schemaVersion, "1.1"); assert.equal(inv.buildSha, "abc"); assert.equal(inv.deployRunId, "7");
+  assert.equal(inv.schemaVersion, "1.2"); assert.equal(inv.buildSha, "abc"); assert.equal(inv.deployRunId, "7");
   assert.equal(inv.computedAt, "2030-01-02T03:04:05Z");
   assert.deepEqual(inv.rows.map((r) => r.path), ["/de-de", "/en-gb", "/en-gb/blog/"]);
   assert.deepEqual(inv.locales, [{ code: "en-gb", bcp47: "en-GB", dir: "ltr", humanReviewed: false }, { code: "de-de", bcp47: "de-DE", dir: "ltr", humanReviewed: true }]);
@@ -277,4 +277,29 @@ test("buildInventory: jsonLd limits (>8 dropped json_ld_too_many, >64 KiB droppe
 
 test("keyword map stays at its own schemaVersion 1.0", () => {
   assert.doesNotThrow(() => validateKeywordMap({ schemaVersion: "1.0", terms: [] }, ["en-gb"]));
+});
+
+// ---- inventory 1.2 (ut-docs#6893): indexNow[] ------------------------------------
+test("buildInventory 1.2: indexNow is carried as given and stays outside contentSha256", () => {
+  const fx = std();
+  const plain = run(fx);
+  const item = { id: "123-1", submittedAt: "2030-01-01T00:00:00Z", buildSha: "a".repeat(40), endpoint: "api.indexnow.org", urlCount: 1, httpStatus: 200, outcome: "accepted", message: null, paths: ["/en-gb"], pathsOmitted: 0 };
+  const withLog = run(fx, { indexNow: [item] });
+  assert.equal(withLog.schemaVersion, "1.2");
+  assert.deepEqual(withLog.indexNow, [item]);
+  assert.equal(withLog.contentSha256, plain.contentSha256);
+  assert.deepEqual(plain.indexNow, []);
+});
+
+test("indexNowFor: merges the cache log and the live copy's items; missing or broken files are empty", async () => {
+  const { indexNowFor } = await import("./lib/seo-inventory.mjs");
+  const now = new Date("2030-01-02T00:00:00Z");
+  const it = (id) => ({ id, submittedAt: "2030-01-01T00:00:00Z", buildSha: "a".repeat(40), endpoint: "api.indexnow.org", urlCount: 0, httpStatus: null, outcome: "no_changes", message: null, paths: [], pathsOmitted: 0 });
+  const dir = fs.mkdtempSync(path.join(tmp, "in-"));
+  fs.writeFileSync(path.join(dir, "log.json"), JSON.stringify([it("2-1")]));
+  fs.writeFileSync(path.join(dir, "prev.json"), JSON.stringify({ schemaVersion: "1.2", indexNow: [it("1-1"), it("2-1"), { id: "bad" }] }));
+  fs.writeFileSync(path.join(dir, "broken.json"), "{");
+  assert.deepEqual(indexNowFor({ SEO_INDEXNOW_LOG: path.join(dir, "log.json"), SEO_PREV_INVENTORY: path.join(dir, "prev.json") }, now).map((x) => x.id), ["2-1", "1-1"]);
+  assert.deepEqual(indexNowFor({}, now), []);
+  assert.deepEqual(indexNowFor({ SEO_INDEXNOW_LOG: path.join(dir, "nope.json"), SEO_PREV_INVENTORY: path.join(dir, "broken.json") }, now), []);
 });

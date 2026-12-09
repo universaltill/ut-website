@@ -328,6 +328,21 @@ over 30 MiB; softer findings (`no_main`, `unknown_locale`, `no_build_sha`,
 `node --test scripts/seo-inventory_test.mjs`, `tests/seo-inventory.spec.js`.
 The schema is documented in `docs/code-reviews/2026-11-22-seo-inventory-6887.md`.
 
+### IndexNow (ut-docs#6893)
+
+After each deploy's live check, `scripts/indexnow-submit.mjs` sends the URLs that
+deploy changed (rows added, removed, or whose content changed; navigation links
+are ignored) in one `POST` to `https://api.indexnow.org/indexnow`, which shares
+them with Bing and the other participating engines. The baseline is the live
+inventory fetched before the deploy; no readable baseline sends nothing. The key
+is public by design and lives only in `site/<32 hex>.txt` (served at the site
+root); `scripts/check-indexnow-key.mjs` fails CI on a second key file or the key
+anywhere else. The result of each deploy is one `indexNow[]` item (inventory
+schema 1.2), carried to the next build through the Actions cache and the live
+inventory, where ut-cloud's Bing tab reads it. The step never fails a deploy.
+To rotate the key: replace the file (new random 32 hex, same content as the
+name). Tests: `node --test scripts/indexnow_test.mjs scripts/check-indexnow-key_test.mjs`.
+
 ## Published locales (ADR-0177, ut-docs#5406) — no locale is named in code
 
 The locale set is **data**: `i18n/published/locales.json` (the file

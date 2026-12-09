@@ -157,6 +157,10 @@ jobs:
       - run: node --test scripts/guard-help_test.mjs
       # ut-docs#6887: site inventory export (ADR-0211 section 3).
       - run: node --test scripts/seo-inventory_test.mjs
+      # ut-docs#6893: IndexNow (changed pages, the submit, the log) and its key guard; no network.
+      - run: node --test scripts/indexnow_test.mjs
+      - run: node --test scripts/check-indexnow-key_test.mjs
+      - run: node scripts/check-indexnow-key.mjs
       # `npm run build` = `astro build && node scripts/postbuild.mjs`. Run
       # the two halves separately so this guard still checks Astro's
       # publicDir pass-through byte-for-byte BEFORE postbuild deliberately
@@ -185,6 +189,8 @@ jobs:
       - run: node scripts/postbuild.mjs
       # ut-docs#6887: must read the final, post-inlined HTML, so it runs right after postbuild.
       - run: node scripts/seo-inventory.mjs
+      # ut-docs#6893: neither the sitemap nor the inventory lists the IndexNow key file.
+      - run: node scripts/check-indexnow-key.mjs --dist dist
       # ut-docs#442: the Content-Security-Policy's script-src is a hash
       # allowlist over the site's EXECUTABLE inline <script>s only (see
       # scripts/generate-csp.js's file header — a blog post's JSON-LD
