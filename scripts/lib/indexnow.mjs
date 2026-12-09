@@ -33,24 +33,39 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 /**
  * The row fields a page's signature covers (review round 1 L5): a fixed list, so a field a later inventory version
  * adds doesn't mark every page changed at once. `links` count without the navigation ("chrome") links, so a menu
- * change resubmits nothing. Add a field here deliberately, knowing the next deploy then resubmits every page.
+ * change resubmits nothing. `jsonLd` and `faqQuestions` are in (review round 2): structured data is what search
+ * engines show as rich results, so a change there is worth a recrawl. `translated` and `fallbackElements` are not:
+ * they are derived from the text already covered. Add a field here deliberately, knowing the next deploy then
+ * resubmits every page that has it.
  */
-export const SIGNATURE_FIELDS = ["path", "locale", "kind", "noindex", "title", "description", "canonical", "hreflang", "headings", "bodyText", "links"];
+export const SIGNATURE_FIELDS = ["path", "locale", "kind", "noindex", "title", "description", "canonical", "hreflang", "headings", "bodyText", "links", "faqQuestions", "jsonLd"];
 
-/** A row's content signature over SIGNATURE_FIELDS. */
+/** JSON with object keys sorted at every level, so key order never changes a signature. */
+function canonical(v) {
+  if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
+  if (isObj(v)) return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
+  return JSON.stringify(v === undefined ? null : v);
+}
+
+/** A row's content signature over SIGNATURE_FIELDS (canonical JSON). */
 export function signature(row) {
   const pick = {};
   for (const f of SIGNATURE_FIELDS) pick[f] = row[f] === undefined ? null : row[f];
   if (Array.isArray(pick.links)) pick.links = pick.links.filter((l) => !(isObj(l) && l.area === "chrome"));
-  return crypto.createHash("sha256").update(JSON.stringify(pick)).digest("hex");
+  return crypto.createHash("sha256").update(canonical(pick)).digest("hex");
 }
 
+/** s without C0 controls (tab and newline kept), DEL and C1 controls (review round 2 L1: Postgres refuses NUL). */
+export const stripControls = (s) => s.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, "");
+
 /**
- * Third-party text made safe for the Actions log (review round 1 L3): one line (CR/LF become spaces) and no leading
- * "::", so IndexNow's answer can never be read as a workflow command.
+ * Third-party text made safe for the Actions log (review rounds 1–2, L3/L2): one line (CR/LF become spaces), no
+ * other control character (ESC, C0, C1), no "::" command at the start of a word and no legacy "##[" command anywhere,
+ * so IndexNow's answer can never be read as a workflow command.
  */
 export function workflowText(s) {
-  return String(s ?? "").replace(/[\r\n]+/g, " ").replace(/^(\s*::)+/, "").replace(/\s+::/g, " ").trim();
+  return String(s ?? "").replace(/[\r\n]+/g, " ").replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
+    .replace(/##\[/g, "").replace(/(^|\s)(::)+/g, "$1").replace(/\s+/g, " ").trim();
 }
 
 export const MAX_SKEW_MS = 10 * 60 * 1000;
@@ -82,7 +97,11 @@ export function mapStatus(status) {
 }
 
 const iso = (d) => new Date(d).toISOString().replace(/\.\d{3}Z$/, "Z");
-const cut = (s) => (typeof s === "string" && s !== "" ? [...s].slice(0, MAX_MESSAGE).join("") : null);
+const cut = (s) => {
+  if (typeof s !== "string") return null;
+  const t = [...stripControls(s)].slice(0, MAX_MESSAGE).join("");
+  return t === "" ? null : t;
+};
 
 /** One indexNow[] item (contract 1.2). paths are the submitted ones; the first 100 are listed. */
 export function entry({ id, submittedAt, buildSha, urlCount, httpStatus = null, outcome, message = null, paths = [] }) {
@@ -105,7 +124,7 @@ export function validItem(x) {
     intIn(x.urlCount, 0, MAX_URLS) &&
     (x.httpStatus === null || intIn(x.httpStatus, 100, 599)) &&
     OUTCOMES.includes(x.outcome) &&
-    (x.message === null || (typeof x.message === "string" && [...x.message].length <= MAX_MESSAGE)) &&
+    (x.message === null || (typeof x.message === "string" && [...x.message].length <= MAX_MESSAGE && stripControls(x.message) === x.message)) &&
     Array.isArray(x.paths) && x.paths.length <= MAX_PATHS && x.paths.every((p) => typeof p === "string" && /^\/[\x21-\x7e]*$/.test(p) && p.length <= 2048) &&
     intIn(x.pathsOmitted, 0, Number.MAX_SAFE_INTEGER);
 }

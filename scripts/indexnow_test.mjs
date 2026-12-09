@@ -210,7 +210,7 @@ test("L5: a new row field doesn't mark every page changed; a listed field does",
     assert.notEqual(signature({ ...a, [f]: "different" }), signature(a), f);
   }
   const prevInv = inv([row("/a")], { schemaVersion: "1.1" });
-  const nextInv = inv([{ ...row("/a"), faqQuestions: 0, jsonLd: [] }]);
+  const nextInv = inv([{ ...row("/a"), aFieldOfVersion1_3: [] }]);
   assert.deepEqual(changedPaths(prevInv, nextInv), { ok: true, added: [], changed: [], removed: [] });
 });
 
@@ -219,4 +219,28 @@ test("contract paths and a future submittedAt", () => {
   assert.equal(validItem(e), false);
   const fut = entry({ id: "2-1", submittedAt: new Date(NOW.getTime() + 3600e3), buildSha: SHA, urlCount: 0, outcome: "no_changes" });
   assert.deepEqual(mergeLog([fut], [], NOW), []);
+});
+
+// ---- review round 2 (Fable 5.2) -----------------------------------------------------
+test("L1: control characters never reach the record", () => {
+  const e = entry({ id: "1-1", submittedAt: NOW, buildSha: SHA, urlCount: 0, outcome: "failed", message: "a\u0000b\u001bc\u0085d\te\nf" });
+  assert.equal(e.message, "abcd\te\nf");
+  assert.ok(validItem(e));
+  assert.equal(validItem({ ...e, message: "x\u0000" }), false);
+});
+
+test("L2: legacy ##[ commands and control characters are neutralised", () => {
+  for (const [input, want] of [
+    ["##[add-mask]x", "add-mask]x"], ["x ##[error]y", "x error]y"], ["a\u001b[31mred", "a[31mred"], ["b\u009bc", "bc"], ["::error::z", "error::z"],
+  ]) assert.equal(workflowText(input), want, JSON.stringify(input));
+  assert.doesNotMatch(workflowText("##[group]a ##[endgroup] ::x::y"), /##\[|(^|\s)::/);
+});
+
+test("signature: key order inside objects doesn't matter; jsonLd and faqQuestions count", () => {
+  const a = row("/x", { hreflang: [{ hreflang: "de-DE", href: "/de" }] });
+  const b = row("/x", { hreflang: [{ href: "/de", hreflang: "de-DE" }] });
+  assert.equal(signature(a), signature(b));
+  assert.notEqual(signature({ ...a, jsonLd: ["{}"] }), signature({ ...a, jsonLd: [] }));
+  assert.notEqual(signature({ ...a, faqQuestions: 2 }), signature({ ...a, faqQuestions: 3 }));
+  assert.equal(signature({ ...a, translated: true }), signature({ ...a, translated: false }));
 });
