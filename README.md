@@ -320,12 +320,16 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
 `npm run build` ends with `node scripts/seo-inventory.mjs`, which writes
 `dist/seo/inventory.json`: one row per `sitemap.xml` URL (path, locale, kind,
 title, description, canonical, hreflang, h1–h3, `<main>` body text, links,
-translated/fallback counts), read from the final built HTML. The file is served
+translated/fallback counts, and since schema 1.1 (ut-docs#6891) the visible FAQ
+question count and the raw JSON-LD scripts, and since 1.3 (ut-docs#6899) each
+content-collection page's `sourcePath`), read from the final built HTML. The 1.3
+header also carries `wordingRules` and `contentPaths` (the content files' path
+patterns), for the SEO panel's AI drafts. The file is served
 `noindex` (a hand-kept route in `site/staticwebapp.config.json`) so ut-cloud can
 fetch it after a deploy; the deploy's live check asserts 200, `noindex` and
 `buildSha == GITHUB_SHA`. Term-to-page ownership lives in
 `data/seo-keyword-map.json` (`declaredOwners[]` in the file). The header's
-`contentSha256` (hash of `rows` + `declaredOwners`) changes when any content
+`contentSha256` (hash of `rows`, `declaredOwners`, `wordingRules`, `contentPaths`) changes when any content
 does, even on the same `buildSha` (help and plugin pages are cloned at build
 time); the cloud half will key its re-import on it, which needs ADR-0211 §3.1
 and §6.2 amended first. The build fails on a sitemap URL that does not resolve
@@ -334,6 +338,31 @@ over 30 MiB; softer findings (`no_main`, `unknown_locale`, `no_build_sha`,
 `owner_not_in_sitemap`) land in `problems[]`. Tests:
 `node --test scripts/seo-inventory_test.mjs`, `tests/seo-inventory.spec.js`.
 The schema is documented in `docs/code-reviews/2026-11-22-seo-inventory-6887.md`.
+
+### IndexNow (ut-docs#6893)
+
+After each deploy's live check, `scripts/indexnow-submit.mjs` sends the URLs that
+deploy changed (rows added, removed, or whose content changed; navigation links
+are ignored) in one `POST` to `https://api.indexnow.org/indexnow`, which shares
+them with Bing and the other participating engines. The baseline is the live
+inventory fetched before the deploy; no readable baseline sends nothing. The key
+is public by design and lives only in `site/<32 hex>.txt` (served at the site
+root); `scripts/check-indexnow-key.mjs` fails CI on a second key file or the key
+anywhere else. The result of each deploy is one `indexNow[]` item (inventory
+schema 1.2), carried to the next build through the Actions cache and the live
+inventory, where ut-cloud's Bing tab reads it. The step never fails a deploy.
+GitHub evicts an Actions cache entry unused for 7 days, or the oldest ones once
+the repo passes 10 GB of cache; the next build then has only the live inventory,
+which carries every record except the newest deploy's, so an eviction loses at
+most that one record (nothing warns about it; the Bing
+tab simply has no row for that deploy). Only the `deploy` job holds the
+`deploy-website` concurrency group, so the hourly check-only run never cancels
+a pending deploy. Third-party text (IndexNow's answer) is printed on one line
+and never as a workflow command. A page's change signature covers a fixed list
+of row fields (`SIGNATURE_FIELDS`), so a new inventory field doesn't resubmit
+every page.
+To rotate the key: replace the file (new random 32 hex, same content as the
+name). Tests: `node --test scripts/indexnow_test.mjs scripts/check-indexnow-key_test.mjs scripts/deploy-workflow_test.mjs`.
 
 ## Published locales (ADR-0177, ut-docs#5406) — no locale is named in code
 
@@ -446,7 +475,18 @@ source and translator metadata, edited here). Nothing else lists a locale.
   `.astro` glob, which never matches `.mdx`). Same denylist and
   `compliance-claim:allow` escape-hatch convention as `universal-till`'s own
   `scripts/ci/guard-compliance-claims.sh` — kept in sync by hand across the
-  two repos.
+  two repos. Since ut-docs#6899 the terms live in `data/wording-rules.json`.
+- `data/wording-rules.json` (ut-docs#6899) is the one hand-edited list of
+  wording rules: the compliance terms above and the ADR-0106 D competitor
+  names, product names, prefixes and suffixes. `scripts/lib/wording-rules.mjs`
+  expands it for both guards and for the SEO inventory, which publishes the
+  literal lists as `wordingRules` so the admin SEO panel checks AI drafts
+  against exactly what CI checks. `scripts/guard-competitor-naming.sh` (+
+  `_test.sh`, same CI job) is the website port of `universal-till`'s guard,
+  imitation tier only ("SumUp-style", "wie ready2order"): the site may name a
+  provider it integrates or imports from; `naming-rule:allow` marks a
+  reviewed exception (not in `i18n/*.json`). Tests:
+  `node --test scripts/wording-rules_test.mjs`.
 - **Content-Security-Policy (ut-docs#442).** `site/staticwebapp.config.json`'s
   `globalHeaders` carries a restrictive CSP (`default-src 'none'`, everything
   else opted in narrowly: `script-src`, `connect-src https://api.github.com`

@@ -55,6 +55,13 @@ jobs:
     needs: check
     if: needs.check.outputs.should_deploy == 'true'
     runs-on: ubuntu-latest
+    # ut-docs#6893: one deploy at a time, none cancelled, so "the previous
+    # deploy" (the IndexNow baseline and log below) is well defined. On the job,
+    # not the workflow: the hourly check-only run must never join the group,
+    # where it could cancel a pending push deploy (review round 1 M1).
+    concurrency:
+      group: deploy-website
+      cancel-in-progress: false
     permissions:
       contents: read
     steps:
@@ -89,12 +96,31 @@ jobs:
           node-version: 26
       - name: Install dependencies
         run: npm ci
+      # ut-docs#6893: before the deploy, the live inventory is still the previous
+      # deploy's: it is IndexNow's baseline (what changed) and carries its log.
+      # No token; a failure only means IndexNow sends nothing this deploy.
+      - name: Fetch the live SEO inventory (the previous deploy's; IndexNow baseline)
+        run: |
+          mkdir -p "$RUNNER_TEMP/indexnow"
+          curl -fsS --max-time 30 --retry 3 --retry-all-errors -o "$RUNNER_TEMP/indexnow/prev-inventory.json" \
+            https://www.universaltill.com/seo/inventory.json \
+            || { rm -f "$RUNNER_TEMP/indexnow/prev-inventory.json"; echo "::warning::no previous inventory: IndexNow will submit nothing this deploy"; }
+      - name: Restore the IndexNow log
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/indexnow/log.json
+          key: indexnow-log-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: indexnow-log-
       - name: Build (Astro — site/ is publicDir, copied through unchanged)
         # The help pages read the product repo's web/help at its latest release
         # tag (src/lib/helpSource.ts, ut-docs#5355); the token only lifts the
         # GitHub API rate limit, the repo itself is public.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # ut-docs#6893: the inventory's indexNow[] = the restored log merged
+          # with the live copy's items (either may be missing).
+          SEO_INDEXNOW_LOG: ${{ runner.temp }}/indexnow/log.json
+          SEO_PREV_INVENTORY: ${{ runner.temp }}/indexnow/prev-inventory.json
         run: npm run build
       # Fail here, with the reason, rather than at Azure's opaque BadRequest
       # (ut-docs#2486): the free SWA plan rejects content over 262144000 bytes.
@@ -176,3 +202,21 @@ jobs:
           grep -qi '^x-robots-tag:.*noindex' "$hdr" || { echo "::error::/seo/inventory.json has no X-Robots-Tag: noindex header"; fail=1; }
           [ "$sha" = "$GITHUB_SHA" ] || { echo "::error::/seo/inventory.json buildSha is '$sha', expected $GITHUB_SHA"; fail=1; }
           exit $fail
+      # ut-docs#6893: the live check above proved this deploy is served, so the
+      # changed URLs can be sent: one POST to api.indexnow.org (no token; the key
+      # is public, site/<key>.txt). The script always exits 0: a failed ping is a
+      # ::warning:: and a log entry, never a failed deploy.
+      - name: IndexNow — submit the URLs this deploy changed (ut-docs#6893)
+        id: indexnow
+        run: >-
+          node scripts/indexnow-submit.mjs
+          --prev "$RUNNER_TEMP/indexnow/prev-inventory.json"
+          --next dist/seo/inventory.json
+          --log-in "$RUNNER_TEMP/indexnow/log.json"
+          --log-out "$RUNNER_TEMP/indexnow/log.json"
+      - name: Save the IndexNow log
+        if: always() && steps.indexnow.outcome != 'skipped'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/indexnow/log.json
+          key: indexnow-log-${{ github.run_id }}-${{ github.run_attempt }}

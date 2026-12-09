@@ -9,8 +9,9 @@ import path from "node:path";
 import { resolveRequest } from "./lib/swa-routes.mjs";
 import {
   parseSitemapLocs, kindOf, isInternal, extractPage, validateKeywordMap, declaredOwners,
-  buildInventory, serializeInventory,
+  buildInventory, serializeInventory, CONTENT_PATHS,
 } from "./lib/seo-inventory.mjs";
+import { loadWordingRules, publishedWordingRules } from "./lib/wording-rules.mjs";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ut-seo-inv-"));
 process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -55,12 +56,13 @@ test("resolveRequest: rewrite, directory index, redirect, missing, traversal", (
   assert.equal(r("/../../etc/passwd").forbidden, true);
 });
 
-test("kindOf: six kinds", () => {
+test("kindOf: seven kinds", () => {
   assert.equal(kindOf("/blog/x/"), "blog");
   assert.equal(kindOf("/legal/privacy/"), "legal");
   assert.equal(kindOf("/help/x/"), "help");
   assert.equal(kindOf("/plugins/x/"), "plugin");
   assert.equal(kindOf("/claude/x/"), "connector");
+  assert.equal(kindOf("/support/"), "support"); // ut-docs#6899: a content-collection page, not marketing
   assert.equal(kindOf("/download"), "marketing");
   assert.equal(kindOf(""), "marketing");
 });
@@ -119,15 +121,15 @@ test("parseSitemapLocs decodes entities", () => {
 
 test("buildInventory: rows, header, locales, translated, redirect row path", () => {
   const inv = run(std());
-  assert.equal(inv.schemaVersion, "1.0"); assert.equal(inv.buildSha, "abc"); assert.equal(inv.deployRunId, "7");
+  assert.equal(inv.schemaVersion, "1.3"); assert.equal(inv.buildSha, "abc"); assert.equal(inv.deployRunId, "7");
   assert.equal(inv.computedAt, "2030-01-02T03:04:05Z");
   assert.deepEqual(inv.rows.map((r) => r.path), ["/de-de", "/en-gb", "/en-gb/blog/"]);
   assert.deepEqual(inv.locales, [{ code: "en-gb", bcp47: "en-GB", dir: "ltr", humanReviewed: false }, { code: "de-de", bcp47: "de-DE", dir: "ltr", humanReviewed: true }]);
   const de = inv.rows[0];
   assert.equal(de.locale, "de-de"); assert.equal(de.translated, false); assert.equal(de.fallbackElements, 1);
   assert.equal(inv.rows[2].kind, "blog");
-  assert.deepEqual(Object.keys(inv), ["schemaVersion", "buildSha", "deployRunId", "computedAt", "contentSha256", "locales", "problems", "declaredOwners", "indexNow", "rows"]);
-  assert.deepEqual(Object.keys(de), ["path", "locale", "kind", "noindex", "title", "description", "canonical", "hreflang", "headings", "bodyText", "links", "translated", "fallbackElements"]);
+  assert.deepEqual(Object.keys(inv), ["schemaVersion", "buildSha", "deployRunId", "computedAt", "contentSha256", "locales", "problems", "declaredOwners", "wordingRules", "contentPaths", "indexNow", "rows"]);
+  assert.deepEqual(Object.keys(de), ["path", "locale", "kind", "noindex", "title", "description", "canonical", "hreflang", "headings", "bodyText", "links", "translated", "fallbackElements", "faqQuestions", "jsonLd", "sourcePath"]);
   assert.match(inv.contentSha256, /^[0-9a-f]{64}$/);
 });
 
@@ -223,4 +225,164 @@ test("buildInventory: percent-encoded sitemap path resolves to the decoded file"
   const fx = fixture({ files: { "en-gb/blog/caf\u00e9/index.html": page() }, routes: [], locs: [`${HOST}/en-gb/blog/caf%C3%A9/`] });
   assert.deepEqual(run(fx).rows.map((r) => r.path), ["/en-gb/blog/caf%C3%A9/"]);
   assert.throws(() => run(fixture({ files: {}, routes: [], locs: [`${HOST}/en-gb/%E0%A4%A`] })), /percent-encoding/);
+});
+
+// ---- inventory 1.1 (ut-docs#6891): faqQuestions + jsonLd ----------------------
+const FAQ6 = '<main><h1>Home</h1><section id="faq" class="section"><h2>Questions</h2><div class="faq">' +
+  [1, 2, 3, 4, 5, 6].map((i) => `<details class="faq-item"><summary>Q${i}?</summary><p>A${i}.</p></details>`).join("") + "</div></section></main>";
+const ld = (o) => `<script type="application/ld+json">${typeof o === "string" ? o : JSON.stringify(o)}</script>`;
+
+test("extractPage: faqQuestions counts details inside a .faq container in main", () => {
+  const ex = (html) => extractPage(html, { pageUrl: HOST + "/en-gb", isSource: true });
+  assert.equal(ex(page({ main: FAQ6 })).faqQuestions, 6);
+  assert.equal(ex(page()).faqQuestions, 0);
+  // details outside a .faq container, or a .faq outside main, do not count
+  assert.equal(ex(page({ main: '<main><details><summary>x</summary></details></main>', extra: '<div class="faq"><details><summary>y</summary></details></div>' })).faqQuestions, 0);
+  // class list match, not substring
+  assert.equal(ex(page({ main: '<main><div class="faqs"><details></details></div><div class="x faq y"><details></details><div><details></details></div></div></main>' })).faqQuestions, 2);
+  assert.equal(ex("<html><body><div class=faq><details></details></div></body></html>").faqQuestions, null);
+  assert.equal(ex("<html><body><main><div class=faq><details></details></div></main><main></main></body></html>").faqQuestions, null);
+});
+
+test("extractPage: jsonLd is the raw text of each ld+json script, head and body, in order, NFC", () => {
+  const a = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [] };
+  const r = extractPage(page({ head: ld(a) + '<script type="text/javascript">var x</script>' + '<script type=" Application/LD+JSON ; charset=utf-8">{"b":"Cafe\u0301"}</script>', main: '<main><p>x</p>' + ld("  {\"c\":1}  ") + '</main>' }), { pageUrl: HOST + "/en-gb", isSource: true });
+  assert.deepEqual(r.jsonLd, [JSON.stringify(a), '{"b":"Cafe\u0301"}'.normalize("NFC"), '  {"c":1}  ']);
+  const nfc = extractPage(page({ head: ld('{"n":"Cafe\u0301"}') }), { pageUrl: HOST + "/en-gb", isSource: true });
+  assert.equal(nfc.jsonLd[0], '{"n":"Caf\u00e9"}');
+  assert.deepEqual(extractPage(page(), { pageUrl: HOST + "/en-gb", isSource: true }).jsonLd, []);
+  const nul = extractPage(page({ head: '<script type="application/ld+json">{"a":"x\u0000y"}</script>' }), { pageUrl: HOST + "/en-gb", isSource: true });
+  assert.equal(nul.jsonLd[0], "{\"a\":\"x\uFFFDy\"}");
+  // no main: jsonLd still read (whole document)
+  assert.equal(extractPage("<html><head>" + ld({}) + "</head><body></body></html>", { pageUrl: HOST + "/en-gb", isSource: true }).jsonLd.length, 1);
+});
+
+test("buildInventory: jsonLd limits (>8 dropped json_ld_too_many, >64 KiB dropped json_ld_too_large)", () => {
+  const nine = Array.from({ length: 9 }, (_, i) => ld({ i })).join("");
+  const big = "{\"x\":\"" + "\u00e9".repeat(32768) + "\"}"; // 65,544 UTF-8 bytes, 32,776 chars
+  const edge = "{\"x\":\"" + "a".repeat(65536 - 8) + "\"}"; // exactly 65,536 bytes: kept
+  const fx = fixture({
+    files: { "en-gb/index.html": page({ head: nine, main: FAQ6 }), "en-gb/pricing/index.html": page({ head: ld(big) + ld(edge) }) },
+    routes: [{ route: "/en-gb", rewrite: "/en-gb/index.html" }],
+    locs: [`${HOST}/en-gb`, `${HOST}/en-gb/pricing/`],
+  });
+  const inv = run(fx);
+  const [home, pricing] = inv.rows;
+  assert.equal(home.faqQuestions, 6); assert.equal(pricing.faqQuestions, 0);
+  assert.deepEqual(home.jsonLd, Array.from({ length: 8 }, (_, i) => JSON.stringify({ i })));
+  assert.deepEqual(pricing.jsonLd, [edge]);
+  assert.equal(Buffer.byteLength(edge), 65536);
+  const p = inv.problems.filter((x) => x.code.startsWith("json_ld"));
+  assert.deepEqual(p.map((x) => [x.path, x.code]), [["/en-gb", "json_ld_too_many"], ["/en-gb/pricing/", "json_ld_too_large"]]);
+  for (const x of p) assert.ok(typeof x.message === "string" && x.message.length > 0);
+});
+
+test("keyword map stays at its own schemaVersion 1.0", () => {
+  assert.doesNotThrow(() => validateKeywordMap({ schemaVersion: "1.0", terms: [] }, ["en-gb"]));
+});
+
+// ---- inventory 1.2 (ut-docs#6893): indexNow[] ------------------------------------
+test("buildInventory 1.2: indexNow is carried as given and stays outside contentSha256", () => {
+  const fx = std();
+  const plain = run(fx);
+  const item = { id: "123-1", submittedAt: "2030-01-01T00:00:00Z", buildSha: "a".repeat(40), endpoint: "api.indexnow.org", urlCount: 1, httpStatus: 200, outcome: "accepted", message: null, paths: ["/en-gb"], pathsOmitted: 0 };
+  const withLog = run(fx, { indexNow: [item] });
+  assert.equal(withLog.schemaVersion, "1.3");
+  assert.deepEqual(withLog.indexNow, [item]);
+  assert.equal(withLog.contentSha256, plain.contentSha256);
+  assert.deepEqual(plain.indexNow, []);
+});
+
+test("indexNowFor: merges the cache log and the live copy's items; missing or broken files are empty", async () => {
+  const { indexNowFor } = await import("./lib/seo-inventory.mjs");
+  const now = new Date("2030-01-02T00:00:00Z");
+  const it = (id) => ({ id, submittedAt: "2030-01-01T00:00:00Z", buildSha: "a".repeat(40), endpoint: "api.indexnow.org", urlCount: 0, httpStatus: null, outcome: "no_changes", message: null, paths: [], pathsOmitted: 0 });
+  const dir = fs.mkdtempSync(path.join(tmp, "in-"));
+  fs.writeFileSync(path.join(dir, "log.json"), JSON.stringify([it("2-1")]));
+  fs.writeFileSync(path.join(dir, "prev.json"), JSON.stringify({ schemaVersion: "1.2", indexNow: [it("1-1"), it("2-1"), { id: "bad" }] }));
+  fs.writeFileSync(path.join(dir, "broken.json"), "{");
+  assert.deepEqual(indexNowFor({ SEO_INDEXNOW_LOG: path.join(dir, "log.json"), SEO_PREV_INVENTORY: path.join(dir, "prev.json") }, now).map((x) => x.id), ["2-1", "1-1"]);
+  assert.deepEqual(indexNowFor({}, now), []);
+  assert.deepEqual(indexNowFor({ SEO_INDEXNOW_LOG: path.join(dir, "nope.json"), SEO_PREV_INVENTORY: path.join(dir, "broken.json") }, now), []);
+});
+
+// ---- 1.3 (ut-docs#6899): wordingRules, contentPaths, sourcePath -------------------------
+/** A dist plus a repo root holding the content files that exist (de-de has no translation of "a-post"). */
+function contentFixture() {
+  const routes = [];
+  const files = {};
+  const locs = [];
+  const add = (p) => { files[`${p.slice(1)}/index.html`] = page({ canonical: p }); locs.push(`${HOST}${p}/`); };
+  for (const p of ["/en-gb", "/en-gb/blog/a-post", "/de-de/blog/a-post", "/en-gb/legal/privacy", "/de-de/legal/privacy", "/en-gb/claude", "/de-de/claude", "/en-gb/support", "/en-gb/help/x", "/en-gb/plugins/y", "/en-gb/download"]) add(p);
+  const fx = fixture({ files, routes, locs });
+  const repo = path.join(tmp, `repo${n++}`);
+  for (const f of ["src/content/blog/en-gb/a-post.mdx", "src/content/legal/en-gb/privacy.mdx", "src/content/connector/en-gb/claude.mdx", "src/content/connector/de-de/claude.mdx", "src/content/support/en-gb/support.mdx"]) {
+    fs.mkdirSync(path.dirname(path.join(repo, f)), { recursive: true });
+    fs.writeFileSync(path.join(repo, f), "---\ntitle: x\n---\n");
+  }
+  return { ...fx, repoRoot: repo };
+}
+const byPath = (inv) => Object.fromEntries(inv.rows.map((r) => [r.path.replace(/\/$/, ""), r]));
+
+test("1.3: sourcePath is the content file of a content-collection page; null for marketing, help, plugin and an English fallback", () => {
+  const inv = run(contentFixture());
+  const r = byPath(inv);
+  assert.equal(r["/en-gb/blog/a-post"].sourcePath, "src/content/blog/en-gb/a-post.mdx");
+  assert.equal(r["/en-gb/legal/privacy"].sourcePath, "src/content/legal/en-gb/privacy.mdx");
+  assert.equal(r["/en-gb/claude"].sourcePath, "src/content/connector/en-gb/claude.mdx");
+  assert.equal(r["/de-de/claude"].sourcePath, "src/content/connector/de-de/claude.mdx");
+  assert.equal(r["/en-gb/support"].sourcePath, "src/content/support/en-gb/support.mdx");
+  assert.equal(r["/en-gb/support"].kind, "support");
+  // de-de serves the English post as a fallback: no de-de file, so no source path.
+  assert.equal(r["/de-de/blog/a-post"].sourcePath, null);
+  assert.equal(r["/de-de/legal/privacy"].sourcePath, null);
+  for (const p of ["/en-gb", "/en-gb/help/x", "/en-gb/plugins/y", "/en-gb/download"]) assert.equal(r[p].sourcePath, null, p);
+});
+
+test("1.3: contentPaths are the content collections, and every sourcePath matches its kind's file pattern", () => {
+  const inv = run(contentFixture());
+  assert.deepEqual(inv.contentPaths, CONTENT_PATHS);
+  assert.deepEqual(inv.contentPaths.map((c) => c.kind), ["blog", "legal", "connector", "support"]);
+  for (const c of inv.contentPaths) {
+    assert.match(c.file, /^src\/content\/.*\{locale\}.*\{slug\}.*\.mdx$/);
+    assert.match(c.url, /^\//);
+  }
+  const rows = inv.rows.filter((r) => r.sourcePath !== null);
+  assert.equal(rows.length, 5);
+  for (const r of rows) {
+    const c = inv.contentPaths.find((x) => x.kind === r.kind);
+    assert.ok(c, r.path);
+    const re = new RegExp("^" + c.file.replace(/[.]/g, "\\.").replace("{locale}", r.locale).replace("{slug}", "[a-z0-9][a-z0-9-]{0,79}") + "$");
+    assert.match(r.sourcePath, re);
+    assert.match(r.sourcePath, /^src\/content\/[A-Za-z0-9._/-]{1,280}$/);
+    assert.ok(!r.sourcePath.includes(".."));
+  }
+});
+
+test("1.3: the real content tree: every content file on disk matches a contentPaths pattern", () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  for (const c of CONTENT_PATHS) {
+    const dir = path.join(root, c.file.split("/{locale}")[0]);
+    assert.ok(fs.existsSync(dir), dir);
+    for (const loc of fs.readdirSync(dir)) for (const f of fs.readdirSync(path.join(dir, loc))) {
+      assert.match(loc, /^[a-z]{2,3}-[a-z0-9]{2,8}$/);
+      assert.match(f.replace(/\.mdx$/, ""), /^[a-z0-9][a-z0-9-]{0,79}$/, `${c.kind}/${loc}/${f}`);
+    }
+  }
+});
+
+test("1.3: wordingRules is the expansion of data/wording-rules.json, the guards' exact term lists", () => {
+  const inv = run(std());
+  assert.deepEqual(inv.wordingRules, publishedWordingRules(loadWordingRules()));
+  assert.deepEqual(inv.wordingRules.rules.map((r) => r.id), ["compliance", "competitor-imitation"]);
+});
+
+test("1.3: contentSha256 covers wordingRules and contentPaths, so a rule change alone makes a new batch", () => {
+  const fx = std();
+  const base = run(fx);
+  const wr = structuredClone(base.wordingRules);
+  wr.rules[0].terms.push("zz-new");
+  assert.notEqual(run(fx, { wordingRules: wr }).contentSha256, base.contentSha256);
+  assert.notEqual(run(fx, { contentPaths: CONTENT_PATHS.slice(1) }).contentSha256, base.contentSha256);
+  assert.equal(run(fx).contentSha256, base.contentSha256);
 });

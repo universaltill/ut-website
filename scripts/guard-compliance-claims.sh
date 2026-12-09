@@ -103,32 +103,14 @@ for d in "$BLOG_DIR" "$HTML_DIR" "$ASTRO_DIR" "$LEGAL_DIR"; do
   fi
 done
 
-# ut-docs#667's approved forbidden list, verbatim — kept in sync BY HAND with
-# universal-till/scripts/ci/guard-compliance-claims.sh. Duplicating the list
-# across the two repos is fine per ut-docs#702's own acceptance criteria
-# ("duplicating is fine for two repos, revisit if a third ever needs it").
-FORBIDDEN_TERMS=(
-  "gobd-compliant"
-  "gobd-konform"
-  "kassensichv-compliant"
-  "kassensichv-konform"
-  "finanzamtskonform"
-  "audit-proof"
-  "revisionssicher"
-  "certified by the finanzamt"
-  "vom finanzamt zertifiziert"
-  "approved by the tax office"
-  "you are compliant"
-  "fully compliant"
-  "we file your §146a"
-  "we submit your §146a"
-  "we will file your §146a"
-  "we handle your §146a filing"
-  "we take care of your §146a"
-  "wir melden ihre kasse"
-  "wir reichen ihre §146a"
-  "wir übernehmen ihre §146a-anmeldung"
-)
+# ut-docs#667's approved forbidden list, verbatim, lives in
+# data/wording-rules.json (`compliance.terms`, ut-docs#6899): the one list
+# this guard and the SEO inventory's published `wordingRules` both read, so
+# the AI-draft check in the SEO panel matches CI exactly. Kept in sync BY
+# HAND with universal-till/scripts/ci/guard-compliance-claims.sh —
+# duplicating the list across the two repos is fine per ut-docs#702's own
+# acceptance criteria ("duplicating is fine for two repos, revisit if a third
+# ever needs it"). WORDING_RULES_FILE points at another file (tests only).
 
 ALLOW_MARKER="compliance-claim:allow"
 
@@ -139,7 +121,16 @@ failed=0
 # tr/grep loop takes minutes over a real tree of any size).
 TERMS_FILE="$(mktemp)"
 trap 'rm -f "${TERMS_FILE}"' EXIT
-printf '%s\n' "${FORBIDDEN_TERMS[@]}" >"${TERMS_FILE}"
+# Fail closed: an unreadable or invalid rules file is an error, never an
+# empty list that passes everything.
+if ! node "${ROOT_DIR}/scripts/lib/wording-rules.mjs" compliance >"${TERMS_FILE}"; then
+  echo "❌ compliance-claims guard: could not read the terms from data/wording-rules.json" >&2
+  exit 1
+fi
+if [ ! -s "${TERMS_FILE}" ]; then
+  echo "❌ compliance-claims guard: data/wording-rules.json gave no compliance terms" >&2
+  exit 1
+fi
 
 # scan_file PATH ALLOW_HATCH — ALLOW_HATCH=1 lets a same-line
 # compliance-claim:allow marker suppress a match (blog/html/astro); 0 does

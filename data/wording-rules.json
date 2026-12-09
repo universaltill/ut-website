@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "compliance": {
+    "source": "ut-docs#667",
+    "allowMarker": "compliance-claim:allow",
+    "terms": [
+      "gobd-compliant",
+      "gobd-konform",
+      "kassensichv-compliant",
+      "kassensichv-konform",
+      "finanzamtskonform",
+      "audit-proof",
+      "revisionssicher",
+      "certified by the finanzamt",
+      "vom finanzamt zertifiziert",
+      "approved by the tax office",
+      "you are compliant",
+      "fully compliant",
+      "we file your §146a",
+      "we submit your §146a",
+      "we will file your §146a",
+      "we handle your §146a filing",
+      "we take care of your §146a",
+      "wir melden ihre kasse",
+      "wir reichen ihre §146a",
+      "wir übernehmen ihre §146a-anmeldung"
+    ]
+  },
+  "competitor": {
+    "source": "ADR-0106 D",
+    "allowMarker": "naming-rule:allow",
+    "names": ["sumup", "zettle", "izettle", "ready2order", "lightspeed", "shopify"],
+    "productNames": ["square pos", "squareup", "square register", "toast pos", "toasttab", "toast tab", "shopify pos"],
+    "suffixes": ["-style", " style", "-like", "-inspired", " look", " layout", " preset", " mode", " theme", " clone"],
+    "prefixes": ["like ", "wie ", "inspired by ", "similar to ", "familiar from ", "modelled on ", "modeled on ", "clone of "],
+    "ambiguous": ["square-style", "square-like", "square-inspired", "toast-style", "toast-like", "toast-inspired"]
+  },
+  "markers": ["compliance-claim:allow", "naming-rule:allow", "plan-name:allow", "claim-ok"]
+}

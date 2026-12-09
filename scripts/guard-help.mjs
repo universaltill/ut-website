@@ -18,8 +18,8 @@
 //      marketing pages are covered by tests/internal-links.spec.js);
 //   3. no orphan image under dist/help-img, no referenced one missing;
 //   4. no front-matter / template leakage in the rendered text;
-//   5. the fiscal-compliance wording denylist of scripts/guard-compliance-claims.sh
-//      (ut-docs#667) over the rendered help text - a topic that trips it must be
+//   5. the fiscal-compliance wording denylist of data/wording-rules.json
+//      (ut-docs#667; the list guard-compliance-claims.sh reads, ut-docs#6899) over the rendered help text - a topic that trips it must be
 //      taken out of data/help-public-allowlist.txt, not edited here;
 //   6. sitemap.xml lists every help page that is its own canonical and none
 //      that canonicalises elsewhere (ut-docs#3811).
@@ -28,6 +28,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadList, websiteLocales } from "./lib/locales.mjs";
+import { loadWordingRules, termsFor } from "./lib/wording-rules.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.join(here, "..");
@@ -145,11 +146,9 @@ for (const p of pages) {
   }
 }
 
-// 5. compliance denylist (terms are read from the shell guard: one list)
-const termsSrc = read(process.env.HELP_GUARD_TERMS ?? path.join(here, "guard-compliance-claims.sh"));
-const termsBlock = termsSrc.match(/FORBIDDEN_TERMS=\(([\s\S]*?)\n\)/)?.[1];
-if (!termsBlock) fail("cannot read FORBIDDEN_TERMS from guard-compliance-claims.sh");
-const terms = [...(termsBlock ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1].toLowerCase());
+// 5. compliance denylist (data/wording-rules.json, the one list the shell guard reads too)
+let terms = [];
+try { terms = termsFor(loadWordingRules(), "compliance"); } catch (e) { fail(`cannot read the compliance terms: ${e.message}`); }
 for (const p of pages) {
   const text = p.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").toLowerCase();
   for (const term of terms) if (text.includes(term)) fail(`${p.rel}: forbidden compliance claim "${term}" - unpublish the topic upstream`);
