@@ -330,3 +330,35 @@ test.describe("merchant terms, DPA and cloud privacy", () => {
     }
   });
 });
+
+// ut-docs#6399: the page the app's About screen links to for deleting a
+// Universal Till ID (Apple 5.1.1(v)). It must exist at both addresses, say
+// how to ask and what is kept, and stay free of checkout in the in-app view.
+test.describe("account deletion page (ut-docs#6399)", () => {
+  test("/en-gb/legal/account-deletion/ is live with the steps, a contact route and the retention table", async ({ page }) => {
+    const res = await page.goto("/en-gb/legal/account-deletion/");
+    expect(res?.status()).toBe(200);
+    await expect(page.locator("h1")).toContainText("Delete your Universal Till account");
+    const article = page.locator("article");
+    await expect(article.locator('a[href="mailto:support@universaltill.com"]').first()).toBeVisible();
+    await expect(article).toContainText("Delete my Universal Till account");
+    await expect(article).toContainText("copy of your data");
+    await expect(article).toContainText("6 years");
+    await expect(article.locator("table")).toHaveCount(1);
+    // no placeholders, no unproven claims
+    const text = (await article.innerText()).toLowerCase();
+    for (const bad of ["{support_mailbox}", "[[", "owner to confirm", "certified", "iso 27001", "soc 2"]) {
+      expect(text).not.toContain(bad);
+    }
+    await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
+  });
+
+  test("the in-app twin exists, has no Pricing or sign-up, and canonicals to the normal page", async ({ page }) => {
+    const res = await page.goto("/en-gb/app/legal/account-deletion/");
+    expect(res?.status()).toBe(200);
+    await expect(page.locator("article[data-app-legal]")).toContainText("support@universaltill.com");
+    await expect(page.locator('a[href*="pricing"], a[href*="/start"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en-gb\/legal\/account-deletion\/$/);
+    await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
+  });
+});
