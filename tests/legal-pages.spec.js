@@ -132,7 +132,7 @@ test.describe("live-payments legal pages", () => {
     await page.goto("/en-gb/legal/app-privacy/");
     await expect(page.locator("h1")).toHaveText("Privacy notice for the Universal Till apps");
     const body = await page.locator("article").innerText();
-    expect(body).toContain("Version 1.2");
+    expect(body).toContain("Version 1.3");
     expect(body).toContain("11442274");
     expect(body).toContain("ZC263752");
     await expect(page.locator('article a[href*="ico.org.uk"]').first()).toBeVisible();
@@ -361,4 +361,15 @@ test.describe("account deletion page (ut-docs#6399)", () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en-gb\/legal\/account-deletion\/$/);
     await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
   });
+
+  // The privacy policy and the app privacy notice link to the deletion page
+  // (ut-docs#6399), on the web and in the in-app view.
+  for (const slug of ["privacy", "app-privacy"]) {
+    test(`${slug} links to the account deletion page`, async ({ page }) => {
+      await page.goto(`/en-gb/legal/${slug}/`);
+      await expect(page.locator('article a[href="/en-gb/legal/account-deletion/"]').first()).toBeVisible();
+      await page.goto(`/en-gb/app/legal/${slug}/`);
+      await expect(page.locator('article a[href="/en-gb/app/legal/account-deletion/"]').first()).toBeVisible();
+    });
+  }
 });
