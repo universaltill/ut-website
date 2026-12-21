@@ -75,7 +75,15 @@ export const myLocales = (list) => new Set(list.locales.filter((l) => l.surfaces
 export const withdrawnUrls = (list) => (list.withdrawn || []).filter((w) => w.surface === SURFACE).map((w) => w.url);
 
 /** The AI label shows unless a human review is recorded; the source locale never has it. */
-export const hasMachineLabel = (l) => l.url !== SOURCE && l.machine_label !== false && l.human_reviewed !== true;
+export const hasMachineLabel = (l) => l.url !== SOURCE && !isVariant(l) && l.machine_label !== false && l.human_reviewed !== true;
+
+/**
+ * An English variant (en-us, `variant_of: "en-gb"`, ut-docs#7968): the same
+ * language as the source, so a key it does not override is NOT an English
+ * fallback, nothing about it is machine-translated, and it gets no automatic
+ * short alias (/en stays an owner decision, a hand-kept route).
+ */
+export const isVariant = (l) => typeof l.variant_of === "string" && l.variant_of !== "";
 
 /** Legal text of one document is served translated only when the list approves it. */
 export function legalApproved(l, doc) {
@@ -98,7 +106,7 @@ export function buildDict(l, english, strings) {
   const fb = [];
   for (const [k, en] of Object.entries(english)) {
     if (l.url !== SOURCE && typeof strings[k] === "string" && strings[k] !== "") dict[k] = strings[k];
-    else { dict[k] = en; if (l.url !== SOURCE) fb.push(k); }
+    else { dict[k] = en; if (l.url !== SOURCE && !isVariant(l)) fb.push(k); }
   }
   return { ...dict, _name: l.native_name, _english: l.english_name, _dir: l.dir, _bcp47: bcp47Of(l), _fb: fb };
 }
@@ -174,7 +182,7 @@ export function localeRoutes(list) {
   const seen = new Set();
   for (const l of websiteLocales(list)) {
     const alias = `/${l.url.split("-")[0]}`;
-    if (l.url !== SOURCE && !seen.has(alias)) { seen.add(alias); out.push({ route: alias, redirect: `/${l.url}`, statusCode: 301 }); }
+    if (l.url !== SOURCE && !isVariant(l) && !seen.has(alias)) { seen.add(alias); out.push({ route: alias, redirect: `/${l.url}`, statusCode: 301 }); }
   }
   for (const url of withdrawnUrls(list)) {
     if (websiteLocales(list).some((l) => l.url === url)) continue;

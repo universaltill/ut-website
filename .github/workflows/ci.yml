@@ -25,6 +25,9 @@ jobs:
       - run: node --test scripts/sync-locales_test.mjs
       - run: node --test scripts/required-locales_test.mjs
       - run: node --test scripts/guard-i18n-meta_test.mjs
+      # ut-docs#7968 (shipped dark): English-variant locale, billing_open:false market,
+      # placeholder prices never generated, held en-us strings still valid.
+      - run: node --test scripts/us-market_test.mjs
       # ut-docs#5406: site/i18n-data.js and the locale routes of
       # site/staticwebapp.config.json are GENERATED from i18n/published/locales.json
       # and i18n/<locale>.json; fail on a stale file, a stray string file, a

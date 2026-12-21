@@ -186,7 +186,11 @@
     if (p.kind === "free") lines.push(t("wiz.price.free"));
     else if (p.kind === "talk") lines.push(t("wiz.price.talk"));
     else if (p.kind === "pick") lines.push(t("wiz.price.pick"));
-    else if (p.kind === "unpublished") lines.push(t("wiz.price.unpub"));
+    else if (p.kind === "soon") {
+      // A market without live billing (US, ut-docs#7968): the price, then a plain "not open yet" line.
+      lines.push(fill(t("wiz.price.month"), { price: money(p.currency, p.monthly) }));
+      lines.push(t("wiz.price.soon"));
+    } else if (p.kind === "unpublished") lines.push(t("wiz.price.unpub"));
     else {
       lines.push(fill(t("wiz.price.month"), { price: money(p.currency, p.monthly) }));
       if (p.annual) lines.push(fill(t("wiz.price.annual"), { price: money(p.currency, p.annual) }));
@@ -215,7 +219,10 @@
     var next = section("wiz.res.next");
     var cta = el("div", "wiz-cta");
     if (r.route === "download") cta.appendChild(link(DOWNLOAD, t("wiz.cta.download"), "btn primary big wiz-go"));
-    else if (r.route === "cloud") {
+    else if (r.route === "cloud" && r.price.kind === "soon") {
+      // No sign-up path where billing is not live: the free app, or talk to us.
+      cta.appendChild(link(DOWNLOAD, t("wiz.cta.startfree"), "btn primary big wiz-go"));
+    } else if (r.route === "cloud") {
       cta.appendChild(link(MY, t("wiz.cta.cloud"), "btn primary big wiz-go"));
       cta.appendChild(link(DOWNLOAD, t("wiz.cta.startfree"), "btn big"));
     } else {

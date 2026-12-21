@@ -315,6 +315,34 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   The globe carries the current page (`/language?from=…`) so choosing a
   language returns you where you were.
 
+## Shipped dark
+
+Features that are in the code but not on the built site; `tests/dark-launch.spec.js`
+pins that (no page, route, sitemap line, link or price), so switching one on means
+changing its half of that spec in the same PR.
+
+- **US market (ut-docs#7968).** Landed: English-variant locale support
+  (`variant_of` in the list, `isVariant` in `scripts/lib/locales.mjs`: no fallback
+  marks, no machine label, core keys from English, no automatic short alias, no help
+  pages), a market with `billing_open: false` (`gen-plan-prices.mjs` emits
+  `billingOpen: false`; the pricing page and the wizard show the price with "available
+  once billing opens" and no sign-up link), and the en-us strings in
+  `i18n/held/en-us.json` with its list entry in `i18n/held/en-us.locale.json` (kept out
+  of `i18n/` so the generator and `sync-locales` do not treat them as a published
+  locale). Dark because nothing on the site has a US market: `data/plan-prices.json`
+  has no `us` row (it must stay byte-identical to ut-docs, and a row still marked
+  `placeholder_owner_to_confirm` makes the generator fail), and `en-us` is not in
+  `i18n/published/locales.json`. **To switch on** (the owner confirms the USD prices
+  and the `/en` redirect first): (1) ut-docs records the owner-confirmed `us` row
+  (`billing_open: false`, no placeholder flag) in `reference/plan-prices.json`; copy it
+  to `data/plan-prices.json` and run `node scripts/gen-plan-prices.mjs` (the wizard then
+  offers the United States); (2) publish `en-us` (the ut-translations list entry, or
+  append `i18n/held/en-us.locale.json` to the list and move `i18n/held/en-us.json` to
+  `i18n/en-us.json`) and run `node scripts/gen-locales.mjs`; (3) only if the owner wants
+  it, add the hand-kept route `{"route": "/en", "redirect": "/en-us", "statusCode": 301}`.
+  The en-us specs in `tests/pricing-page.spec.js` and `tests/wizard.spec.js` skip
+  themselves until (1) and (2) are done. Unit tests: `node --test scripts/us-market_test.mjs`.
+
 ## SEO site inventory (ADR-0211 §3, ut-docs#6887)
 
 `npm run build` ends with `node scripts/seo-inventory.mjs`, which writes

@@ -5,7 +5,8 @@
 // Plain ESM so the Astro code (src/lib/helpLocales.ts), the generator and
 // scripts/guard-help.mjs read the same list. Matches ut-cloud's
 // helpdocs.PublicURL (empty for ar).
-export const HELP_UNPUBLISHED = ["ar-sa"];
+// en-us (an English variant, ut-docs#7968) would only repeat the en-gb help.
+export const HELP_UNPUBLISHED = ["ar-sa", "en-us"];
 
 /** Does this site locale get its own /<locale>/help/ pages? */
 export const hasHelp = (locale) => !HELP_UNPUBLISHED.includes(locale);
