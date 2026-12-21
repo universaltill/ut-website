@@ -12,7 +12,7 @@
 import pricesSource from '../../site/plan-prices.js?raw';
 
 type Plan = { monthly: number; annualPerMonth: number };
-interface Market { currency: string; tsePerMainTill: number; plans: Record<string, Plan>; ownTse?: boolean }
+interface Market { currency: string; billingOpen?: boolean; tsePerMainTill: number; plans: Record<string, Plan>; ownTse?: boolean }
 interface Prices { effectiveFrom: string; extraLocation: { monthly: number; annualPerMonth: number; maxLocations: number }; includedLocations: number; markets: Record<string, Market> }
 
 export const PRICES: Prices = (() => {
@@ -29,11 +29,14 @@ const ALL_PLANS = ['local', ...PAID_PLANS] as const;
  * The ONE priced market a locale's page shows (ut-docs#6722); null = no priced
  * market, so the page shows no prices. The URL locale is the country:
  * en-gb -> uk (GBP), de-de -> de (EUR), the eurozone locales -> eu (EUR),
+ * en-us -> us (USD, ut-docs#7968) only while the price data carries a US market,
  * every other locale (ar-sa, fa-ir, ms-my, tr-tr, zh-cn, ...) -> null.
  */
 const EUROZONE_LOCALES = ['el-gr', 'es-es', 'fr-fr', 'it-it', 'pt-pt'];
-export const marketOf = (locale: string): string | null =>
-  locale === 'en-gb' ? 'uk' : locale === 'de-de' ? 'de' : EUROZONE_LOCALES.includes(locale) ? 'eu' : null;
+export const marketOf = (locale: string): string | null => {
+  const m = locale === 'en-gb' ? 'uk' : locale === 'en-us' ? 'us' : locale === 'de-de' ? 'de' : EUROZONE_LOCALES.includes(locale) ? 'eu' : null;
+  return m && PRICES.markets[m] ? m : null;
+};
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
@@ -118,8 +121,12 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
       const extra = p === 'multi'
         ? `<p class="price-sub" data-extra-location>${tx('pricing.extra', { price: money(cur, PRICES.extraLocation.annualPerMonth), monthly: money(cur, PRICES.extraLocation.monthly), included: num(PRICES.includedLocations), max: num(PRICES.extraLocation.maxLocations) })}</p>`
         : '';
+      // A market whose billing is not open yet (US) shows the price and a plain
+      // "available once billing opens" label: no link into sign-up.
       const cta = free
         ? `<a class="btn primary" href="/download">${tx('wiz.cta.download')}</a>`
+        : mk.billingOpen === false
+        ? `<span class="btn" aria-disabled="true" data-billing-soon>${tx('pricing.cta.soon')}</span>`
         : `<a class="btn primary" href="/find-your-setup">${tx('pricing.cta.paid')}</a>`;
       return `<article class="card price-card" data-plan="${p}"><h3>${tx('wiz.plan.' + p)}</h3>${price}${extra}<ul class="price-feats">${feats}</ul><p class="price-cta">${cta}</p></article>`;
     }).join('');
@@ -149,6 +156,7 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
   const gaps = ['appointments', 'online', 'mobilesync', 'accountant', 'phone'].map((g) => `<li>${tx('wiz.gap.' + g)}</li>`).join('');
   const html =
     (market ? `<p class="price-intro">${tx('pricing.billing')}</p><p class="price-intro">${tx('pricing.vat')}</p>` : '') +
+    (market && PRICES.markets[market].billingOpen === false ? `<p class="price-intro" data-billing-soon-note><strong>${tx('pricing.soon.note')}</strong></p>` : '') +
     (market ? panel(market) : unpriced()) +
     `<div class="price-gaps"><h2>${tx('wiz.res.gaps')}</h2><ul>${gaps}</ul></div>` +
     (market ? `<p class="price-eff" data-effective-from="${PRICES.effectiveFrom}">${tx('pricing.effective', { date })}</p>` : '') +

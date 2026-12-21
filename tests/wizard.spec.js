@@ -28,6 +28,20 @@ async function answer(page, picks = {}) {
   await expect(page.locator(".wiz-result")).toBeVisible();
 }
 
+// ut-docs#7968: runs once en-us is published AND the data has a US market (both dark today).
+test("United States (billing not live): USD price, a 'not open yet' line, and no link into my. sign-up", async ({ page }) => {
+  const usData = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "data/plan-prices.json"), "utf8")).countries.us;
+  test.skip(!LOCALES.includes("en-us") || !usData, "US market is dark (README: US market)");
+  await page.goto("/en-us/find-your-setup");
+  await answer(page, { biz: "retail", country: "us", sites: "one", needs: ["remote"] });
+  const result = page.locator(".wiz-result");
+  await expect(result.locator(".wiz-price")).toContainText("$");
+  await expect(result.locator(".wiz-price")).toContainText("before sales tax");
+  await expect(result.locator(".wiz-price")).toContainText("US billing opens");
+  await expect(result.locator('a[href*="my.universaltill.com"]')).toHaveCount(0);
+  await expect(result.locator("a.wiz-go")).toHaveAttribute("href", "/en-us/download");
+});
+
 for (const locale of LOCALES) {
   test.describe(locale, () => {
     test("the wizard is one click from the home page hero and the main nav", async ({ page }) => {

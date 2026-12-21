@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "note": "One row per partner. Add the next partner as a row here; nothing else needs editing. 'text' holds the page copy per locale: de-de is the source text, en-gb the English one; any other locale shows en-gb (marked lang=en). Keep the wording modest: no 'exclusive', no 'authorised', no fiscal-compliance or go-live claim. City only, no street address, no personal names; the email is a role mailbox (info@, hello@, kontakt@, contact@, office@, sales@ or support@; scripts/partners-gate_test.mjs checks it).",
+  "partners": [
+    {
+      "id": "haaft-it",
+      "name": "HAAFT-IT",
+      "country": "DE",
+      "city": "Trier",
+      "website": "https://haaft-it.de/",
+      "email": "info@haaft-it.de",
+      "text": {
+        "de-de": {
+          "place": "Trier, Deutschland",
+          "role": "Unser Partner in Deutschland für Vertrieb, Einrichtung und Kundensupport. Wir starten in der Region Trier.",
+          "services": [
+            "Vertrieb und Erstgespräche mit Geschäften und Gastronomie",
+            "Einrichtung und Installation von IT und Kassensystemen vor Ort",
+            "Kundensupport vor Ort und aus der Ferne",
+            "Ansprechpartner vor Ort für Pilotbetriebe und Händler"
+          ],
+          "sector": "Für Cafés, Restaurants und Geschäfte"
+        },
+        "en-gb": {
+          "place": "Trier, Germany",
+          "role": "Our partner in Germany for sales, setup and customer support. We are starting in the Trier region.",
+          "services": [
+            "Sales and first conversations with shops and hospitality businesses",
+            "Setup and installation of IT and till systems on site",
+            "Customer support on site and remotely",
+            "Local contact for pilot businesses and dealers"
+          ],
+          "sector": "For cafés, restaurants and shops"
+        }
+      }
+    }
+  ]
+}

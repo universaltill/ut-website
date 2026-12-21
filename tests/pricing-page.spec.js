@@ -9,10 +9,11 @@ import { LOCALES, LOCALE_INFO, ENGLISH, translated } from "./helpers/locales.js"
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "plan-prices.json"), "utf8"));
-const COUNTRY = { uk: "gb", de: "de", eu: "eurozone" };
+const COUNTRY = { uk: "gb", us: "us", de: "de", eu: "eurozone" };
 // ut-docs#6722: the URL locale is the country; ONE market per page, none for an unpriced locale.
-const MARKET_OF = { "en-gb": "uk", "de-de": "de", "el-gr": "eu", "es-es": "eu", "fr-fr": "eu", "it-it": "eu", "pt-pt": "eu" };
-const marketOf = (l) => MARKET_OF[l] || null;
+// en-us -> us (ut-docs#7968) only once the data carries a US market (shipped dark: it does not).
+const MARKET_OF = { "en-gb": "uk", "en-us": "us", "de-de": "de", "el-gr": "eu", "es-es": "eu", "fr-fr": "eu", "it-it": "eu", "pt-pt": "eu" };
+const marketOf = (l) => (MARKET_OF[l] && DATA.countries[COUNTRY[MARKET_OF[l]]] ? MARKET_OF[l] : null);
 const amountsOf = (key) => {
   const c = DATA.countries[key];
   return [...Object.values(PLAN).flatMap((code) => [c.annual_per_month_minor[code], c.monthly_minor[code], c.monthly_minor[code] * 10]), c.extra_location.monthly_minor, c.extra_location.annual_per_month_minor];
@@ -42,7 +43,7 @@ test.describe("/pricing: prices come from the data, in the raw HTML", () => {
       const mid = marketOf(locale);
       if (!mid) {
         expect(html, `${locale} has no priced market`).not.toContain("data-plan-price=\"plus\"");
-        for (const key of Object.values(COUNTRY)) for (const v of amountsOf(key)) expect(body, `${locale} must show no ${key} price`).not.toContain(money(locale, DATA.countries[key].currency, v));
+        for (const key of Object.values(COUNTRY).filter((k) => DATA.countries[k])) for (const v of amountsOf(key)) expect(body, `${locale} must show no ${key} price`).not.toContain(money(locale, DATA.countries[key].currency, v));
         expect(body).not.toMatch(/[£€]\s?\d|\d\s?[£€]|\b(GBP|EUR)\b/);
         expect(html).not.toContain("data-tse");
         expect(html).not.toContain("data-effective-from");
@@ -76,6 +77,7 @@ test.describe("/pricing: prices come from the data, in the raw HTML", () => {
       // no other market's price is on the page (GBP vs EUR symbols never mix)
       const otherCur = c.currency === "GBP" ? "EUR" : "GBP";
       expect(body, `${locale} shows a ${otherCur} price`).not.toMatch(new RegExp(otherCur === "GBP" ? "£\\s?\\d|\\d\\s?£|GBP" : "€\\s?\\d|\\d\\s?€|EUR"));
+      if (mid === "us") expect(body, "US page must not carry VAT wording").not.toMatch(/\bVAT\b/);
       if (mid === "eu") for (const v of amountsOf("de")) if (!amountsOf("eurozone").includes(v)) expect(body, `${locale} shows a German-only amount`).not.toContain(money(locale, "EUR", v));
       expect(body).toContain(new Intl.DateTimeFormat(numLocale(locale), { dateStyle: "long", timeZone: "UTC" }).format(new Date(DATA.effective_from + "T00:00:00Z")).replace(/[\u00a0\u202f]/g, " "));
     });
@@ -192,6 +194,20 @@ test.describe("/pricing: links and the picker", () => {
     await expect(nojs.locator("[data-market]")).toHaveCount(1);
     await expect(nojs.locator('[data-market="de"]')).toBeVisible();
     await ctx.close();
+  });
+
+  // ut-docs#7968: runs once en-us is published AND the data has a US market (both dark today).
+  test("en-us: prices are shown but there is no sign-up path and no UK-only claim (billing not live)", async ({ request }) => {
+    test.skip(!LOCALES.includes("en-us") || !DATA.countries.us, "US market is dark (README: US market)");
+    const html = await (await request.get("/en-us/pricing")).text();
+    const body = text(html);
+    expect(html).toContain("data-billing-soon-note");
+    expect((html.match(/data-billing-soon(?!-)/g) || []).length).toBe(4);
+    const grid = html.match(/<div class="grid price-grid">[\s\S]*?(?=<div class="price-gaps")/)[0];
+    expect(grid).not.toMatch(/find-your-setup|my\.universaltill\.com/);
+    expect(grid).toMatch(/href="\/en-us\/download"/);
+    expect(body).toMatch(/sales tax/);
+    expect(body).not.toMatch(/Direct Debit|\bVAT\b|£/);
   });
 
   test("an unpriced locale shows free Local and Talk to us, no paid price", async ({ page }) => {

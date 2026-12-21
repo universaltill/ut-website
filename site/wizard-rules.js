@@ -30,9 +30,13 @@
 
   // Question order = screen order. type "one" = pick one, "many" = tick any
   // (including none). i18n keys: wiz.q.<id>, wiz.q.<id>.hint, wiz.o.<id>.<opt>.
+  // The United States (ut-docs#7968) is offered only once the price data carries a
+  // US market (data/plan-prices.json from ut-docs); until then no visitor sees it.
+  var SRC = root.UT_PLAN_PRICES;
+  if (!SRC) throw new Error("wizard-rules: plan-prices.js must load first");
   var QUESTIONS = [
     { id: "biz", type: "one", options: ["cafe", "restaurant", "retail", "salon", "stall", "other"] },
-    { id: "country", type: "one", options: ["uk", "de", "eu", "tr", "other"] },
+    { id: "country", type: "one", options: ["uk"].concat(SRC.markets.us ? ["us"] : [], ["de", "eu", "tr", "other"]) },
     { id: "sites", type: "one", options: ["one", "few", "many", "huge"] },
     // People who sign in to my. besides the owner (not till staff): ut-docs#4962.
     { id: "people", type: "one", options: ["none", "upto2", "upto5", "more"] },
@@ -51,12 +55,11 @@
   // each location beyond the included ones (up to maxLocations). annual = per
   // month, billed yearly. No plan carries a TSE line (ut-docs#7299): in Germany
   // the shop buys its own TSE, so there is no TSE amount here.
-  var SRC = root.UT_PLAN_PRICES;
-  if (!SRC) throw new Error("wizard-rules: plan-prices.js must load first");
   var PRICES = {};
   Object.keys(SRC.markets).forEach(function (m) {
     var mk = SRC.markets[m];
-    var o = { currency: mk.currency, extraLocation: SRC.extraLocation.monthly, annual: {} };
+    // billingOpen false: paid sign-up is not live in that market yet (US, ut-docs#7968).
+    var o = { billingOpen: mk.billingOpen !== false, currency: mk.currency, extraLocation: SRC.extraLocation.monthly, annual: {} };
     PLAN_ORDER.forEach(function (p) {
       var pl = mk.plans[p];
       if (pl && pl.monthly > 0) { o[p] = pl.monthly; o.annual[p] = pl.annualPerMonth; }
@@ -104,7 +107,7 @@
     { id: "accountant", rule: "accountant", text: "wiz.gap.accountant" },
     { id: "phone", rule: "phone", text: "wiz.gap.phone" },
     { id: "tr", if: { country: ["tr"] }, text: "wiz.gap.tr" },
-    { id: "fiscal-other", if: { country: ["eu", "other"], needs: ["fiscal"] }, text: "wiz.gap.fiscalother" },
+    { id: "fiscal-other", if: { country: ["eu", "us", "other"], needs: ["fiscal"] }, text: "wiz.gap.fiscalother" },
     { id: "card-other", if: { card: ["other"] }, text: "wiz.gap.cardother" },
   ];
 
@@ -231,7 +234,8 @@
     else if (!a.country) price = { kind: "pick" };
     else if (!priceInfo) price = { kind: "unpublished" };
     else {
-      price = { kind: "monthly", currency: priceInfo.currency, monthly: priceInfo[plan], annual: priceInfo.annual[plan] };
+      // "soon": the price is shown, but there is no sign-up path while billing is not open.
+      price = { kind: priceInfo.billingOpen ? "monthly" : "soon", currency: priceInfo.currency, monthly: priceInfo[plan], annual: priceInfo.annual[plan] };
       if (plan === "multi") {
         price.extraLocation = priceInfo.extraLocation;
         price.includedLocations = INCLUDED_LOCATIONS;
