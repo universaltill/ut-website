@@ -148,6 +148,32 @@ test("another euro country + fiscal: an honest gap, never a claim about the law"
   expect(R.allKeys()).not.toContain("wiz.n.eufiscal");
 });
 
+// ut-docs#7968, shipped dark: the United States is a wizard country only when the
+// price data carries a US market. The committed data has none, so no visitor sees it.
+function loadWithUs() {
+  const c = {};
+  for (const f of ["site/plan-prices.js", "site/plan-wizard-rules.js"]) vm.runInNewContext(read(f), c);
+  c.UT_PLAN_PRICES.markets.us = { ...JSON.parse(JSON.stringify(c.UT_PLAN_PRICES.markets.uk)), currency: "USD", billingOpen: false };
+  vm.runInNewContext(read("site/wizard-rules.js"), c);
+  return c.UT_WIZARD_RULES;
+}
+
+test("dark: no US country option while the price data has no US market", () => {
+  expect(R.QUESTIONS.find((q) => q.id === "country").options).not.toContain("us");
+});
+
+test("a US market with billing not open: the option appears, the price is 'soon' (shown, never sold)", () => {
+  const U = loadWithUs();
+  expect(U.QUESTIONS.find((q) => q.id === "country").options).toEqual(["uk", "us", "de", "eu", "tr", "other"]);
+  const r = U.recommend({ ...base, country: "us", needs: ["remote"] });
+  expect(r.route).toBe("cloud");
+  expect(r.price.kind).toBe("soon");
+  expect(r.price.currency).toBe("USD");
+  expect(r.price.monthly).toBeGreaterThan(0);
+  expect(U.recommend({ ...base, country: "uk", needs: ["remote"] }).price.kind).toBe("monthly");
+  expect(U.recommend({ ...base, country: "us", needs: ["fiscal"] }).gaps).toContain("wiz.gap.fiscalother");
+});
+
 test("a paid plan with no country asks for the country instead of saying 'not published'", () => {
   const r = R.recommend({ needs: ["remote"] });
   expect(r.plan).toBe("plus");

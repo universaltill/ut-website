@@ -37,7 +37,8 @@ const en = JSON.parse(fs.readFileSync(path.join(i18nDir, "en.json"), "utf8"));
 
 const htmlFiles = fs.readdirSync(siteDir).filter((f) => f.endsWith(".html"));
 const astroFiles = fs.readdirSync(srcDir, { recursive: true })
-  .filter((f) => f.endsWith(".astro"))
+  // .astro pages, plus src/templates/*.html: marketing templates kept out of site/ (ut-docs#7969).
+  .filter((f) => f.endsWith(".astro") || /^templates[\\/][^\\/]+\.html$/.test(f))
   .map((f) => path.join(srcDir, f));
 const scannedFiles = [...htmlFiles.map((f) => path.join(siteDir, f)), ...astroFiles];
 

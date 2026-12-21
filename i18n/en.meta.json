@@ -561,5 +561,18 @@
   "contact.partnerde.contract": {"description":"Legal statement of who the customer contracts with: the Universal Till account and paid plan with Task Runner Technology Ltd (our terms and price list set what they include), the distributor's own services with HAAFT-IT. HAAFT-IT, Universal Till and Task Runner Technology Ltd are proper nouns: do not translate.","review":"legal"},
   "contact.security.t": {"description":"Heading of the security card.","review":"standard"},
   "contact.security.d": {"description":"Short text of the security card: a request for a private report with reproduction steps.","review":"standard"},
-  "contact.privacy": {"description":"Small note at the foot of the Contact page, before the link to the privacy policy.","review":"legal"}
+  "contact.privacy": {"description":"Small note at the foot of the Contact page, before the link to the privacy policy.","review":"legal"},
+  "wiz.o.country.us": {"description":"Answer option (radio button) in the country question of the Find your setup wizard: the United States. Short label; must fit one line on a phone.","review":"standard"},
+  "wiz.price.soon": {"description":"Price-area line in the Find your setup result for a US business: paid plans cannot be bought yet. No date is promised.","review":"legal"},
+  "pricing.market.us": {"description":"Heading for the US price list. Country name plus the currency code.","review":"legal"},
+  "pricing.cta.soon": {"description":"Non-clickable label on a paid plan card of the US price list: the plan cannot be bought yet.","review":"legal"},
+  "pricing.soon.note": {"description":"Notice at the top of the US Pricing page that paid plans cannot be bought yet; the free plan and the download work. Promises no date.","review":"legal"},
+  "meta.partners.title": {"description":"Browser title of the partners page.","review":"standard"},
+  "meta.partners.desc": {"description":"Meta description of the partners page. Names no partner: the partners are data (data/partners.json).","review":"standard"},
+  "partners.title": {"description":"Heading of the partners page.","review":"standard"},
+  "partners.lede": {"description":"Intro line of the partners page.","review":"standard"},
+  "partners.services": {"description":"Heading of a partner's list of services.","review":"standard"},
+  "partners.web": {"description":"Button to the partner's own website (opens in a new tab).","review":"standard"},
+  "partners.more": {"description":"Line before the partners mailbox at the foot of the partners page.","review":"standard"},
+  "contact.partners.see": {"description":"Link from the contact page's partners card to the partners page.","review":"standard"}
 }

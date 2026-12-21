@@ -561,5 +561,18 @@
   "contact.partnerde.contract": "HAAFT-IT is an independent business, not a branch of Task Runner Technology Ltd. Your Universal Till account and any paid plan are a contract with Task Runner Technology Ltd, and our terms and price list set what they include. Anything you order from HAAFT-IT itself, such as installation, hardware or on-site service, is a contract with HAAFT-IT.",
   "contact.security.t": "Report a security issue",
   "contact.security.d": "Found a vulnerability? Email us the details and how to reproduce it. Please do not post it publicly first.",
-  "contact.privacy": "Emailing us shares your address and message with us."
+  "contact.privacy": "Emailing us shares your address and message with us.",
+  "wiz.o.country.us": "United States",
+  "wiz.price.soon": "Paid plans open in the United States when US billing opens. The free Local plan works today.",
+  "pricing.market.us": "United States (USD)",
+  "pricing.cta.soon": "Available once US billing opens",
+  "pricing.soon.note": "Paid plans are available in the United States once US billing opens. Until then you can use the free Local plan and download the till today.",
+  "meta.partners.title": "Partners — Universal Till",
+  "meta.partners.desc": "Universal Till partners: local companies who sell, set up and support Universal Till in their region.",
+  "partners.title": "Our partners",
+  "partners.lede": "Local companies who sell, set up and support Universal Till for shops and cafés in their region.",
+  "partners.services": "What they do",
+  "partners.web": "Visit website",
+  "partners.more": "Want to work with Universal Till in your country?",
+  "contact.partners.see": "See our partners"
 }

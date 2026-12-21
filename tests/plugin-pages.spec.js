@@ -37,8 +37,10 @@ test.describe("/plugins grid: small cards, no description, no buttons", () => {
     await expect(card.locator(".plugin-tagline")).toHaveText("Take card payments through SumUp.");
     await expect(card.locator('[data-i18n="pluginspage.kind.payment"]')).toHaveText("Payment");
     await expect(card.locator('[data-i18n="pluginspage.free"]')).toHaveText("Free");
-    // The rest of the manifest description lives on the detail page only.
-    await expect(card).not.toContainText("paired SumUp");
+    // The rest of the manifest description lives on the detail page only
+    // (structural: the live manifest's wording changes between releases).
+    const cardText = await card.innerText();
+    expect(cardText.length).toBeLessThan(400);
   });
 
   test("a plugin without an icon gets a letter mark", async ({ page }) => {
@@ -55,7 +57,11 @@ test.describe("plugin detail page", () => {
     const h1 = page.locator("main h1");
     await expect(h1).toHaveText("SumUp Card Payments");
     await expect(h1).toHaveAttribute("lang", "en");
-    await expect(page.locator(".plugin-description")).toContainText("paired SumUp");
+    // The full description, not just the tagline (structural: the live
+    // manifest's wording changes between releases).
+    const desc = (await page.locator(".plugin-description").innerText()).trim();
+    expect(desc.startsWith("Take card payments through SumUp.")).toBe(true);
+    expect(desc.length).toBeGreaterThan("Take card payments through SumUp.".length + 100);
     await expect(page.locator('main a[href="https://github.com/universaltill/ut-plugin-payment-sumup/releases/latest/download/latest.tar.gz"]')).toBeVisible();
     await expect(page.locator('main a[href="https://github.com/universaltill/ut-plugin-payment-sumup"]')).toBeVisible();
     await expect(page.locator(".plugin-facts")).toContainText(/\d+\.\d+\.\d+/);

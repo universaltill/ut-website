@@ -1,0 +1,24 @@
+{
+  "code": "en-US",
+  "weblate": "en_US",
+  "url": "en-us",
+  "bcp47": "en-US",
+  "dir": "ltr",
+  "english_name": "English (US)",
+  "native_name": "English (US)",
+  "published": true,
+  "reason": "",
+  "human_reviewed": false,
+  "machine_label": false,
+  "review_verified": false,
+  "legal_approved": false,
+  "surfaces": {
+    "website": {
+      "published": true,
+      "core_ok": true,
+      "legal_approved": false,
+      "review_verified": false
+    }
+  },
+  "variant_of": "en-gb"
+}

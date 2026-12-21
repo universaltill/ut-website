@@ -6,57 +6,75 @@
 // `node scripts/gen-plan-prices.mjs --check` fails if the committed file is stale.
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const src = JSON.parse(fs.readFileSync(path.join(ROOT, "data/plan-prices.json"), "utf8"));
-if (src.schema_version !== 1) throw new Error("plan-prices.json: unknown schema_version " + src.schema_version);
 
 // ut-docs country keys -> the wizard's market ids; ut-docs plan ids -> the wizard's.
 const MARKETS = { gb: "uk", de: "de", eurozone: "eu" };
+// Markets the site supports but that are only generated when ut-docs records them
+// (ut-docs#7968): no row in the data = no market on the site, no wizard option.
+const OPTIONAL_MARKETS = { us: "us" };
 const PLANS = { local: "local", local_plus: "plus", shop: "shop", pro: "pro", multi_location: "multi" };
 const units = (minor) => minor / 100;
 const need = (v, what) => { if (v === undefined || v === null) throw new Error("plan-prices.json: missing " + what); return v; };
 
-const markets = {};
-let extraLocation = null;
-for (const [docsKey, id] of Object.entries(MARKETS)) {
-  const c = need(src.countries[docsKey], "countries." + docsKey);
-  const m = { currency: c.currency, tsePerMainTill: 0, plans: {} };
-  for (const [dk, pid] of Object.entries(PLANS)) {
-    m.plans[pid] = { monthly: units(need(c.monthly_minor[dk], `${docsKey}.monthly_minor.${dk}`)), annualPerMonth: units(need(c.annual_per_month_minor[dk], `${docsKey}.annual.${dk}`)) };
+/** data/plan-prices.json (parsed) -> the object site/plan-prices.js carries. Pure. */
+export function buildPlanPrices(src) {
+  if (src.schema_version !== 1) throw new Error("plan-prices.json: unknown schema_version " + src.schema_version);
+  const markets = {};
+  let extraLocation = null;
+  const wanted = [...Object.entries(MARKETS), ...Object.entries(OPTIONAL_MARKETS).filter(([k]) => src.countries[k])];
+  for (const [docsKey, id] of wanted) {
+    const c = need(src.countries[docsKey], "countries." + docsKey);
+    // A price the owner has not confirmed is never published (ut-docs#7968).
+    if (c.placeholder_owner_to_confirm) throw new Error(`${docsKey} carries placeholder prices (placeholder_owner_to_confirm): the owner must confirm them in ut-docs before they reach the site`);
+    const m = { currency: c.currency, tsePerMainTill: 0, plans: {} };
+    // Paid sign-up not live in this market yet: the page shows prices, never a buy path.
+    if (c.billing_open === false) m.billingOpen = false;
+    for (const [dk, pid] of Object.entries(PLANS)) {
+      m.plans[pid] = { monthly: units(need(c.monthly_minor[dk], `${docsKey}.monthly_minor.${dk}`)), annualPerMonth: units(need(c.annual_per_month_minor[dk], `${docsKey}.annual.${dk}`)) };
+    }
+    const x = { monthly: units(c.extra_location.monthly_minor), annualPerMonth: units(need(c.extra_location.annual_per_month_minor, `${docsKey}.extra_location.annual_per_month_minor`)), maxLocations: c.extra_location.max_locations };
+    if (extraLocation && JSON.stringify(extraLocation) !== JSON.stringify(x)) throw new Error("extra_location differs between markets; the wizard assumes one value");
+    extraLocation = x;
+    // No plan carries a TSE line (product owner, 2026-11-29, ut-docs#7299): a TSE is a
+    // separate product, never part of a plan price. The site has no copy and no code for a
+    // plan-level line any more, so a price file that brings one back must fail here, never
+    // be dropped silently.
+    if (c.tse_per_main_till) throw new Error(`${docsKey}.tse_per_main_till is set: the site shows no plan-level TSE line (ut-docs#7299); it needs its own copy and code first`);
+    // tse_choice: the market's law asks for a TSE. The page gets one flag, which turns on
+    // the separate TSE price list; this file carries no TSE price and no vendor name.
+    if (c.tse_choice) {
+      // Who sells the TSE is not this file's business on the page (owner, 2026-12-08): only
+      // "never bundled in a plan" is enforced here.
+      if (c.tse_choice.bundled_in_plans !== false) throw new Error(`${docsKey}.tse_choice.bundled_in_plans must be false: no plan price includes a TSE`);
+      m.ownTse = true;
+    }
+    markets[id] = m;
   }
-  const x = { monthly: units(c.extra_location.monthly_minor), annualPerMonth: units(need(c.extra_location.annual_per_month_minor, `${docsKey}.extra_location.annual_per_month_minor`)), maxLocations: c.extra_location.max_locations };
-  if (extraLocation && JSON.stringify(extraLocation) !== JSON.stringify(x)) throw new Error("extra_location differs between markets; the wizard assumes one value");
-  extraLocation = x;
-  // No plan carries a TSE line (product owner, 2026-11-29, ut-docs#7299): a TSE is a
-  // separate product, never part of a plan price. The site has no copy and no code for a
-  // plan-level line any more, so a price file that brings one back must fail here, never
-  // be dropped silently.
-  if (c.tse_per_main_till) throw new Error(`${docsKey}.tse_per_main_till is set: the site shows no plan-level TSE line (ut-docs#7299); it needs its own copy and code first`);
-  // tse_choice: the market's law asks for a TSE. The page gets one flag, which turns on
-  // the separate TSE price list; this file carries no TSE price and no vendor name.
-  if (c.tse_choice) {
-    // Who sells the TSE is not this file's business on the page (owner, 2026-12-08): only
-    // "never bundled in a plan" is enforced here.
-    if (c.tse_choice.bundled_in_plans !== false) throw new Error(`${docsKey}.tse_choice.bundled_in_plans must be false: no plan price includes a TSE`);
-    m.ownTse = true;
-  }
-  markets[id] = m;
+  return {
+    effectiveFrom: src.effective_from,
+    extraLocation,
+    includedLocations: 3, // Multi-location includes three locations (subscription-plans.md)
+    markets,
+  };
 }
-const out = {
-  effectiveFrom: src.effective_from,
-  extraLocation,
-  includedLocations: 3, // Multi-location includes three locations (subscription-plans.md)
-  markets,
-};
-const text =
-  "// GENERATED by scripts/gen-plan-prices.mjs from data/plan-prices.json. Do not edit.\n" +
-  "(typeof window !== \"undefined\" ? window : globalThis).UT_PLAN_PRICES = " + JSON.stringify(out) + ";\n";
-const file = path.join(ROOT, "site/plan-prices.js");
-if (process.argv.includes("--check")) {
-  if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== text) {
-    console.error("site/plan-prices.js is stale: run node scripts/gen-plan-prices.mjs");
-    process.exit(1);
-  }
-  console.log("OK: site/plan-prices.js matches data/plan-prices.json");
-} else fs.writeFileSync(file, text);
+
+function main() {
+  const out = buildPlanPrices(JSON.parse(fs.readFileSync(path.join(ROOT, "data/plan-prices.json"), "utf8")));
+  const text =
+    "// GENERATED by scripts/gen-plan-prices.mjs from data/plan-prices.json. Do not edit.\n" +
+    "(typeof window !== \"undefined\" ? window : globalThis).UT_PLAN_PRICES = " + JSON.stringify(out) + ";\n";
+  const file = path.join(ROOT, "site/plan-prices.js");
+  if (process.argv.includes("--check")) {
+    if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== text) {
+      console.error("site/plan-prices.js is stale: run node scripts/gen-plan-prices.mjs");
+      process.exit(1);
+    }
+    console.log("OK: site/plan-prices.js matches data/plan-prices.json");
+  } else fs.writeFileSync(file, text);
+}
+
+// Real paths on both sides: a space (%20 in a URL) or a symlinked folder must not skip main().
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) main();
