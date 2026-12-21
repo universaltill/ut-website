@@ -566,5 +566,13 @@
   "wiz.price.soon": {"description":"Price-area line in the Find your setup result for a US business: paid plans cannot be bought yet. No date is promised.","review":"legal"},
   "pricing.market.us": {"description":"Heading for the US price list. Country name plus the currency code.","review":"legal"},
   "pricing.cta.soon": {"description":"Non-clickable label on a paid plan card of the US price list: the plan cannot be bought yet.","review":"legal"},
-  "pricing.soon.note": {"description":"Notice at the top of the US Pricing page that paid plans cannot be bought yet; the free plan and the download work. Promises no date.","review":"legal"}
+  "pricing.soon.note": {"description":"Notice at the top of the US Pricing page that paid plans cannot be bought yet; the free plan and the download work. Promises no date.","review":"legal"},
+  "meta.partners.title": {"description":"Browser title of the partners page.","review":"standard"},
+  "meta.partners.desc": {"description":"Meta description of the partners page. Names no partner: the partners are data (data/partners.json).","review":"standard"},
+  "partners.title": {"description":"Heading of the partners page.","review":"standard"},
+  "partners.lede": {"description":"Intro line of the partners page.","review":"standard"},
+  "partners.services": {"description":"Heading of a partner's list of services.","review":"standard"},
+  "partners.web": {"description":"Button to the partner's own website (opens in a new tab).","review":"standard"},
+  "partners.more": {"description":"Line before the partners mailbox at the foot of the partners page.","review":"standard"},
+  "contact.partners.see": {"description":"Link from the contact page's partners card to the partners page.","review":"standard"}
 }

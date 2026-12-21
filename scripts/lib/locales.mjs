@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { hasHelp } from "./help-locales.mjs";
+import { partnersPageEnabled } from "./partners-gate.mjs";
 
 // The repo root. Next to this file when run as a script; the Astro build bundles
 // this module into its own output folder, where "next to this file" is wrong, so
@@ -32,6 +33,8 @@ export const PAGES = [
   { file: "pilot.html", suffix: "/pilot" },
   { file: "pricing.html", suffix: "/pricing" },
   { file: "contact.html", suffix: "/contact" },
+  // Dark until ut-docs#6277 is closed: scripts/lib/partners-gate.mjs.
+  ...(partnersPageEnabled() ? [{ file: "partners.html", suffix: "/partners" }] : []),
   { file: "android-till.html", suffix: "/android-till" },
   { file: "language.html", suffix: "/language" },
 ];

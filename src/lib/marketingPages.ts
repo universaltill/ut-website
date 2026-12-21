@@ -23,12 +23,16 @@ import { PAGES } from '../../scripts/lib/locales.mjs';
 import { I18N, LANGS, dirOf, infoOf, myLocaleFor } from './locales';
 import { helpLocaleFor } from './helpLocales';
 import { pricingHtml } from './pricing';
+import { partnersHtml } from './partners';
+import { partnersPageEnabled } from '../../scripts/lib/partners-gate.mjs';
 import { ORIGIN, fallbackNoteHtml, languageGridHtml } from './chrome';
 
 export { ORIGIN, I18N };
 export const LOCALES: string[] = LANGS;
 
-const templates = import.meta.glob('../../site/*.html', {
+// site/*.html, plus src/templates/*.html: templates of pages that must never be
+// served raw from publicDir (the partners page while it is dark, ut-docs#7969).
+const templates = import.meta.glob(['../../site/*.html', '../templates/*.html'], {
   eager: true,
   query: '?raw',
   import: 'default',
@@ -181,6 +185,17 @@ export function renderMarketingPage(route: MarketingRoute, routes: MarketingRout
   setAttr(html!, 'lang', bcp47(route.locale));
   setAttr(html!, 'dir', dirOf(route.locale));
 
+  // The contact page's link to the partners page exists only while that page is
+  // built (scripts/lib/partners-gate.mjs, dark until ut-docs#6277 is closed).
+  if (route.file === 'contact.html' && partnersPageEnabled()) {
+    walk(doc, (n) => {
+      if (n.nodeName !== 'article' || attr(n, 'id') !== 'partners') return;
+      const link = parseFragment('<p><a href="/partners" data-i18n="contact.partners.see">See our partners</a></p>').childNodes[0];
+      link.parentNode = n;
+      n.childNodes.push(link);
+    });
+  }
+
   const fb = new Set<string>(dict._fb ?? []);
   let usedFallback = false;
   const fallbackSpan = (children: Node[]) => {
@@ -248,6 +263,14 @@ export function renderMarketingPage(route: MarketingRoute, routes: MarketingRout
       if (h) setAttr(a, 'href', localizedHref(h, route.locale, suffixes));
     });
     setChildren(n, frag.childNodes);
+    if (built.usedFallback) usedFallback = true;
+  });
+
+  // The partners list is data too: one row per partner in data/partners.json.
+  walk(doc, (n) => {
+    if (route.file !== 'partners.html' || attr(n, 'id') !== 'partners-root') return;
+    const built = partnersHtml(route.locale, dict);
+    setChildren(n, parseFragment(built.html).childNodes);
     if (built.usedFallback) usedFallback = true;
   });
 

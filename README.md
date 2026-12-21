@@ -317,7 +317,7 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
 
 ## Shipped dark
 
-Features that are in the code but not on the built site; `tests/dark-launch.spec.js`
+Two features are in the code but not on the built site; `tests/dark-launch.spec.js`
 pins that (no page, route, sitemap line, link or price), so switching one on means
 changing its half of that spec in the same PR.
 
@@ -342,6 +342,16 @@ changing its half of that spec in the same PR.
   it, add the hand-kept route `{"route": "/en", "redirect": "/en-us", "statusCode": 301}`.
   The en-us specs in `tests/pricing-page.spec.js` and `tests/wizard.spec.js` skip
   themselves until (1) and (2) are done. Unit tests: `node --test scripts/us-market_test.mjs`.
+- **Partners page (ut-docs#7969).** Landed: `data/partners.json` (one row per partner,
+  public business contact only), `src/lib/partners.ts`, the template
+  `src/templates/partners.html` (outside `site/`, so `publicDir` never serves it raw),
+  the `partners.*` keys and styles. Dark because the partner go-live gate
+  **ut-docs#6277 is open**: `PARTNERS_PAGE_LIVE = false` in
+  `scripts/lib/partners-gate.mjs` keeps `/<locale>/partners` out of `PAGES` (so no page,
+  route or sitemap line) and the contact page's "See our partners" link is only added
+  while it is on. **To switch on** once #6277 is closed: set `PARTNERS_PAGE_LIVE = true`,
+  run `node scripts/gen-locales.mjs` (routes) and commit. `node --test
+  scripts/partners-gate_test.mjs` builds the ON state in a fixture.
 
 ## SEO site inventory (ADR-0211 §3, ut-docs#6887)
 

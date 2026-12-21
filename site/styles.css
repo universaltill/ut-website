@@ -562,3 +562,12 @@ img { max-width: 100%; }
 .price-tse, .price-gaps { max-width: 48rem; margin: 1.4rem auto; padding: 1rem 1.2rem; border: 1px solid var(--border); border-radius: var(--radius); }
 .price-tse h3, .price-gaps h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
 .price-eff, .price-legal { text-align: center; color: var(--ink-soft); font-size: .9rem; }
+
+/* Partners (data/partners.json) */
+.partners .partner-grid { grid-template-columns: minmax(0, 1fr); max-width: 44rem; margin: 0 auto; }
+.partner-card h2 { margin: 0 0 .2rem; font-size: 1.5rem; }
+.partner-card .partner-place { margin: 0 0 .6rem; color: var(--muted); font-weight: 600; }
+.partner-card h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
+.partner-card .partner-services { margin: 0 0 1rem; padding-inline-start: 1.2rem; }
+.partner-card .partner-cta { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; }
+.partner-card .partner-sector { margin: 0 0 .6rem; font-weight: 600; color: var(--brand); }

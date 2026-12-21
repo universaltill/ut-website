@@ -1,5 +1,6 @@
-// Features that are in the code but shipped DARK (README: "Shipped dark"):
+// Two features are in the code but shipped DARK (README: "Shipped dark"):
 //   US market (ut-docs#7968): owner to confirm the US prices and the /en redirect.
+//   Partners page (ut-docs#7969): the partner go-live gate ut-docs#6277 is open.
 // This spec pins what the BUILT site must not contain while they are dark. When
 // a feature is switched on, change its half of this file in the same PR.
 import fs from "node:fs";
@@ -65,5 +66,35 @@ test.describe("US market is dark", () => {
     await page.locator(".wiz-actions button[type=submit]").click(); // skip the business question
     await expect(page.locator("#wiz-country-uk")).toBeVisible();
     await expect(page.locator("#wiz-country-us")).toHaveCount(0);
+  });
+});
+
+test.describe("Partners page is dark (gate ut-docs#6277 open)", () => {
+  test("no partners page is built, routed or listed", async ({ request }) => {
+    expect(distFiles().filter((f) => /(^|\/)partners(\.html|\/)/.test(f))).toEqual([]);
+    expect(fs.existsSync(path.join(ROOT, "site/partners.html")), "the template lives outside site/ (publicDir copies site/ verbatim)").toBe(false);
+    expect(routes().filter((r) => /\/partners(\.html)?$/.test(r.route)).map((r) => r.route)).toEqual([]);
+    expect(read("dist/sitemap.xml")).not.toMatch(/\/partners\b/);
+    for (const l of ["en-gb", "de-de"]) expect((await request.get(`/${l}/partners`, { maxRedirects: 0 })).status(), l).toBe(404);
+  });
+
+  test("nothing links to it: no contact-page link, no nav link, in any locale", async ({ request }) => {
+    for (const l of LOCALES) {
+      const html = await (await request.get(`/${l}/contact`)).text();
+      expect(html, `/${l}/contact`).not.toMatch(/href="[^"]*\/partners["/?#]/);
+    }
+    const linking = textFiles().filter((f) => f.endsWith(".html") && /href="[^"]*\/partners["/?#]/.test(fs.readFileSync(path.join(DIST, f), "utf8")));
+    expect(linking).toEqual([]);
+  });
+
+  // The contact page already names the German distributor (ut-docs#7250); what must
+  // not ship is the partners PAGE's own copy from data/partners.json.
+  test("none of the partners page's own copy reaches the built site", () => {
+    const partners = JSON.parse(read("data/partners.json")).partners;
+    for (const p of partners) {
+      const needles = Object.values(p.text).flatMap((t) => [t.role, ...t.services]).map((x) => x.replace(/&/g, "&amp;"));
+      const hits = textFiles().filter((f) => { const t = fs.readFileSync(path.join(DIST, f), "utf8"); return needles.some((n) => t.includes(n)); });
+      expect(hits, p.id).toEqual([]);
+    }
   });
 });

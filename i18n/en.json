@@ -566,5 +566,13 @@
   "wiz.price.soon": "Paid plans open in the United States when US billing opens. The free Local plan works today.",
   "pricing.market.us": "United States (USD)",
   "pricing.cta.soon": "Available once US billing opens",
-  "pricing.soon.note": "Paid plans are available in the United States once US billing opens. Until then you can use the free Local plan and download the till today."
+  "pricing.soon.note": "Paid plans are available in the United States once US billing opens. Until then you can use the free Local plan and download the till today.",
+  "meta.partners.title": "Partners — Universal Till",
+  "meta.partners.desc": "Universal Till partners: local companies who sell, set up and support Universal Till in their region.",
+  "partners.title": "Our partners",
+  "partners.lede": "Local companies who sell, set up and support Universal Till for shops and cafés in their region.",
+  "partners.services": "What they do",
+  "partners.web": "Visit website",
+  "partners.more": "Want to work with Universal Till in your country?",
+  "contact.partners.see": "See our partners"
 }
