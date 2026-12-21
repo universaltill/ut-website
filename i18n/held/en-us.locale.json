@@ -15,15 +15,8 @@
   "surfaces": {
     "website": {
       "published": true,
-      "approved": 465,
-      "total": 465,
-      "coverage": 1,
       "core_ok": true,
-      "omitted_broken": 0,
-      "omitted_legal": 0,
-      "omitted": {},
       "legal_approved": false,
-      "legal_keys": 0,
       "review_verified": false
     }
   },

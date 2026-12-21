@@ -336,12 +336,16 @@ changing its half of that spec in the same PR.
   and the `/en` redirect first): (1) ut-docs records the owner-confirmed `us` row
   (`billing_open: false`, no placeholder flag) in `reference/plan-prices.json`; copy it
   to `data/plan-prices.json` and run `node scripts/gen-plan-prices.mjs` (the wizard then
-  offers the United States); (2) publish `en-us` (the ut-translations list entry, or
+  offers the United States, in every locale); (2) in the same PR, publish `en-us` (the ut-translations list entry, or
   append `i18n/held/en-us.locale.json` to the list and move `i18n/held/en-us.json` to
   `i18n/en-us.json`) and run `node scripts/gen-locales.mjs`; (3) only if the owner wants
   it, add the hand-kept route `{"route": "/en", "redirect": "/en-us", "statusCode": 301}`.
-  The en-us specs in `tests/pricing-page.spec.js` and `tests/wizard.spec.js` skip
-  themselves until (1) and (2) are done. Unit tests: `node --test scripts/us-market_test.mjs`.
+  (1) and (2) must land together: `scripts/us-market_test.mjs` fails on a US price row
+  without the en-us locale or the other way round. While there is no US row, the US
+  keys are left out of `site/i18n-data.js` (`scripts/lib/dark-keys.mjs`), as the
+  partners keys are while that page is off. The en-us specs in
+  `tests/pricing-page.spec.js` and `tests/wizard.spec.js` skip themselves until (1) and
+  (2) are done. Unit tests: `node --test scripts/us-market_test.mjs`.
 - **Partners page (ut-docs#7969).** Landed: `data/partners.json` (one row per partner,
   public business contact only), `src/lib/partners.ts`, the template
   `src/templates/partners.html` (outside `site/`, so `publicDir` never serves it raw),

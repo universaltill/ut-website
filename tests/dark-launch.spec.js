@@ -41,6 +41,8 @@ test.describe("US market is dark", () => {
     expect(prices).not.toMatch(/USD|"us":/);
     expect(read("dist/plan-prices.js")).not.toMatch(/USD|"us":/);
     expect(read("dist/i18n-data.js")).not.toContain("en-us");
+    // The dark US copy is not in the client dictionaries either (any locale).
+    for (const f of ["site/i18n-data.js", "dist/i18n-data.js"]) expect(read(f), f).not.toMatch(/United States|US billing|"(pricing\.market\.us|pricing\.cta\.soon|pricing\.soon\.note|wiz\.price\.soon|wiz\.o\.country\.us)"/);
     const data = JSON.parse(read("data/plan-prices.json"));
     expect(Object.keys(data.countries)).not.toContain("us");
   });
@@ -89,10 +91,14 @@ test.describe("Partners page is dark (gate ut-docs#6277 open)", () => {
 
   // The contact page already names the German distributor (ut-docs#7250); what must
   // not ship is the partners PAGE's own copy from data/partners.json.
+  test("the partners page's labels are not in the client dictionaries", () => {
+    for (const f of ["site/i18n-data.js", "dist/i18n-data.js"]) expect(read(f), f).not.toMatch(/Our partners|See our partners|Unsere Partner|"(partners\.[a-z]+|meta\.partners\.[a-z]+|contact\.partners\.see)"/);
+  });
+
   test("none of the partners page's own copy reaches the built site", () => {
     const partners = JSON.parse(read("data/partners.json")).partners;
     for (const p of partners) {
-      const needles = Object.values(p.text).flatMap((t) => [t.role, ...t.services]).map((x) => x.replace(/&/g, "&amp;"));
+      const needles = [p.email, p.website, ...Object.values(p.text).flatMap((t) => [t.role, ...t.services]).map((x) => x.replace(/&/g, "&amp;"))];
       const hits = textFiles().filter((f) => { const t = fs.readFileSync(path.join(DIST, f), "utf8"); return needles.some((n) => t.includes(n)); });
       expect(hits, p.id).toEqual([]);
     }

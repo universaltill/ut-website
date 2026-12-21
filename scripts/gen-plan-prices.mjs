@@ -6,6 +6,7 @@
 // `node scripts/gen-plan-prices.mjs --check` fails if the committed file is stale.
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -75,4 +76,5 @@ function main() {
   } else fs.writeFileSync(file, text);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main();
+// Real paths on both sides: a space (%20 in a URL) or a symlinked folder must not skip main().
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) main();

@@ -16,6 +16,8 @@ import { ROOT, buildDict, hasMachineLabel, isVariant, loadDicts, localeRoutes } 
 import { HELP_UNPUBLISHED } from "./lib/help-locales.mjs";
 import { renderData, validate } from "./gen-locales.mjs";
 import { buildPlanPrices } from "./gen-plan-prices.mjs";
+import { DARK_US_KEYS, darkKeys } from "./lib/dark-keys.mjs";
+import { spawnSync } from "node:child_process";
 
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8"));
 const HELD_ENTRY = readJson("i18n/held/en-us.locale.json");
@@ -104,4 +106,33 @@ test("plan prices: a market with billing_open false is generated with billingOpe
 
 test("plan prices: a placeholder price row is never generated (owner must confirm first)", () => {
   assert.throws(() => buildPlanPrices(withUs({ ...US, placeholder_owner_to_confirm: true })), /placeholder/);
+});
+
+test("dark US keys are dropped from the client i18n data while there is no US market", () => {
+  assert.ok(!PRICES.countries.us, "committed data has no US row");
+  const dark = darkKeys();
+  for (const k of DARK_US_KEYS) assert.ok(dark.has(k), k);
+  const body = renderData(loadDicts());
+  for (const k of DARK_US_KEYS) assert.ok(!body.includes(`"${k}"`), `${k} in i18n-data`);
+  assert.ok(!/United States|US billing/.test(body));
+  assert.equal(darkKeys({ usMarket: true, partnersPage: false }).has("pricing.cta.soon"), false, "US market on: keys ship");
+});
+
+test("the US price row and the en-us locale switch on together (no dollar price before the US pages exist)", () => {
+  const list = readJson("i18n/published/locales.json");
+  const enUs = list.locales.some((l) => l.url === "en-us");
+  assert.equal(!!PRICES.countries.us, enUs, "data/plan-prices.json has a us row iff en-us is published (README: US market switch)");
+});
+
+test("gen-plan-prices runs its main() from a path with a space in it", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ut prices "));
+  try {
+    for (const rel of ["scripts/gen-plan-prices.mjs", "data/plan-prices.json", "site/plan-prices.js"]) {
+      fs.mkdirSync(path.join(dir, path.dirname(rel)), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, rel), path.join(dir, rel));
+    }
+    const r = spawnSync(process.execPath, [path.join(dir, "scripts/gen-plan-prices.mjs"), "--check"], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /OK: site\/plan-prices.js matches/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

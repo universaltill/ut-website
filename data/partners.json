@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "One row per partner. Add the next partner as a row here; nothing else needs editing. 'text' holds the page copy per locale: de-de is the source text, en-gb the English one; any other locale shows en-gb (marked lang=en). Keep the wording modest: no 'exclusive', no 'authorised', no fiscal-compliance or go-live claim. City only, no street address, no personal names.",
+  "note": "One row per partner. Add the next partner as a row here; nothing else needs editing. 'text' holds the page copy per locale: de-de is the source text, en-gb the English one; any other locale shows en-gb (marked lang=en). Keep the wording modest: no 'exclusive', no 'authorised', no fiscal-compliance or go-live claim. City only, no street address, no personal names; the email is a role mailbox (info@, hello@, kontakt@, contact@, office@, sales@ or support@; scripts/partners-gate_test.mjs checks it).",
   "partners": [
     {
       "id": "haaft-it",

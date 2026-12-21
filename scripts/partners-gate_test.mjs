@@ -15,6 +15,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { ROOT, PAGES, localeRoutes, loadList, websiteLocales } from "./lib/locales.mjs";
 import { PARTNERS_PAGE_LIVE, partnersPageEnabled } from "./lib/partners-gate.mjs";
+import { darkKeys } from "./lib/dark-keys.mjs";
 
 const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, "data/partners.json"), "utf8"));
 const LOCALES = websiteLocales(loadList()).map((l) => l.url);
@@ -45,6 +46,22 @@ test("OFF: no marketing page and no route for /partners", () => {
   assert.ok(!PAGES.some((p) => p.file === "partners.html"));
   const routes = localeRoutes(loadList());
   assert.deepEqual(routes.filter((r) => /\/partners/.test(r.route)), []);
+});
+
+test("dark partners keys are dropped from the client i18n data while the gate is off", () => {
+  const dark = darkKeys();
+  for (const k of ["partners.title", "partners.lede", "partners.services", "partners.web", "partners.more", "meta.partners.title", "meta.partners.desc", "contact.partners.see"]) assert.ok(dark.has(k), k);
+  assert.equal(darkKeys({ usMarket: false, partnersPage: true }).has("partners.title"), false, "gate on: keys ship");
+});
+
+test("ON: the route table and so the sitemap get /<locale>/partners for every locale", () => {
+  // The sitemap is built from site/staticwebapp.config.json's routes, which come from localeRoutes().
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e",
+    `import { localeRoutes, loadList } from ${JSON.stringify(path.join(ROOT, "scripts/lib/locales.mjs"))}; console.log(JSON.stringify(localeRoutes(loadList()).map((x) => x.route)));`],
+    { env: { ...process.env, UT_PARTNERS_PAGE: "on", UT_OUT_DIR: "/tmp/unused" }, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const routes = JSON.parse(r.stdout);
+  for (const l of LOCALES) assert.ok(routes.includes(`/${l}/partners`), l);
 });
 
 test("the data is a public business contact only: no personal name field, no street", () => {
