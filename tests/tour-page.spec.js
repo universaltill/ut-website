@@ -234,7 +234,7 @@ test.describe("/en-gb/tour", () => {
     await page.goto(URL);
     const s5 = page.locator("#s5");
     await expect(s5).toContainText(vat);
-    expect(vat).toBe("All prices exclude VAT.");
+    expect(vat).toBe("All prices exclude VAT. Our plans are sold to businesses only.");
     await expect(s5).toContainText(effective);
     for (const p of plans) {
       const card = s5.locator(`[data-tour-plan="${p}"]`);
@@ -258,9 +258,10 @@ test.describe("/en-gb/tour", () => {
       expect(text, String(w)).not.toMatch(w);
       expect(head, String(w)).not.toMatch(w);
     }
-    // "only" is forbidden as a claim; the legal small print's own "only to say what works" is the one allowed use.
+    // "only" is forbidden as a claim; the legal small print's own "only to say what works" is one allowed use,
+    // and the VAT line's "sold to businesses only" (ut-docs#8414, who the net prices are for) is the other.
     const claims = await page.locator("main .tour > :not(.tour-smallprint)").allInnerTexts();
-    expect(claims.join(" ")).not.toMatch(/\bonly\b/i);
+    expect(claims.join(" ").replace("Our plans are sold to businesses only.", "")).not.toMatch(/\bonly\b/i);
   });
 
   test("keeps the qualifiers next to their claims", async ({ page }) => {

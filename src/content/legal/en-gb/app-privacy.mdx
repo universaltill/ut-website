@@ -1,10 +1,10 @@
 ---
 title: "Privacy notice for the Universal Till apps"
 summary: "What the Universal Till till apps (Windows, Android, iPhone and iPad, Raspberry Pi) send off your device, why, for how long, and your rights."
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
-Version 1.3 · 2026-12-21
+Version 1.4 · 2026-12-23
 
 > **Sections marked "not in the released apps yet" are not in force yet. Items in [square brackets] are details we are still confirming.**
 
@@ -29,13 +29,14 @@ For each flow: what is sent, why, our legal basis under UK GDPR, how long we kee
 - a random till code (not an advertising ID);
 - its software version, system type and release channel (for example, direct download or app store);
 - its country and language (for a shop in Germany, the first registration also says "de" as its region);
-- when it last started.
+- when it last started;
+- if you switched on "Show notices on this till" in Settings (it is off by default), the language of the messages, a fingerprint of the messages the till holds (not their text), and which of them were acknowledged.
 
 Each check-in also carries the id of the till's approval key. The first time it registers, the till also sends a second random till code and the public approval key itself. The key protects your shop from someone else claiming your till. It holds no secret. If you accepted the cloud terms on that till, it also sends the terms version and language.
 
 When the till updates itself, or a plugin is added, updated or removed, it sends a change event. A change event says which version it changed from and to, or which plugin (its id, whether it was installed, updated or removed, and the versions), and when.
 
-The check-in also carries your **shop name, the till's name, your country and city** (you enter them in setup; you need them to finish setup) and whether the till is your shop's main till. A till sends these only after it has shown you the in-app notice that lists them. Once your shop is claimed or paired in a Universal Till account, or has a paid plan, each check-in also carries the till's settings (such as tax settings, connected devices and plugin settings) and the shop's set-up: staff accounts (user names, display names and roles, never PINs or passwords), roles, menu categories and option groups, kitchen stations and guest tables, and the till's recent warnings and errors. This is so your account can show and manage them. For that set-up data, including the staff accounts, your shop is the controller and we are the processor (section 5). If a manager presses "I have read this" on the till's notice, the till also tells us which version was read, when, and that a manager pressed it. It does not tell us who. The check-in never carries your sales, customers or items; those go to our cloud only on a paid plan (section 5).
+The check-in also carries your **shop name, the till's name, your country and city** (you enter them in setup; you need them to finish setup) and whether the till is your shop's main till. A till sends these only after it has shown you the in-app notice that lists them. Once your shop is claimed or paired in a Universal Till account, or has a paid plan, or you registered the till with us yourself (Reconnect, or Register as a new shop), each check-in also carries the till's settings (such as tax settings, connected devices and plugin settings) and the shop's set-up: staff accounts (user names, display names and roles, never PINs or passwords), roles, whether each account has a PIN (never the PIN), menu categories and option groups with their item names and option prices, your quick buttons (item names and barcodes), kitchen stations and guest tables, the names of your printers and connected devices, the till's address on your local network, your currency and tax rate, and the till's recent warnings and errors. This is so your account can show and manage them. For that set-up data, including the staff accounts, your shop is the controller and we are the processor (section 5). If a manager presses "I have read this" on the till's notice, the till also tells us which version was read, in which language, on which screen, when, and that a manager pressed it. It does not tell us who. The check-in never carries your sales or customers. Your sales, customers and full item list go to our cloud only on a paid plan (section 5).
 
 Our servers also see the internet address the till connects from. We use it to work out the country and city the connection comes from, for security and support.
 
@@ -47,15 +48,15 @@ You do not have to send it: the till works the same with the switch off.
 
 **Why.** To run and support Universal Till, to recognise your shop when we help you, to see which versions are in use and fix problems, to keep the service secure, to count how many tills and shops use it, and to understand where it is used (for example, how many shops in each country and city) so we can keep improving it. We never sell this data or use it for advertising.
 
-**Legal basis.** Legitimate interests (UK GDPR Art. 6(1)(f)): running and improving our own service. We have weighed this against your privacy: for a shop that is not claimed, paired or on a paid plan the facts are about the till and your shop's name and place, not your customers or staff; they are what you would expect a till to tell its maker; and you can switch it off.
+**Legal basis.** Legitimate interests (UK GDPR Art. 6(1)(f)): running and improving our own service. We have weighed this against your privacy: for a till that registered on its own, in a shop that is not in an account and has no paid plan, the facts are about the till and your shop's name and place, not your customers or staff; they are what you would expect a till to tell its maker; and you can switch it off.
 
 **How long.** For a shop that has not been claimed and has no paid plan: we keep a till's details until 12 months after it last checked in, and its change history for 12 months. An unclaimed shop with no paid plan is deleted, with its name, country and city, within about 13 months after its tills last checked in. We keep a record of your shop's name and name changes in our audit log for up to 12 months. For such a shop we keep the address a till last connected from until 90 days after it last connected. After that we delete them. Once a shop is claimed, paired or on a paid plan, we keep the till's details, with the address it last connected from, for as long as the shop's account lasts. For every shop we keep the history of a till's addresses for 90 days. We do not yet keep the record that a manager read the notice in our cloud: the till keeps it. When we start to, we will keep it for as long as your shop's record exists, and say so here.
 
-**Stopping.** Go to Settings > Privacy > Cloud record and switch off **Send usage facts**. You need to be a manager. It applies to all tills of the shop. The tills then stop sending your shop name, till name and city, stop registering on their own, stop the start-up check-in and stop sending change events. A check-in you start yourself (for example by installing a plugin or using a cloud action) and the plan check still happen; they send the facts described above. It does not delete what we already hold: email [support@universaltill.com](mailto:support@universaltill.com) and we will delete it. You can also object, or ask us to stop, by email. Cloud features you use still need to connect.
+**Stopping.** Go to Settings > Privacy > Cloud record and switch off **Send usage facts**. You need to be a manager. It applies to all tills of the shop. The tills then stop registering on their own, stop the start-up check-in and stop sending change events. A till that registered on its own, in a shop that is not in an account and has no paid plan, also stops sending your shop name, till name and city. A till of a shop that is in an account, has a paid plan, or that you registered yourself keeps sending the shop name and till name, because your account needs them; it stops sending the city and shop details. For up to 30 days after you switch it off, a till may still check in when it starts, only to tell us you stopped. A check-in you start yourself (for example by installing a plugin or using a cloud action) and the plan check still happen; they send the facts described above. It does not delete what we already hold: email [support@universaltill.com](mailto:support@universaltill.com) and we will delete it. You can also object, or ask us to stop, by email. Cloud features you use still need to connect.
 
 ### 1A. Shop details you share (address and contact details)
 
-**What we send.** On the last setup step, and later in Settings > Shop details, you can enter your shop's street address, a contact name, an email address, a phone number and a website. All of them are optional. A box, "Share these details with Universal Till", is ticked when you first see it. While it is ticked, your main till sends the details you entered to our cloud. If you untick it, or leave the fields empty, nothing is sent and the details stay on your till.
+**What we send.** On the last setup step, and later in Settings > Shop details, you can enter your shop's company name, the type of shop, its address (street, postcode and region), a contact name, an email address, a phone number and a website. All of them are optional. A box, "Share these details with Universal Till", is ticked when you first see it. While it is ticked, your main till sends the details you entered to our cloud. If you untick it, or leave the fields empty, nothing is sent and the details stay on your till.
 
 **Why.** We use your address and website to understand where Universal Till is used (for example, how many shops use it in each country and city) and to improve it for shops like yours. We use your contact name, email and phone only to contact you about your shop and your service, such as a problem with your till or your account. We never sell these details or use them for advertising. We do not use them for marketing unless you separately agree; that would be a separate choice, never ticked for you.
 
@@ -105,7 +106,7 @@ You do not have to send it: the till works the same with the switch off.
 
 ### 5. Paid-plan cloud sync (we act for your shop)
 
-**What we send.** Only if your shop has a paid plan with cloud features turned on: the shop data those features need, for example items, sales and staff accounts, and customer records you keep in the till. It travels over an encrypted connection to our cloud, hosted by Microsoft Azure in France (as stated in our [privacy policy](/en-gb/legal/privacy/)).
+**What we send.** Only if your shop has a paid plan with cloud features turned on: the shop data those features need, for example items, sales and staff accounts, and customer records you keep in the till. It travels over an encrypted connection to our cloud, hosted by Microsoft Azure in France (as stated in our [privacy policy](/en-gb/legal/privacy/)). A shop that is in a Universal Till account, or whose till you registered with us yourself, but has no paid plan sends only the set-up data listed in section 1; we hold it as your processor in the same way.
 
 **Our role.** For this data **your shop is the controller and we are the processor**. We use it only to provide the cloud features you ask for, under our terms and data processing agreement. If you are a customer or member of staff of a shop, ask the shop about your data.
 

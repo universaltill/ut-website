@@ -89,6 +89,12 @@ test.describe("/pricing: prices come from the data, in the raw HTML", () => {
     for (const n of ["Local", "Local Plus", "Shop", "Pro", "Multi-location", "Enterprise and chains"]) expect(t).toContain(n);
     expect(t).toContain("excl. VAT");
     expect(t).toContain("All prices exclude VAT");
+    // ut-docs#8414 (PAngV 1: net prices only for an offer to businesses): said before the first price.
+    expect(t).toContain("All prices exclude VAT. Our plans are sold to businesses only.");
+    expect(t.indexOf("Our plans are sold to businesses only.")).toBeLessThan(t.indexOf("excl. VAT"));
+    const de = norm(text(await (await request.get("/de-de/pricing")).text()));
+    expect(de.indexOf("Our plans are sold to businesses only.")).toBeGreaterThan(-1);
+    expect(de.indexOf("Our plans are sold to businesses only.")).toBeLessThan(de.indexOf("€"));
     expect(t).not.toContain("not published yet");
     expect(t).toContain("Not yet");
     expect(t).toContain("never charged per till");
