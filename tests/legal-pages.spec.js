@@ -246,33 +246,145 @@ test.describe("live-payments legal pages", () => {
   });
 });
 
-// ut-docs#5325: the AI assistant connector sections are DRAFT until the owner
-// signs off. Delete the DRAFT assertions then (legal-reviews/2026-11-19-connector-legal-5325.md).
-test.describe("AI assistant connector legal sections (DRAFT, ut-docs#5325)", () => {
-  for (const [slug, link] of [["privacy", "/en-gb/support/"], ["subscription-terms", "/en-gb/legal/privacy/"]]) {
-    test(`${slug} has a DRAFT-marked AI assistant connector section`, async ({ page }) => {
-      await page.goto(`/en-gb/legal/${slug}/`);
-      await expect(page.locator("article h2", { hasText: "AI assistant connector" })).toHaveCount(1);
-      const body = await page.locator("article").innerText();
-      expect(body).toContain("DRAFT");
-      expect(body).toContain("5325");
-      // the link must sit inside the connector section, not elsewhere on the page
-      const section = await page.locator("article").evaluate((el) => {
-        const h = [...el.querySelectorAll("h2")].find((x) => x.textContent.includes("AI assistant connector"));
-        let html = "";
-        for (let n = h.nextElementSibling; n && n.tagName !== "H2"; n = n.nextElementSibling) html += n.outerHTML;
-        return html;
-      });
-      expect(section).toContain(`href="${link}"`);
-    });
+// ut-docs#5325: the AI assistant connector sections in their final, published form
+// (legal-reviews/2026-12-23-connector-legal-final-5325.md, checked against ut-cloud,
+// ut-my-shop and ut-infra origin/main on 2026-12-23). The privacy section is in force;
+// terms section 18 is version 1.1, published in advance under clause 15.1.
+async function connectorSection(page) {
+  return page.locator("article").evaluate((el) => {
+    const h = [...el.querySelectorAll("h2")].find((x) => x.textContent.includes("AI assistant connector"));
+    let html = "";
+    let text = "";
+    for (let n = h.nextElementSibling; n && n.tagName !== "H2"; n = n.nextElementSibling) {
+      html += n.outerHTML;
+      text += n.innerText + "\n";
+    }
+    return { heading: h.textContent.trim(), html, text };
+  });
+}
+
+// A published legal text carries no draft marker, open point, bracket or card number.
+function expectFinal(text) {
+  for (const re of [/draft/i, /owner (to )?(approv|confirm|decide)/i, /open point/i, /not yet in force/i, /\bTODO\b|\bTBD\b|\bTBC\b/, /[\[\]]/, /5325|ut-docs#/]) {
+    expect(text, `must not match ${re}`).not.toMatch(re);
   }
-  test("privacy states the activation rules and the separate-controller point", async ({ page }) => {
+}
+
+test.describe("AI assistant connector legal sections (final, ut-docs#5325)", () => {
+  test("privacy: the connector section is in force, with no draft marker or open point", async ({ page }) => {
     await page.goto("/en-gb/legal/privacy/");
     const body = await page.locator("article").innerText();
-    expect(body).toContain("6-digit");
-    expect(body).toContain("24 hours");
-    expect(body).toMatch(/separate controller/i);
+    expect(body).not.toContain("once the owner approves the draft section below");
+    expect(body).toContain("the billing of paid Universal Till plans and the optional AI assistant connector.");
+    const s = await connectorSection(page);
+    expect(s.heading).toBe("AI assistant connector");
+    expectFinal(s.text);
+    expect(s.html).toContain('href="/en-gb/support/"');
+    expect(s.text).toContain("under the Data Processing Agreement linked above");
   });
+
+  test("privacy: who can connect, which assistants, and the plan gate, as the code does it today", async ({ page }) => {
+    await page.goto("/en-gb/legal/privacy/");
+    const { text } = await connectorSection(page);
+    // Plan gate (Fable B1): the account status is "active" during a running free trial and
+    // during Stripe's retry window, so the connector works then; it stops at lapse.
+    expect(text).toContain("only a shop on the Shop plan or a higher plan, or on a free trial of one, can use it, while that plan or trial is active");
+    expect(text).not.toContain("with an active subscription, can use it");
+    expect(text).toMatch(/or your plan or free trial ends, the assistant.s next request is refused/);
+    expect(text).toContain("You can connect only an assistant that we have added to our list and switched on.");
+    // True whatever the state of the open-client pilot switches for our own test shop (Fable B2).
+    expect(text).toContain("we refuse a connection to your shop that does not match an entry");
+    expect(text).toContain("Before we add an assistant, we may try it in our own test shop only.");
+    expect(text).toContain("Today the companies on our list are Anthropic (Claude), OpenAI (ChatGPT) and Google (Gemini).");
+    // The ChatGPT and Gemini entries are bound to our own test apps today (Fable B3).
+    expect(text).toContain("The ChatGPT and Gemini entries are still being tested and may not connect with your account yet.");
+    // The activation code is not a credential on its own (OpenAI guideline 4.2(b) note).
+    expect(text).toContain("The code is not a password");
+    expect(text).toContain("the person who allowed it is still the shop owner or a manager");
+    expect(text).toContain("6-digit");
+    expect(text).toContain("24 hours");
+    expect(text).toContain("5 wrong attempts");
+    // The directory path exists in code but no production client uses it: conditional only.
+    expect(text).toMatch(/If an assistant starts the connection from its own app or directory/);
+    // No undefined "review", no unenforced promise to update before a new company is added (Fable S3, S7).
+    expect(text).not.toContain("after reviewing it");
+    expect(text).not.toContain("Before we add an assistant from a company not named here");
+  });
+
+  test("privacy: the data classes it covers, the recipients and the transfers (Art 13(1)(e),(f))", async ({ page }) => {
+    await page.goto("/en-gb/legal/privacy/");
+    const { text } = await connectorSection(page);
+    expect(text).toContain("currency, language and tags");
+    expect(text).toMatch(/each staff member.s name, with the value of their sales and refunds/);
+    expect(text).toContain("Tell your staff before you allow this.");
+    expect(text).toContain("The connector has no customer records to offer today");
+    expect(text).toContain("That company is not our processor or sub-processor");
+    expect(text).toContain("outside the UK and the European Economic Area");
+    expect(text).not.toContain("This version of the connector offers no customer or staff data");
+    expect(text).not.toContain("Anthropic and OpenAI are in the United States");
+    expect(text).not.toMatch(/we do not control and are not responsible/i);
+  });
+
+  test("privacy: what we record, how long, and the user's controls match the code", async ({ page }) => {
+    await page.goto("/en-gb/legal/privacy/");
+    const { text } = await connectorSection(page);
+    // Audit trail: ids, counts, outcomes; never arguments, results or conversation text.
+    expect(text).toContain("never holds the arguments the assistant sent, what we returned, or the text of your conversation");
+    // The browser address is a service-log line, not an audit-trail field.
+    expect(text).toMatch(/our service logs record the browser.s IP address/);
+    // Retention: proposals 90 d from creation; connection record 7 d after it could no longer be
+    // used (revocation does not shorten it); audit trail 365 d (AUDIT_RETENTION_DAYS unset).
+    expect(text).toContain("A suggested change is deleted 90 days after it was made");
+    expect(text).toContain("at most about 37 days after it was disconnected or last used");
+    expect(text).toContain("never more than about 97 days after it was created");
+    expect(text).toContain("The audit trail is kept for 365 days");
+    expect(text).not.toContain("about 7 days after the connection has ended");
+    // my. labels: Disconnect on an active connection, Revoke on one still waiting for its code.
+    expect(text).toContain("Disconnect");
+    expect(text).not.toContain("choose Revoke. The connection stops working at once");
+  });
+
+  test("subscription terms: section 18 is version 1.1, published in advance, with no draft marker", async ({ page }) => {
+    await page.goto("/en-gb/legal/subscription-terms/");
+    const body = await page.locator("article").innerText();
+    expect(body).toContain("Version 1.1 · published 2026-12-23");
+    expect(body).toContain("Version 1.0 · effective 2026-11-12");
+    expect(body).toMatch(/Section 18 is new in version 1\.1/);
+    expect(body).toContain("at least 31 days after we send it");
+    expect(body).not.toContain("it is not part of version 1.0 and is not in force");
+    // Which version a business accepted is the recorded one (clause 15.3), whichever it is (Fable S1).
+    expect(body).toContain("The version your business accepted is the one we recorded when you ordered (clause 15.3)");
+    expect(body).toContain("If your business accepted version 1.1, it applies from your acceptance.");
+    const s = await connectorSection(page);
+    expect(s.heading).toBe("18. AI assistant connector");
+    expectFinal(s.text);
+    expect(s.html).toContain('href="/en-gb/legal/privacy/"');
+    expect(s.text).toContain("We charge no separate fee for the connector");
+    expect(s.text).toContain("Shop plan or a higher plan");
+    // 18.1 scope (Fable S2): from first switch-on, and afterwards for data read while it was on.
+    expect(s.text).toContain("applies to a shop from the moment its connector is first switched on");
+    expect(s.text).toContain("still applies to data an assistant read while it was on");
+    expect(s.text).not.toContain("applies to a shop only while its connector is switched on");
+    // 18.2 (Fable B1): no false "refused during a trial or after a failed payment".
+    expect(s.text).toContain("or a free trial of one, and only while that plan or trial is active");
+    expect(s.text).toContain("Clause 5.1 applies to the connector like the rest of your plan.");
+    expect(s.text).not.toMatch(/during a trial, after a failed payment/);
+    expect(s.text).not.toContain("even though clause 5.1");
+    // 18.5 (Fable S3): one plain duty sentence.
+    expect(s.text).toContain("Before you let an assistant read data about your staff or your customers, you need your own lawful basis and must tell them.");
+    expect(s.text).not.toContain("Providers such as Anthropic and OpenAI are in the United States");
+    expect(s.text).not.toMatch(/acceptance .* is recorded/i);
+  });
+});
+
+// ut-docs#5325 (Fable B3): the support page must not promise that every listed assistant
+// connects with a customer's own account today.
+test("support: the connector steps name what is still being tested, and the plan rule", async ({ page }) => {
+  await page.goto("/en-gb/support/");
+  const body = await page.locator("article").innerText();
+  expect(body).toContain("ChatGPT and Gemini are on our list but still being tested, so they may not connect with your account yet.");
+  expect(body).not.toContain("such as Claude, ChatGPT or Gemini, to your shop");
+  expect(body).toContain("It needs the Shop plan or a higher plan, or a free trial of one");
 });
 
 // ut-docs#3264 / #6124: Merchant Terms v1.0, the DPA and the cloud-service privacy section
