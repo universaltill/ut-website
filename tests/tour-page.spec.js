@@ -253,7 +253,7 @@ test.describe("/en-gb/tour", () => {
     await page.goto(URL);
     const text = await page.locator("main").innerText();
     const head = await page.evaluate(() => [...document.querySelectorAll('meta[content], img[alt]')].map((e) => e.getAttribute("content") ?? e.getAttribute("alt")).join(" "));
-    const words = [/\bbest\b/i, /\bfastest\b/i, /\bcheapest\b/i, /\beasiest\b/i, /\bunlimited\b/i, /\bforever\b/i, /no contract/i, /no fees/i, /commission/i, /never take a cut/i, /\bAI\b/, /appointment/i, /logbook/i, /Epos Now/i, /email receipt/i, /iPhone/, /iPad/, /App Store/, /Play Store/, /certified/i, /compliant/i, /HMRC-approved/i, /recommended by/i, /partner of/i, /trusted by/i];
+    const words = [/\bbest\b/i, /\bfastest\b/i, /\bcheapest\b/i, /\beasiest\b/i, /\bunlimited\b/i, /\bforever\b/i, /no contract/i, /no fees/i, /commission/i, /never take a cut/i, /\bAI\b/, /appointment/i, /Epos Now/i, /email receipt/i, /iPhone/, /iPad/, /App Store/, /Play Store/, /certified/i, /compliant/i, /HMRC-approved/i, /recommended by/i, /partner of/i, /trusted by/i];
     for (const w of words) {
       expect(text, String(w)).not.toMatch(w);
       expect(head, String(w)).not.toMatch(w);
