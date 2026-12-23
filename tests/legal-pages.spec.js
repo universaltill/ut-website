@@ -304,12 +304,38 @@ test.describe("merchant terms, DPA and cloud privacy", () => {
     await page.goto("/en-gb/legal/dpa/");
     await expect(page.locator("h1")).toHaveText("Data Processing Agreement");
     const body = await page.locator("article").innerText();
-    expect(body).toContain("dpa-v1.0");
+    expect(body).toContain("dpa-v1.1");
+    expect(body).not.toContain("dpa-v1.0");
     expect(body).toMatch(/Where we are a controller, not your processor/);
     for (const name of ["Microsoft Azure", "Brevo"]) expect(body).toContain(name);
     // GitHub is not a sub-processor while the organisation is on the Free plan (ut-docs#3264, #5555).
     expect(body).not.toContain("GitHub");
     await expect(page.locator('article a[href="/en-gb/legal/merchant-terms/"]')).toHaveCount(1);
+  });
+
+  // ut-docs#8683 (gate G6 of legal-reviews/2026-12-22-online-booking-privacy-notice.md):
+  // v1.1 describes people who book online and their data, as ut-cloud
+  // internal/bookinghost does it, and promises nothing the product can't do.
+  test("/en-gb/legal/dpa/ v1.1 describes online booking clients as the code handles them", async ({ page }) => {
+    await page.goto("/en-gb/legal/dpa/");
+    const body = await page.locator("article").innerText();
+    expect(body).toContain("people who book an appointment on your online booking page");
+    for (const field of ["first name", "full name", "phone number", "email address", "version of the booking privacy notice"]) expect(body).toContain(field);
+    // Contact sealed with the shop's key; cleared about a day after the visit (ContactGrace 24 h, hourly sweep); entry 90 days (RowRetention).
+    expect(body).toMatch(/sealed with your shop.s key/); // the page renders a typographic apostrophe
+    expect(body).toMatch(/about a day \(at most about 25 hours\)/);
+    expect(body).toMatch(/90 days after the appointment/);
+    // The network address is used in memory for request limits, never stored with the booking.
+    expect(body).toMatch(/used only in memory to limit requests/);
+    // No messages are sent and staff cannot read the contact today: no promise of either.
+    expect(body).not.toMatch(/we (send|email|text) (them|people who book|your clients)/i);
+    expect(body).not.toMatch(/you can (see|read|view) (their|the client's|the) contact/i);
+    // Help with a client's request is by hand on request, not a product feature.
+    expect(body).toMatch(/by hand/);
+    // ...and the limit is said: nothing can unseal the contact today (ut-docs#8679).
+    expect(body).toContain("We cannot show or correct the sealed contact details by hand");
+    // One backup figure, in clause 9.4 only (PR #127 / #8041 may change it).
+    expect(body.match(/within 90 days/g) ?? []).toHaveLength(1);
   });
 
   test("privacy has the cloud-service section and links the DPA", async ({ page }) => {
