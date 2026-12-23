@@ -20,6 +20,31 @@ test("no hero promises a cancel-any-month term without 'monthly billing'", () =>
   for (const l of LOCALES) expect(I18N[l]["hero.lede"], l).not.toMatch(/Cancel any month|Jeden Monat kündbar|İstediğiniz ay iptal|任意一个月都可取消|هر ماه که خواستید لغو/);
 });
 
+// Legal string set of 2026-12-23 (ut-docs#8418 owner decision (b), #8258, #8414, #8415;
+// Fable review 2026-12-16 E4, E7, E10). No "never" about a cut or fee: a regional
+// card service may carry one later, so the promise is present tense only. No
+// assurance that a shadow run keeps a shop compliant. Net prices say who they are for.
+test("fee, VAT and pilot wording: present tense, business-only, no compliance assurance", () => {
+  const en = I18N["en-gb"];
+  expect(en["why.payments.d"]).toBe("SumUp, Stripe or any standalone card machine: use whoever gives you the best rate. We take no cut of your takings.");
+  expect(en["wiz.q.card.hint"]).toBe("We take no cut of your card payments.");
+  expect(en["faq.a5"]).toBe("Yes. We do not sit in your money flow: use any standalone card machine and any processor.");
+  expect(en["pricing.vat"]).toBe("All prices exclude VAT. Our plans are sold to businesses only.");
+  expect(en["pilot.where.de"]).toMatch(/next to your current till, which stays your legal till\.$/);
+  for (const l of LOCALES) {
+    // Legal-tier keys ship in English until a human reviewer approves a translation against this
+    // English. Until then every locale must show exactly the English, so an old translated promise
+    // ("nie", "asla", ...) cannot survive. When an approved translation arrives, list that locale here.
+    for (const k of ["why.payments.d", "wiz.q.card.hint", "faq.a5", "pilot.where.de"]) expect(I18N[l][k], `${l} ${k}`).toBe(en[k]);
+    expect(I18N[l]["pilot.where.de"], `${l} pilot.where.de`).not.toMatch(/keeps your shop compliant|rechtskonform/i);
+    if (!/sales tax/i.test(I18N[l]["pricing.vat"])) expect(I18N[l]["pricing.vat"], `${l} pricing.vat`).toBe(en["pricing.vat"]);
+  }
+  for (const f of ["site/index.html", "site/pilot.html"]) {
+    const html = fs.readFileSync(path.join(ROOT, f), "utf8");
+    expect(html, f).not.toMatch(/We never take a cut|We never sit in your money flow|keeps your shop compliant/);
+  }
+});
+
 test("the dict has the new keys and none of the retired ones", () => {
   for (const l of LOCALES) {
     for (const k of ["free.title", "free.body", "free.pay", "free.cta", "switch.title", "switch.body", "switch.side", "switch.pro", "close.title", "close.cta", "close.talk", "why.hardware.t", "why.exit.d"]) {

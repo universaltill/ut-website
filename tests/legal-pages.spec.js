@@ -103,6 +103,10 @@ test.describe("live-payments legal pages", () => {
     expect(body).toContain("82 A James Carter Road");
     expect(body).toContain("11442274");
     expect(body).not.toContain("we email you a copy");
+    // ut-docs#8258 / #8418 (owner 2026-12-23): no fee anywhere today, so 3.4 stays and the fee
+    // delta (v1.1 edits to 3.1/3.4/10.1/14.4) is not published. Present tense, no "never".
+    expect(body).toContain("3.4 There is no set-up fee, no fee per till and no fee on your card sales.");
+    expect(body).not.toMatch(/platform fee|application fee|0\.2\s?%/i);
     expect(body).not.toMatch(/\[(VERSION|DATE|REGISTERED OFFICE|OWNER DECISION)/);
   });
 
@@ -132,7 +136,7 @@ test.describe("live-payments legal pages", () => {
     await page.goto("/en-gb/legal/app-privacy/");
     await expect(page.locator("h1")).toHaveText("Privacy notice for the Universal Till apps");
     const body = await page.locator("article").innerText();
-    expect(body).toContain("Version 1.3");
+    expect(body).toContain("Version 1.4");
     expect(body).toContain("11442274");
     expect(body).toContain("ZC263752");
     await expect(page.locator('article a[href*="ico.org.uk"]').first()).toBeVisible();
@@ -149,7 +153,23 @@ test.describe("live-payments legal pages", () => {
     // the false "not sent" sentence must be gone and the facts, section 1A and the switch effect stated.
     expect(body).not.toContain("We do not send your shop name or the till");
     expect(body).toMatch(/shop name, the till.s name, your country and city/);
-    expect(body).toContain("stop sending your shop name, till name and city");
+    // v1.4 corrections N1-N8 (ut-docs#8317, #7634; counsel record 2026-12-15): the three false
+    // sentences are gone. The switch does NOT stop the names of a shop that is in an account,
+    // has a paid plan or was registered by its operator; a full report carries quick-button
+    // item names and barcodes; an operator-registered till sends the full report too.
+    expect(body).not.toContain("The tills then stop sending your shop name, till name and city");
+    expect(body).toContain("A till that registered on its own, in a shop that is not in an account and has no paid plan, also stops sending your shop name, till name and city.");
+    // The balancing test must not say "not your staff" for a till the operator registered (it sends staff accounts).
+    expect(body).toContain("for a till that registered on its own, in a shop that is not in an account and has no paid plan, the facts are about the till");
+    expect(body).toContain("keeps sending the shop name and till name, because your account needs them; it stops sending the city and shop details");
+    expect(body).toContain("For up to 30 days after you switch it off, a till may still check in when it starts, only to tell us you stopped.");
+    expect(body).toContain("or you registered the till with us yourself (Reconnect, or Register as a new shop)");
+    expect(body).toContain("your quick buttons (item names and barcodes)");
+    expect(body).toContain("whether each account has a PIN (never the PIN)");
+    expect(body).toMatch(/the till.s address on your local network/);
+    expect(body).toContain("company name, the type of shop, its address (street, postcode and region)");
+    expect(body).toContain("a fingerprint of the messages the till holds (not their text), and which of them were acknowledged");
+    expect(body).toContain("A shop that is in a Universal Till account, or whose till you registered with us yourself, but has no paid plan sends only the set-up data listed in section 1; we hold it as your processor in the same way.");
     await expect(page.locator("h3", { hasText: "1A. Shop details you share" })).toHaveCount(1);
     expect(body).toContain("Share these details with Universal Till");
     // The location button ships with #7722 (legal record 2026-12-04 s.11 item 5): the old
@@ -160,13 +180,14 @@ test.describe("live-payments legal pages", () => {
     expect(body).toContain("once, to look up the address, and we do not keep it");
     expect(body).toContain("We keep only the address you confirm");
     // The notice-read receipt sentence (legal C6, checkin-notice-v4).
-    expect(body).toMatch(/If a manager presses .I have read this. on the till.s notice, the till also tells us which version was read, when, and that a manager pressed it\. It does not tell us who\./);
+    expect(body).toMatch(/If a manager presses .I have read this. on the till.s notice, the till also tells us which version was read, in which language, on which screen, when, and that a manager pressed it\. It does not tell us who\./);
     expect(body).toContain("your shop is the controller and we are the processor (section 5)");
     expect(body).not.toContain("DRAFT: needs owner approval");
     // A claimed or paired shop's check-in carries staff accounts (ut-docs#7634 review R1):
     // the notice must say so and must not keep the flat "never ... staff" promise in section 1.
     expect(body).toContain("staff accounts (user names, display names and roles, never PINs or passwords)");
-    expect(body).toContain("The check-in never carries your sales, customers or items");
+    expect(body).not.toContain("The check-in never carries your sales, customers or items");
+    expect(body).toContain("The check-in never carries your sales or customers. Your sales, customers and full item list go to our cloud only on a paid plan (section 5).");
     expect(body).not.toContain("We never send your sales, customers, staff or items");
     expect(body).not.toContain("Press Stop sending");
     await page.goto("/en-gb/legal/privacy/");
