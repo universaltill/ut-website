@@ -1,10 +1,12 @@
 ---
 title: "Data Processing Agreement"
 summary: "How we process personal data for your business when you use the Universal Till cloud service (UK GDPR and EU GDPR Article 28)."
-updated: 2026-11-19
+updated: 2026-12-23
 ---
 
-Version 1.0 (dpa-v1.0) · effective 2026-11-19
+Version 1.1 (dpa-v1.1) · effective 2026-12-23
+
+Version 1.1 adds online booking: the people who book on your online booking page, the data we process about them and how long we keep it (clauses 3.1, 3.3, 3.4, 3.6 and 4.4, Annexes 1 and 2). Nothing else changes.
 
 ## 1. Who this agreement is between
 
@@ -28,14 +30,15 @@ Version 1.0 (dpa-v1.0) · effective 2026-11-19
 
 ## 3. What we process for you
 
-3.1 **Subject matter and purpose.** We store, sync, back up, display and send the data your tills and your users put into our cloud, only to provide the cloud service you use under the Merchant Terms: cloud sync, browser management on my.universaltill.com, the cloud archive, reports, integrations you switch on, and support.
+3.1 **Subject matter and purpose.** We store, sync, back up, display and send the data your tills and your users put into our cloud, only to provide the cloud service you use under the Merchant Terms: cloud sync, browser management on my.universaltill.com, the cloud archive, reports, online booking, integrations you switch on, and support.
 
 3.2 **Duration.** For as long as the Merchant Terms apply, and afterwards until we delete the data under clause 9.
 
 3.3 **People the data is about.**
 
 - your staff who use the till or my.universaltill.com (owners, managers, cashiers) and people you invite to your shop;
-- your customers, where your tills send their details to our cloud (for example an order-tracking reference, or a customer who appears in a problem report you send us).
+- your customers, where your tills send their details to our cloud (for example an order-tracking reference, or a customer who appears in a problem report you send us);
+- people who book an appointment on your online booking page, if you use online booking.
 
 3.4 **Kinds of personal data.**
 
@@ -47,9 +50,22 @@ Version 1.0 (dpa-v1.0) · effective 2026-11-19
 - problem reports you choose to send us, with any screenshots, recordings or logs you attach, which can show people in your shop;
 - for a sales channel you connect, the channel's own reference for the customer and the customer's country on each order;
 - device and application log lines;
-- the identity of the person who made a change, in your shop's audit log.
+- the identity of the person who made a change, in your shop's audit log;
+- for online booking, about each person who books: their first name, full name, the phone number and/or email address they give, the service, date and time they choose, the price shown, the staff member or resource assigned, the booking's status, when it was made, a random reference for the booking attempt, and the version of the booking privacy notice they were shown;
+- for online booking, the network (IP) address of the device used to book, used only in memory to limit requests from one network and not stored with the booking (our own security logs are covered by clause 2.1);
+- for online booking, the names or labels your till sends us for your staff and resources, their working hours and the times they are busy (with no reason and no client's name).
 
 3.5 We don't intend to process special categories of personal data (such as health data). A problem report you send can contain them by accident; please don't record people in it if you can avoid it. We never process payment card data: card payments are handled by your payment provider.
+
+3.6 **Online booking.** If you use online booking:
+
+- the full name, phone number and email address of a person who books are sealed with your shop's key. They are not stored on your till, my.universaltill.com shows the first name, service and time but not the contact details, and the export in clause 9.1 leaves the contact details out;
+- when your main till takes online bookings, we send it each booking's first name, service, date and time, price, staff member or resource, status and when it was made, never the contact details. We keep that message until your till has answered it, and no longer than 90 days;
+- we remove the full name, phone number and email address from our live systems about a day (at most about 25 hours) after the appointment ends, or after the booking request expires or otherwise ends, and never before the appointment of a live booking;
+- we delete the rest of the booking entry 90 days after the appointment, or 90 days after the request expired or otherwise ended;
+- the staff and availability details your till sends us are replaced each time it sends new ones, and deleted if it has sent none for 90 days;
+- backup copies follow clause 9.4;
+- the service does not send messages to people who book.
 
 ## 4. Our duties as your processor
 
@@ -59,7 +75,7 @@ Version 1.0 (dpa-v1.0) · effective 2026-11-19
 
 4.3 **Security.** We take the measures that Article 32 requires, appropriate to the risk. The measures we use today are in Annex 2.
 
-4.4 **Help with people's requests.** If someone asks to see, correct, delete or move their data, or objects to its use, we help you answer, as far as we reasonably can. If they ask us directly, we pass the request to you and don't answer it ourselves unless you ask us to.
+4.4 **Help with people's requests.** If someone asks to see, correct, delete or move their data, or objects to its use, we help you answer, as far as we reasonably can. If they ask us directly, we pass the request to you and don't answer it ourselves unless you ask us to. For online bookings, the service has no feature yet to show, correct or delete one person's booking details: if you need that to answer a request, ask us at support@universaltill.com and we help by hand, as far as we reasonably can. We cannot show or correct the sealed contact details by hand; they are removed automatically about a day after the appointment (clause 3.6).
 
 4.5 **Help with your other duties.** We help you, as far as we reasonably can and given the information we have, with security, personal data breach notifications, data protection impact assessments and prior consultation with a regulator (Articles 32 to 36).
 
@@ -127,7 +143,7 @@ Version 1.0 (dpa-v1.0) · effective 2026-11-19
 | Processor | TASK RUNNER TECHNOLOGY LTD (Universal Till) |
 | Subject matter and purpose | Providing the Universal Till cloud service (clause 3.1) |
 | Duration | Clause 3.2 |
-| Nature | Storage, sync, backup, display, sending by email, export and deletion |
+| Nature | Storage, sync, backup, display, sending by email, export and deletion; for online booking, also collecting bookings on a public page and limiting requests |
 | Data subjects | Clause 3.3 |
 | Personal data | Clause 3.4 |
 | Special categories | Not intended (clause 3.5) |
@@ -136,11 +152,12 @@ Version 1.0 (dpa-v1.0) · effective 2026-11-19
 
 - Data is encrypted in transit (TLS) between tills, browsers and our cloud.
 - Every request for your shop's data is checked against your shop, centrally, so one shop can't read another's.
-- Personal fields that we never need to search (such as invitees' email addresses) are sealed with a key that belongs to your shop. When we erase your shop's data we destroy that key, which makes the sealed copies, including those in backups, unreadable.
+- Personal fields that we never need to search (such as invitees' email addresses and the contact details of people who book online) are sealed with a key that belongs to your shop. When we erase your shop's data we destroy that key, which makes the sealed copies, including those in backups, unreadable.
 - We keep no readable staff PIN: a PIN set from my.universaltill.com is sealed to the till's own key.
 - Nightly database copies in Azure are written by a process that can create them but not change or delete them. Backups expire automatically (clause 9.4).
 - Access to production systems is limited to the people who run the service.
 - Service logs are kept for 14 days.
+- The online booking page limits how many requests one network address can make, and keeps those counts in memory only.
 - Your tills keep working offline, so an outage of our cloud doesn't stop you trading or lose the data on your till.
 
 ## Annex 3. Sub-processors
