@@ -136,7 +136,9 @@ test.describe("live-payments legal pages", () => {
     await page.goto("/en-gb/legal/app-privacy/");
     await expect(page.locator("h1")).toHaveText("Privacy notice for the Universal Till apps");
     const body = await page.locator("article").innerText();
-    expect(body).toContain("Version 1.4");
+    expect(body).toContain("Version 1.5");
+    // A problem report also carries the last steps, ticked by default (ut-docs#8757).
+    expect(body).toContain("and, unless you untick it, the last steps taken on the till.");
     expect(body).toContain("11442274");
     expect(body).toContain("ZC263752");
     await expect(page.locator('article a[href*="ico.org.uk"]').first()).toBeVisible();
