@@ -194,6 +194,21 @@ test.describe("live-payments legal pages", () => {
     await expect(page.locator('article a[href="/en-gb/legal/app-privacy/"]')).toHaveCount(1);
   });
 
+  test("the notices and the DPA name the shop's support partner as a reader of problem reports (ut-docs#8757)", async ({ page }) => {
+    for (const [path, want] of [
+      ["/en-gb/legal/privacy/", ["your shop's support partner can read the problem reports", "the recent logs and steps the till adds by itself", "Your shop's support partner, if it has one", "A partner you connect later", "If your shop moves to another organisation"]],
+      ["/en-gb/legal/app-privacy/", ["Who reads it.", "what the till adds by itself: its recent warning and error logs and the last steps taken on it", "your shop's support partner, if your shop has one now or later", "A partner your shop connects later can also read", "as our staff corrected it", "If your shop moves to another organisation"]],
+      ["/en-gb/legal/dpa/", ["5.5 Your support partner.", "the recent logs and steps the till adds by itself", "only reports sent after your till showed the sender", "A partner you connect later", "as our staff corrected it", "If your shop moves to another organisation"]],
+    ]) {
+      await page.goto(path);
+      const body = (await page.locator("article").innerText()).replace(/\u2019/g, "'");
+      for (const text of want) expect(body).toContain(text);
+      // We cannot see what a partner does with what it read, so we do not promise it.
+      expect(body).not.toContain("only to help your shop");
+      expect(body).not.toContain("everything you put in the report");
+    }
+  });
+
   test("marketplace publisher terms and content guidelines are published, in force, with no draft marker (ut-docs#6400)", async ({ page }) => {
     await page.goto("/en-gb/legal/marketplace-terms/");
     await expect(page.locator("h1")).toHaveText("Marketplace publisher terms");
