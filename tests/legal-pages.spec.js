@@ -196,13 +196,15 @@ test.describe("live-payments legal pages", () => {
 
   test("the notices and the DPA name the shop's support partner as a reader of problem reports (ut-docs#8757)", async ({ page }) => {
     for (const [path, want] of [
-      ["/en-gb/legal/privacy/", ["your shop's support partner can read the problem reports", "Your shop's support partner, if it has one"]],
-      ["/en-gb/legal/app-privacy/", ["Who reads it.", "your shop's support partner, if your shop has one now or later"]],
-      ["/en-gb/legal/dpa/", ["5.5 Your support partner.", "only reports sent after your till showed the sender"]],
+      ["/en-gb/legal/privacy/", ["your shop's support partner can read the problem reports", "Your shop's support partner, if it has one", "A partner you connect later", "If your shop moves to another organisation"]],
+      ["/en-gb/legal/app-privacy/", ["Who reads it.", "your shop's support partner, if your shop has one now or later", "A partner your shop connects later can also read", "as our staff corrected it", "If your shop moves to another organisation"]],
+      ["/en-gb/legal/dpa/", ["5.5 Your support partner.", "only reports sent after your till showed the sender", "A partner you connect later", "as our staff corrected it", "If your shop moves to another organisation"]],
     ]) {
       await page.goto(path);
       const body = (await page.locator("article").innerText()).replace(/\u2019/g, "'");
       for (const text of want) expect(body).toContain(text);
+      // We cannot see what a partner does with what it read, so we do not promise it.
+      expect(body).not.toContain("only to help your shop");
     }
   });
 
