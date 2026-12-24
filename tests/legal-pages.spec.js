@@ -245,6 +245,41 @@ test.describe("live-payments legal pages", () => {
     }
   });
 
+  test("report library terms are published, in force, with no draft marker (ut-docs#5385)", async ({ page }) => {
+    await page.goto("/en-gb/legal/report-library-terms/");
+    await expect(page.locator("h1")).toHaveText("Report library terms");
+    const body = await page.locator("article").innerText();
+    expect(body).toContain("Version 1.0 (report-library-terms-v1.0)");
+    expect(body).toContain("effective 2026-12-24");
+    for (const h of ["What sharing does", "What you confirm", "Your rights and the licence you give", "Taking a report back, and removal by us", "What we record about you", "Liability and claims", "If you add a report from the library", "Changes, law and disputes"]) {
+      await expect(page.locator("h2", { hasText: h })).toBeVisible();
+    }
+    expect(body).toContain("law of England and Wales");
+    expect(body).toContain("support@universaltill.com");
+    for (const slug of ["impressum", "merchant-terms", "marketplace-terms", "marketplace-content-guidelines", "privacy"]) {
+      await expect(page.locator(`article a[href="/en-gb/legal/${slug}/"]`).first()).toBeVisible();
+    }
+    for (const re of [/draft/i, /placeholder/i, /owner to (confirm|decide)/i, /open (legal )?question/i, /\bTODO\b|\bTBD\b|\bTBC\b|\bXX+\b/, /[\[\]{}<>]/]) {
+      expect(body, `must not match ${re}`).not.toMatch(re);
+    }
+  });
+
+  test("report library terms have a chrome-less in-app view and an English fallback in other locales (ut-docs#5385)", async ({ page }) => {
+    await page.goto("/en-gb/app/legal/report-library-terms/");
+    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.locator(".nav-actions")).toHaveCount(0);
+    await page.goto("/de-de/legal/report-library-terms/");
+    await expect(page.locator("h1")).toHaveText("Report library terms");
+    await expect(page.locator("[data-legal-english]")).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en-gb\/legal\/report-library-terms\/$/);
+  });
+
+  test("the unprefixed report library terms path redirects to the English page (ut-docs#5385)", async () => {
+    const cfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "site/staticwebapp.config.json"), "utf8"));
+    const r = cfg.routes.find((x) => x.route === "/legal/report-library-terms");
+    expect(r).toMatchObject({ redirect: "/en-gb/legal/report-library-terms/", statusCode: 301 });
+  });
+
   test("universaltill.com/privacy, printed in the till notices, reaches the app privacy notice (ut-docs#7716 H1)", async () => {
     const cfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "site/staticwebapp.config.json"), "utf8"));
     const r = cfg.routes.find((x) => x.route === "/privacy");
