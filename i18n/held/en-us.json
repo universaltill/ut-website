@@ -12,7 +12,7 @@
   "wiz.r.archive": "The cloud archive keeps your receipts and reports for longer on higher plans. On every plan you can export them and keep them yourself.",
   "wiz.hw.need": "Our own hardware shop is not open yet. A do-it-yourself till can run on a Raspberry Pi or an old PC you already have.",
   "faq.a4": "A Raspberry Pi, an old PC or laptop, a mini-PC or a proper touch terminal — there are downloads for Windows, macOS, Linux, Raspberry Pi and Android. The iPhone and iPad apps are in internal testing (not on the App Store yet).",
-  "faq.a2": "Yes. The till itself is free forever on your own hardware: open source under the MIT license, no monthly fee for the core. Paid cloud plans are available in the United States once US billing opens. Card payments carry your card provider's own fees.",
+  "faq.a2": "Yes. The till itself is free on your own hardware: open source under the MIT license, no monthly fee for the core. Paid cloud plans are available in the United States once US billing opens. Card payments carry your card provider's own fees.",
   "hero.lede": "The till that never stops selling, runs on the hardware you already have, and costs nothing to start. No card-machine tie-in.",
   "start.lede": "Pick a device, install one small app, and follow the setup wizard. If you can use a phone, you can run your till — no technical setup.",
   "why.exit.d": "Take all your data with you, free, any time. The free Local plan has no fee and no term.",
