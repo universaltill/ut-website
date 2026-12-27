@@ -131,3 +131,38 @@ test.describe("download page: Android per-ABI APK (ut-docs#1541)", () => {
     await expect(page.locator('a[data-dl="android-armv7"]')).toHaveAttribute("href", GH + "unitill-pos_9.9.9_android.apk");
   });
 });
+
+// ut-docs#8981: v0.46.3 was published before its Mac file was built. The Mac
+// button keeps working with the version that has one, and the page says so.
+const MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+test.describe("download page: a file the newest release does not have yet (ut-docs#8981)", () => {
+  const manifest = { version: "9.9.9", downloads: {}, versions: { darwin_dmg: "9.9.7", darwin_arm64: "9.9.9", windows_setup: "9.9.9" } };
+  const mac = (names) => ({ ua: MAC_UA, platform: "MacIntel", uaDataPlatform: "macOS", uaDataArchitecture: "arm", maxTouchPoints: 0, release: release(names) });
+  const macCard = (page) => page.locator(".dl-card", { has: page.locator('[data-dl="macapp"]') });
+
+  test("Mac: the link stays on the older file and its real version is shown", async ({ page }) => {
+    await page.route("**/downloads/latest.json", (r) => r.fulfill({ json: manifest }));
+    await gotoWithOverrides(page, mac(["unitill-pos_9.9.9_darwin_arm64.tar.gz", "unitill-pos-setup-9.9.9.exe"]));
+    await expect(page.locator("#dl-version")).toHaveText("Latest version: 9.9.9");
+    await expect(page.locator("#primary-link")).toHaveAttribute("href", "/downloads/unitill-pos-macOS-arm64.dmg");
+    await expect(page.locator("#primary-version")).toHaveText("Version: 9.9.7");
+    await expect(macCard(page).locator("[data-dl-version]")).toHaveText(["Version: 9.9.7"]);
+    await expect(page.locator("[data-dl-version]")).toHaveCount(1);
+  });
+
+  test("nothing extra when the release has the file", async ({ page }) => {
+    await page.route("**/downloads/latest.json", (r) => r.fulfill({ json: { version: "9.9.9", versions: {} } }));
+    await gotoWithOverrides(page, mac(["unitill-pos-9.9.9-macOS-arm64.dmg", "unitill-pos_9.9.9_darwin_arm64.tar.gz"]));
+    await expect(page.locator("#primary-link")).toHaveAttribute("href", GH + "unitill-pos-9.9.9-macOS-arm64.dmg");
+    await expect(page.locator("#primary-version")).toBeHidden();
+    await expect(macCard(page).locator("[data-dl-version]")).toHaveCount(0);
+  });
+
+  test("no manifest: the links still work and no version is made up", async ({ page }) => {
+    await page.route("**/downloads/latest.json", (r) => r.fulfill({ status: 404, body: "" }));
+    await gotoWithOverrides(page, mac(["unitill-pos_9.9.9_darwin_arm64.tar.gz"]));
+    await expect(page.locator("#dl-version")).toHaveText("Latest version: 9.9.9");
+    await expect(page.locator("#primary-link")).toHaveAttribute("href", "/downloads/unitill-pos-macOS-arm64.dmg");
+    await expect(page.locator("[data-dl-version]")).toHaveCount(0);
+  });
+});

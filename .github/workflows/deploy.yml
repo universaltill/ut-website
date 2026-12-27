@@ -24,6 +24,7 @@ jobs:
     outputs:
       should_deploy: ${{ steps.stale.outputs.should_deploy }}
     steps:
+      - uses: actions/checkout@v7
       - id: stale
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -35,7 +36,8 @@ jobs:
             exit 0
           fi
           LATEST=$(gh release view --repo universaltill/universal-till --json tagName --jq '.tagName' | sed 's/^v//')
-          LIVE=$(curl -fsS --max-time 20 https://www.universaltill.com/downloads/latest.json | jq -r '.version // "none"')
+          curl -fsS --max-time 20 https://www.universaltill.com/downloads/latest.json > /tmp/live.json
+          LIVE=$(jq -r '.version // "none"' /tmp/live.json)
           echo "newest release: ${LATEST:-unknown} · site links point at: ${LIVE}" >> "$GITHUB_STEP_SUMMARY"
           # Fail closed on an unreadable release: a missing answer must not
           # look like "up to date" and silently stop refreshing the site.
@@ -43,12 +45,16 @@ jobs:
             echo "::error::could not read the newest release — refusing to conclude the site is current"
             exit 1
           fi
-          if [ "$LIVE" = "$LATEST" ]; then
+          # Also true when a file the newest release lacked has arrived since
+          # (the Mac file is attached after publishing, ut-docs#8981).
+          gh release view "v$LATEST" --repo universaltill/universal-till --json assets --jq '.assets[].name' > /tmp/assets.txt
+          STALE=$(bash scripts/downloads-stale.sh /tmp/live.json "$LATEST" /tmp/assets.txt)
+          if [ "$STALE" = false ]; then
             echo "should_deploy=false" >> "$GITHUB_OUTPUT"
             echo "site is current — nothing to do" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "should_deploy=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::site serves ${LIVE}, newest release is ${LATEST} — redeploying (ut-docs#1503)"
+            echo "::notice::site serves ${LIVE}, newest release is ${LATEST}, or one of its files has arrived — redeploying (ut-docs#1503, #8981)"
           fi
 
   deploy:
@@ -79,7 +85,11 @@ jobs:
           mkdir -p site/downloads
           VER=$(gh release view --repo universaltill/universal-till --json tagName --jq '.tagName' 2>/dev/null | sed 's/^v//')
           if [ -n "$VER" ] && gh release view "v$VER" --repo universaltill/universal-till --json assets --jq '.assets[].name' > /tmp/assets.txt 2>/dev/null; then
-            bash scripts/download-redirects.sh "$VER" /tmp/assets.txt site
+            # Earlier releases, newest first: a file this one does not have
+            # yet keeps its link to the newest version that has it (ut-docs#8981).
+            gh api "repos/universaltill/universal-till/releases?per_page=30" \
+              --jq '.[] | select(.draft or .prerelease | not) | (.tag_name | ltrimstr("v")) as $v | .assets[] | [$v, .name] | @tsv' > /tmp/older.tsv
+            bash scripts/download-redirects.sh "$VER" /tmp/assets.txt site /tmp/older.tsv
           else
             echo '{"version":null}' > site/downloads/latest.json
             echo "no release found — download page ships, manifest empty"

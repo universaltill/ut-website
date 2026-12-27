@@ -46,6 +46,7 @@
       <div class="dl-os" id="primary-os">—</div>
       <a class="btn primary big" id="primary-link" href="#" data-i18n="dl.primary">Download</a>
       <p class="dl-note" id="primary-note"></p>
+      <p class="dl-note" id="primary-version" hidden></p>
     </div>
 
     <p class="section-sub" data-i18n="dl.others" style="margin-top:2rem">All downloads</p>
@@ -141,6 +142,12 @@
   // A release cut before the per-ABI split has only the universal APK,
   // which runs on both ABIs — use it rather than leave a link dead.
   var FALLBACK = { "android-arm64": "android", "android-armv7": "android" };
+  // The same files in /downloads/latest.json (scripts/lib/download-entries.sh).
+  var MANIFEST = {
+    "wininstaller": "windows_setup", "win": "windows_amd64", "macapp": "darwin_dmg", "mac": "darwin_arm64",
+    "pi": "linux_arm64_deb", "lx64deb": "linux_amd64_deb", "lx64tar": "linux_amd64_tar", "lxarm": "linux_arm64_tar",
+    "android-arm64": "android_arm64", "android-armv7": "android_armv7", "android": "android"
+  };
   // Guess the visitor's OS for the primary card. osKey/noteKey are i18n
   // keys (resolved once translations are available); os/note are the
   // English fallback text used if the i18n dict is somehow unavailable —
@@ -182,6 +189,28 @@
 
     var best = detect();
     // link elements keyed by SUFFIX key (data-dl attr on each anchor)
+    // Files the newest release does not have yet (the Mac file is added after a
+    // release is published, ut-docs#8981): their link gives an older version,
+    // and the page says which.
+    var olderVersion = {};
+    function versionText(k) { return t("dl.version.file", "Version: ") + olderVersion[k]; }
+    function showOlderVersions(missing, latest) {
+      return fetch("/downloads/latest.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+        missing.forEach(function (k) {
+          var v = m && m.versions && m.versions[MANIFEST[k]];
+          if (!v || v === latest) return;
+          olderVersion[k] = v;
+          document.querySelectorAll('a[data-dl="' + k + '"]').forEach(function (a) {
+            var p = document.createElement("p");
+            p.className = "muted"; p.setAttribute("data-dl-version", k);
+            p.style.cssText = "margin:0;font-size:.88rem";
+            p.textContent = versionText(k);
+            a.insertAdjacentElement("afterend", p);
+          });
+        });
+        if (best && olderVersion[best.key]) setPrimary(currentHrefFor);
+      });
+    }
     var currentHrefFor = null; // remembers the last upgrade (mirror vs live API) so the Client Hints re-detect below can re-render with it
     function setPrimary(hrefFor) {
       if (!best) return;
@@ -191,6 +220,9 @@
       a.setAttribute("href", hrefFor(best.key)); a.setAttribute("download", "");
       document.getElementById("primary-note").textContent = t(best.noteKey, best.note);
       document.getElementById("primary").style.display = "block";
+      var v = document.getElementById("primary-version");
+      v.hidden = !olderVersion[best.key];
+      v.textContent = v.hidden ? "" : versionText(best.key);
     }
     // Fallback until the live API (below) answers: stable /downloads/ paths,
     // each a 302 to the current release's asset on GitHub (written by the
@@ -285,6 +317,8 @@
           if (url) a.setAttribute("href", url);
         });
         if (byKey[best && best.key]) setPrimary(function (k) { return byKey[k]; });
+        var missing = Object.keys(SUFFIX).filter(function (k) { return !byKey[k]; });
+        if (missing.length) showOlderVersions(missing, (rel.tag_name || "").replace(/^v/, "")).catch(function () { /* links work without it */ });
         if (rel.tag_name) document.getElementById("dl-version").textContent =
           t("dl.version.prefix", "Latest version: ") + rel.tag_name.replace(/^v/, "");
       })

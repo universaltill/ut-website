@@ -28,3 +28,12 @@ test("the deploy job queues one at a time, never cancelled", () => {
 test("no pull_request trigger (the IndexNow log cache is written by the deploy only)", () => {
   assert.doesNotMatch(block("on:", 0), /pull_request/);
 });
+
+// ut-docs#8981: v0.46.3 came out before its Mac file. Comparing versions alone
+// would count the site as current and never pick the file up.
+test("the hourly check asks downloads-stale.sh, and the deploy knows the older releases", () => {
+  const check = block("  check:", 2), deploy = block("  deploy:", 2);
+  assert.match(check, /uses: actions\/checkout@/);
+  assert.match(check, /bash scripts\/downloads-stale\.sh /);
+  assert.match(deploy, /bash scripts\/download-redirects\.sh "\$VER" \S+ site \S+/);
+});

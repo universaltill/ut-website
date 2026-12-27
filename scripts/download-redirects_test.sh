@@ -58,4 +58,49 @@ echo '{"routes":[]}' > "$cfg"
 bash "$here/download-redirects.sh" 9.9.9 "$tmp/assets4" "$site" >/dev/null
 [ "$(jq '[.routes[]|select(.route|test("android"))]|length' "$cfg")" = 0 ] || fail "no android asset -> no android routes"
 [ "$(jq -r .downloads.android_armv7 "$site/downloads/latest.json")" = null ] || fail "no android asset -> null armv7"
+
+# ut-docs#8981: v0.46.3 was published before its Mac file was built. A file
+# the newest release lacks keeps its link to the newest version that has it;
+# latest.json says which version each link really gives.
+grep -v 'dmg' "$tmp/assets" > "$tmp/assets5"; rm -rf "$site/downloads"
+printf '%s\t%s\n' 9.9.8 unitill-pos_9.9.8_linux_amd64.deb \
+  9.9.7 unitill-pos-9.9.7-macOS-arm64.dmg 9.9.7 unitill-pos_9.9.7_linux_amd64.deb \
+  9.9.6 unitill-pos-9.9.6-macOS-arm64.dmg > "$tmp/older"
+echo '{"routes":[]}' > "$cfg"
+bash "$here/download-redirects.sh" 9.9.9 "$tmp/assets5" "$site" "$tmp/older" >/dev/null
+old="https://github.com/universaltill/universal-till/releases/download/v9.9.7/unitill-pos-9.9.7-macOS-arm64.dmg"
+r=$(jq -r '.routes[]|select(.route=="/downloads/unitill-pos-macOS-arm64.dmg")|"\(.redirect) \(.statusCode)"' "$cfg")
+[ "$r" = "$old 302" ] || fail "a missing .dmg must keep the newest version that has it, got '$r'"
+[ "$(jq -r .downloads.darwin_dmg "$m")" = "$old" ] || fail "manifest must name the older .dmg"
+[ "$(jq -r .version "$m")" = 9.9.9 ] || fail "manifest version stays the newest release"
+[ "$(jq -r .versions.darwin_dmg "$m")" = 9.9.7 ] || fail "manifest must say the .dmg is 9.9.7"
+[ "$(jq -r .versions.linux_amd64_deb "$m")" = 9.9.9 ] || fail "a file the release has is never taken from an older one"
+# the same release's universal apk beats an older release's own-ABI one
+grep -v 'android-' "$tmp/assets" > "$tmp/assets6"; rm -rf "$site/downloads"
+printf '%s\t%s\n' 9.9.8 unitill-pos_9.9.8_android-arm64.apk > "$tmp/older2"
+echo '{"routes":[]}' > "$cfg"
+bash "$here/download-redirects.sh" 9.9.9 "$tmp/assets6" "$site" "$tmp/older2" >/dev/null
+[ "$(jq -r .downloads.android_arm64 "$m")" = "$gh/unitill-pos_9.9.9_android.apk" ] || fail "same release's universal apk first"
+# in no release at all: no link, no version
+grep -v 'windows_amd64' "$tmp/assets" > "$tmp/assets7"; rm -rf "$site/downloads"
+echo '{"routes":[]}' > "$cfg"
+bash "$here/download-redirects.sh" 9.9.9 "$tmp/assets7" "$site" "$tmp/older" >/dev/null
+[ "$(jq -r '"\(.downloads.windows_amd64) \(.versions.windows_amd64)"' "$m")" = "null null" ] || fail "in no release: null"
+
+# downloads-stale.sh: does the hourly job have to deploy?
+stale() { bash "$here/downloads-stale.sh" "$tmp/live.json" "$1" "$2"; }
+echo '{"version":"9.9.9","versions":{"darwin_dmg":"9.9.7","linux_amd64_deb":"9.9.9"}}' > "$tmp/live.json"
+[ "$(stale 9.9.9 "$tmp/assets5")" = false ] || fail "the .dmg is still missing: nothing to deploy yet"
+[ "$(stale 9.9.9 "$tmp/assets")" = true ] || fail "the .dmg has arrived: deploy"
+[ "$(stale 9.9.10 "$tmp/assets")" = true ] || fail "a newer release: deploy"
+echo '{"version":"9.9.9","versions":{"darwin_dmg":null}}' > "$tmp/live.json"
+[ "$(stale 9.9.9 "$tmp/assets")" = true ] || fail "a link that was dead gets its file: deploy"
+echo '{"version":"9.9.9","versions":{"darwin_dmg":"9.9.9","android_arm64":"9.9.9"}}' > "$tmp/live.json"
+[ "$(stale 9.9.9 "$tmp/assets")" = false ] || fail "all links current: no deploy"
+# a site from before this field: judged by its links
+echo '{"version":"9.9.9","downloads":{"darwin_dmg":null,"android":"x"}}' > "$tmp/live.json"
+[ "$(stale 9.9.9 "$tmp/assets5")" = false ] || fail "old manifest, .dmg still missing"
+[ "$(stale 9.9.9 "$tmp/assets")" = true ] || fail "old manifest with a dead .dmg link, file has arrived: deploy"
+echo 'not json' > "$tmp/live.json"
+[ "$(stale 9.9.9 "$tmp/assets")" = true ] || fail "an unreadable manifest: deploy"
 echo "download-redirects: all tests passed"

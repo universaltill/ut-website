@@ -433,6 +433,7 @@
   "dl.note.pi": "64-bit Raspberry Pi OS or ARM Linux",
   "dl.note.pi.hints": "64-bit Raspberry Pi OS or ARM Linux (detected via Client Hints)",
   "dl.note.linux64": "Debian / Ubuntu, 64-bit",
+  "dl.version.file": "Version: ",
   "dl.version.prefix": "Latest version: ",
   "meta.android-till.title": "Android till app: free EPOS for tablets — Universal Till",
   "meta.android-till.desc": "Turn an Android tablet into a till. Universal Till is a free, open-source EPOS app for Android 7.0 and newer that keeps selling with no internet.",
