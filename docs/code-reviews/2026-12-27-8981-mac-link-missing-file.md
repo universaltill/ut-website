@@ -28,3 +28,18 @@ now, not again right after it, and deploy once the Mac file is listed.
 
 **Limits.** Drafts and pre-releases are never used. The last 30 releases are
 searched. The hourly check job now checks out the repository (read only).
+
+## Follow-up (review of PR 136)
+
+- **M1 (medium).** The "older" file could come from a newer release that was
+  taken back. Only versions below the newest release are used now, highest
+  first, whatever the order of the list.
+- **L1, L2.** The hourly check compares the file each link gives with the file
+  it would give after a deploy. That covers an Android file that arrives later
+  and a manifest that does not name its links.
+- **L3.** Only files whose upload is complete count, in both jobs.
+- **L4.** When GitHub does not answer the visitor's browser, the page still
+  marks the older file, from `latest.json`.
+- **L5.** The comment in `deploy.yml` now says when the deploy stops.
+
+Tests red first, L4 against the page of PR 136 with its own security hash.

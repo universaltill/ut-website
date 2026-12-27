@@ -75,6 +75,13 @@ r=$(jq -r '.routes[]|select(.route=="/downloads/unitill-pos-macOS-arm64.dmg")|"\
 [ "$(jq -r .version "$m")" = 9.9.9 ] || fail "manifest version stays the newest release"
 [ "$(jq -r .versions.darwin_dmg "$m")" = 9.9.7 ] || fail "manifest must say the .dmg is 9.9.7"
 [ "$(jq -r .versions.linux_amd64_deb "$m")" = 9.9.9 ] || fail "a file the release has is never taken from an older one"
+# "older" also lists a newer release that was taken back: never use that one,
+# and the highest lower version wins whatever the order of the list
+printf '%s\t%s\n' 9.9.10 unitill-pos-9.9.10-macOS-arm64.dmg 9.9.7 unitill-pos-9.9.7-macOS-arm64.dmg \
+  9.9.8 unitill-pos-9.9.8-macOS-arm64.dmg > "$tmp/older3"
+rm -rf "$site/downloads"; echo '{"routes":[]}' > "$cfg"
+bash "$here/download-redirects.sh" 9.9.9 "$tmp/assets5" "$site" "$tmp/older3" >/dev/null
+[ "$(jq -r .versions.darwin_dmg "$m")" = 9.9.8 ] || fail "want the newest version below 9.9.9, got $(jq -r .versions.darwin_dmg "$m")"
 # the same release's universal apk beats an older release's own-ABI one
 grep -v 'android-' "$tmp/assets" > "$tmp/assets6"; rm -rf "$site/downloads"
 printf '%s\t%s\n' 9.9.8 unitill-pos_9.9.8_android-arm64.apk > "$tmp/older2"
@@ -87,20 +94,29 @@ echo '{"routes":[]}' > "$cfg"
 bash "$here/download-redirects.sh" 9.9.9 "$tmp/assets7" "$site" "$tmp/older" >/dev/null
 [ "$(jq -r '"\(.downloads.windows_amd64) \(.versions.windows_amd64)"' "$m")" = "null null" ] || fail "in no release: null"
 
-# downloads-stale.sh: does the hourly job have to deploy?
+# downloads-stale.sh: does the hourly job have to deploy? "live" is what a
+# deploy with the given files writes.
 stale() { bash "$here/downloads-stale.sh" "$tmp/live.json" "$1" "$2"; }
-echo '{"version":"9.9.9","versions":{"darwin_dmg":"9.9.7","linux_amd64_deb":"9.9.9"}}' > "$tmp/live.json"
+live() { # <assets> [older]
+  rm -rf "$site/downloads"; echo '{"routes":[]}' > "$cfg"
+  bash "$here/download-redirects.sh" 9.9.9 "$1" "$site" "${2:-/dev/null}" >/dev/null; cp "$m" "$tmp/live.json"
+}
+live "$tmp/assets5" "$tmp/older"
 [ "$(stale 9.9.9 "$tmp/assets5")" = false ] || fail "the .dmg is still missing: nothing to deploy yet"
 [ "$(stale 9.9.9 "$tmp/assets")" = true ] || fail "the .dmg has arrived: deploy"
-[ "$(stale 9.9.10 "$tmp/assets")" = true ] || fail "a newer release: deploy"
-echo '{"version":"9.9.9","versions":{"darwin_dmg":null}}' > "$tmp/live.json"
+live "$tmp/assets5"
 [ "$(stale 9.9.9 "$tmp/assets")" = true ] || fail "a link that was dead gets its file: deploy"
-echo '{"version":"9.9.9","versions":{"darwin_dmg":"9.9.9","android_arm64":"9.9.9"}}' > "$tmp/live.json"
-[ "$(stale 9.9.9 "$tmp/assets")" = false ] || fail "all links current: no deploy"
-# a site from before this field: judged by its links
-echo '{"version":"9.9.9","downloads":{"darwin_dmg":null,"android":"x"}}' > "$tmp/live.json"
+jq 'del(.versions)' "$tmp/live.json" > "$tmp/l" && mv "$tmp/l" "$tmp/live.json" # a site from before "versions"
 [ "$(stale 9.9.9 "$tmp/assets5")" = false ] || fail "old manifest, .dmg still missing"
 [ "$(stale 9.9.9 "$tmp/assets")" = true ] || fail "old manifest with a dead .dmg link, file has arrived: deploy"
+live "$tmp/assets3"
+[ "$(stale 9.9.9 "$tmp/assets3")" = false ] || fail "universal apk for all: nothing to deploy"
+[ "$(stale 9.9.9 "$tmp/assets")" = true ] || fail "the per-ABI apks have arrived: deploy"
+live "$tmp/assets"
+[ "$(stale 9.9.9 "$tmp/assets")" = false ] || fail "all links current: no deploy"
+[ "$(stale 9.9.10 "$tmp/assets")" = true ] || fail "a newer release: deploy"
+echo '{"version":"9.9.9"}' > "$tmp/live.json"
+[ "$(stale 9.9.9 "$tmp/assets")" = true ] || fail "a manifest that does not say what its links give: deploy"
 echo 'not json' > "$tmp/live.json"
 [ "$(stale 9.9.9 "$tmp/assets")" = true ] || fail "an unreadable manifest: deploy"
 echo "download-redirects: all tests passed"

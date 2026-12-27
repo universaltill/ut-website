@@ -198,7 +198,7 @@
       return fetch("/downloads/latest.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
         missing.forEach(function (k) {
           var v = m && m.versions && m.versions[MANIFEST[k]];
-          if (!v || v === latest) return;
+          if (!v || v === (latest || m.version)) return;
           olderVersion[k] = v;
           document.querySelectorAll('a[data-dl="' + k + '"]').forEach(function (a) {
             var p = document.createElement("p");
@@ -303,7 +303,7 @@
       { headers: { "Accept": "application/vnd.github+json" } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (rel) {
-        if (!rel || !rel.assets) return;
+        if (!rel || !rel.assets) throw new Error("no answer");
         var byKey = {};
         Object.keys(SUFFIX).forEach(function (k) {
           var a = rel.assets.find(function (x) { return x.name.indexOf(SUFFIX[k]) !== -1; });
@@ -322,7 +322,9 @@
         if (rel.tag_name) document.getElementById("dl-version").textContent =
           t("dl.version.prefix", "Latest version: ") + rel.tag_name.replace(/^v/, "");
       })
-      .catch(function () { /* keep the mirror fallback */ });
+      .catch(function () { // keep the /downloads/ links; still say which one is older
+        showOlderVersions(Object.keys(SUFFIX)).catch(function () { /* links work without it */ });
+      });
   });
 </script>
 </body>

@@ -13,13 +13,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/download-entries.sh"
 [ "$(jq -r '.version // "none"' "$live" 2>/dev/null)" = "$ver" ] || { echo true; exit 0; }
 entries=$(download_entries "$ver")
 while IFS='|' read -r key _ asset fallback; do
-  # The version the live link gives. A manifest without "versions" (before
-  # ut-docs#8981) only ever linked its own version, or nothing.
-  has=$(jq -r --arg k "$key" 'if has("versions") then .versions else (.downloads // {} | map_values(if . then "own" else null end)) end
-    | if has($k) then .[$k] // "none" else "unknown" end' "$live")
-  case "$has" in "$ver" | own | unknown) continue ;; esac
-  if grep -qxF "$asset" "$assets" || { [ -n "$fallback" ] && grep -qxF "$fallback" "$assets"; }; then
-    echo true; exit 0
-  fi
+  # The file this link would give after a deploy, against the one it gives.
+  grep -qxF "$asset" "$assets" || asset=$fallback
+  if [ -z "$asset" ] || ! grep -qxF "$asset" "$assets"; then continue; fi
+  has=$(jq -r --arg k "$key" '.downloads[$k] // ""' "$live")
+  [ "${has##*/}" = "$asset" ] || { echo true; exit 0; }
 done <<<"$entries"
 echo false
