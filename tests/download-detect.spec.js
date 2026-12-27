@@ -158,6 +158,14 @@ test.describe("download page: a file the newest release does not have yet (ut-do
     await expect(macCard(page).locator("[data-dl-version]")).toHaveCount(0);
   });
 
+  test("GitHub does not answer: the older file is still marked", async ({ page }) => {
+    await page.route("**/downloads/latest.json", (r) => r.fulfill({ json: manifest }));
+    await gotoWithOverrides(page, { ...mac([]), release: null });
+    await expect(page.locator("#primary-link")).toHaveAttribute("href", "/downloads/unitill-pos-macOS-arm64.dmg");
+    await expect(page.locator("#primary-version")).toHaveText("Version: 9.9.7");
+    await expect(page.locator("[data-dl-version]")).toHaveCount(1);
+  });
+
   test("no manifest: the links still work and no version is made up", async ({ page }) => {
     await page.route("**/downloads/latest.json", (r) => r.fulfill({ status: 404, body: "" }));
     await gotoWithOverrides(page, mac(["unitill-pos_9.9.9_darwin_arm64.tar.gz"]));

@@ -47,7 +47,7 @@ jobs:
           fi
           # Also true when a file the newest release lacked has arrived since
           # (the Mac file is attached after publishing, ut-docs#8981).
-          gh release view "v$LATEST" --repo universaltill/universal-till --json assets --jq '.assets[].name' > /tmp/assets.txt
+          gh release view "v$LATEST" --repo universaltill/universal-till --json assets --jq '.assets[] | select(.state == "uploaded") | .name' > /tmp/assets.txt
           STALE=$(bash scripts/downloads-stale.sh /tmp/live.json "$LATEST" /tmp/assets.txt)
           if [ "$STALE" = false ]; then
             echo "should_deploy=false" >> "$GITHUB_OUTPUT"
@@ -77,18 +77,19 @@ jobs:
       # release asset (GitHub sends it as an attachment, so a click starts the
       # download) and latest.json lists the same URLs. Nothing is copied onto
       # the site — mirroring them outgrew the 250MB SWA cap (ut-docs#2486).
-      # Non-fatal if a release is missing (the download page still ships).
+      # Without any release the download page still ships. If GitHub does not
+      # answer for the earlier releases the deploy stops: better than dropping links.
       - name: Write download redirects + latest.json manifest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p site/downloads
           VER=$(gh release view --repo universaltill/universal-till --json tagName --jq '.tagName' 2>/dev/null | sed 's/^v//')
-          if [ -n "$VER" ] && gh release view "v$VER" --repo universaltill/universal-till --json assets --jq '.assets[].name' > /tmp/assets.txt 2>/dev/null; then
-            # Earlier releases, newest first: a file this one does not have
+          if [ -n "$VER" ] && gh release view "v$VER" --repo universaltill/universal-till --json assets --jq '.assets[] | select(.state == "uploaded") | .name' > /tmp/assets.txt 2>/dev/null; then
+            # All published releases: a file this one does not have
             # yet keeps its link to the newest version that has it (ut-docs#8981).
             gh api "repos/universaltill/universal-till/releases?per_page=30" \
-              --jq '.[] | select(.draft or .prerelease | not) | (.tag_name | ltrimstr("v")) as $v | .assets[] | [$v, .name] | @tsv' > /tmp/older.tsv
+              --jq '.[] | select(.draft or .prerelease | not) | (.tag_name | ltrimstr("v")) as $v | .assets[] | select(.state == "uploaded") | [$v, .name] | @tsv' > /tmp/older.tsv
             bash scripts/download-redirects.sh "$VER" /tmp/assets.txt site /tmp/older.tsv
           else
             echo '{"version":null}' > site/downloads/latest.json

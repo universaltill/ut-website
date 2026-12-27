@@ -10,7 +10,9 @@
 # latest.json's "versions" says which version each link gives (ut-docs#8981).
 #
 # usage: download-redirects.sh <version> <file-listing-release-asset-names> <site-dir> [<older>]
-# <older>: "version<TAB>asset name" lines of the earlier releases, newest first.
+# <older>: "version<TAB>asset name" lines of the published releases, any order.
+# Only versions below <version> are used: a newer release that was taken back
+# (an earlier one marked as latest again) must not come in through this door.
 set -euo pipefail
 ver=$1 assets=$2 site=$3 older=${4:-/dev/null}
 base="https://github.com/universaltill/universal-till/releases/download"
@@ -21,6 +23,9 @@ mkdir -p "$site/downloads"
 # shellcheck source=scripts/lib/download-entries.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/download-entries.sh"
 entries=$(download_entries "$ver")
+
+lower=$(mktemp); trap 'rm -f "$lower"' EXIT
+{ cat "$older"; printf '%s\tthis\n' "$ver"; } | sort -t $'\t' -k1,1Vr -s | awk -F '\t' -v v="$ver" 'seen && $1 != v; $1 == v {seen=1}' > "$lower"
 
 downloads='{}' versions='{}' routes='[]'
 while IFS='|' read -r key stable asset fallback; do
@@ -34,7 +39,7 @@ while IFS='|' read -r key stable asset fallback; do
       if [ -n "$v" ] && [ "$name" = "${asset//"$ver"/$v}" ]; then
         echo "older     $asset not in release, using $name"; from=$v asset=$name; break
       fi
-    done <"$older"
+    done <"$lower"
   fi
   if [ -z "$from" ]; then
     downloads=$(jq --arg k "$key" '.[$k]=null' <<<"$downloads"); versions=$(jq --arg k "$key" '.[$k]=null' <<<"$versions")

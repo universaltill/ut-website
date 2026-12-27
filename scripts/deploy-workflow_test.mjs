@@ -35,5 +35,8 @@ test("the hourly check asks downloads-stale.sh, and the deploy knows the older r
   const check = block("  check:", 2), deploy = block("  deploy:", 2);
   assert.match(check, /uses: actions\/checkout@/);
   assert.match(check, /bash scripts\/downloads-stale\.sh /);
+  // A file still being uploaded is listed but cannot be downloaded yet.
+  assert.match(check, /select\(\.state == "uploaded"\) \| \.name' > \/tmp\/assets\.txt/);
+  assert.equal(deploy.match(/select\(\.state == "uploaded"\)/g)?.length, 2);
   assert.match(deploy, /bash scripts\/download-redirects\.sh "\$VER" \S+ site \S+/);
 });
