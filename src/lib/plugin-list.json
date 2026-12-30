@@ -1,6 +1,7 @@
 [
   { "repo": "ut-plugin-payment-sumup", "branch": "main", "hasRelease": true },
   { "repo": "ut-plugin-payment-stripe", "branch": "main", "hasRelease": true },
+  { "repo": "ut-plugin-payment-teya", "branch": "main", "hasRelease": true },
   { "repo": "ut-plugin-payment-qrpay", "branch": "main", "hasRelease": true },
   { "repo": "ut-plugin-payment-demo", "branch": "main", "hasRelease": true },
   { "repo": "ut-plugin-faq", "branch": "main", "hasRelease": true },
