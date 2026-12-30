@@ -11,7 +11,7 @@ const WIDTHS = [480, 640, 768, 1024, 1280];
 test.describe("home-page screenshots are responsive", () => {
   test("each screenshot offers the 480w–1280w ladder plus the full original whose descriptors are true", async ({ page }) => {
     await page.goto("/en-gb");
-    const imgs = await page.$$eval("main img[src^='/images/'], section img[src^='/images/']", (els) =>
+    const imgs = await page.$$eval(":is(main, section) img[src^='/images/']:not([src^='/images/pay/'])", (els) => // company logos are drawings, not screenshots
       els.map((el) => ({ src: el.getAttribute("src"), srcset: el.getAttribute("srcset"), sizes: el.getAttribute("sizes"), width: Number(el.getAttribute("width")) })),
     );
     expect(imgs.length).toBeGreaterThan(8);
