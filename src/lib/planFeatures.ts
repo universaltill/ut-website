@@ -14,7 +14,8 @@
 //
 // A feature that is not live is NOT listed. The only exception is `soon`: things this
 // website already announces in its "Not yet" list (wiz.gap.*), and the shop's own website
-// (owner side, 2026-12-30: the switch is on, the addresses are not live). Their cells read "Coming".
+// (owner side, 2026-12-30: the switch is on, the addresses are not live), and the shared catalogue
+// and reports of Multi-location (proposed 2026-12-30: the cloud does not serve them yet). Their cells read "Coming".
 // The Playwright spec tests/pricing-page.spec.js pins both rules.
 
 /** Local, Local Plus, Shop, Pro, Multi-location. false = not included, true = included, a string = pricing.t.v.<string>. */
@@ -92,6 +93,8 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
     { id: 'archive', cells: ['local', 'years1', 'years2', 'yearsLegal', 'yearsLegal'], src: 'archive' },
     { id: 'catalogue', cells: FROM_SHOP, src: 'cap:cloud_manager', more: true },
     { id: 'locations', cells: ['loc1', 'loc1', 'loc1', 'loc1', 'locMulti'], src: 'locations' },
+    { id: 'sharedcatalogue', cells: [false, false, false, false, true], src: 'cap:central_catalog', soon: true },
+    { id: 'sharedreports', cells: [false, false, false, false, true], src: 'cap:consolidated_reporting', soon: true },
     { id: 'mobilesync', cells: FROM_PRO, src: 'ladder', soon: true },
   ] },
   { id: 'online', rows: [

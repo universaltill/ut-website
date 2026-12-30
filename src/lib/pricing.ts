@@ -136,10 +136,11 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
   // and table cannot disagree. A new thing is bold; where only the amount grows, the amount is bold.
   // A row that goes from "Basic" to full is left to the table: the rows next to it name what is more.
   const news = (p: string): string => {
-    // Multi-location keeps its own two sentences (the central catalogue, more than 20 people).
-    if (p === 'multi') return `<li><strong>${tx('pricing.f.multi.2')}</strong></li><li>${tx('pricing.f.multi.3').replace(num(MEMBERS.members20), (m) => `<strong>${m}</strong>`)}</li>`;
+    // Multi-location keeps its own two sentences (locations in one account, more than 20 people).
+    const coming = (ids: string[]) => ids.map((id) => `<li class="is-soon"><strong>${tx('pricing.t.' + id)}</strong> <span class="pt-soon">${tx('pricing.t.soon')}</span></li>`).join('');
+    if (p === 'multi') return `<li><strong>${tx('pricing.f.multi.2')}</strong></li><li>${tx('pricing.f.multi.3').replace(num(MEMBERS.members20), (m) => `<strong>${m}</strong>`)}</li>${coming(['sharedcatalogue', 'sharedreports'])}`;
     const i = (ALL_PLANS as readonly string[]).indexOf(p);
-    return added.filter((r) => !r.soon && r.cells[i] !== r.cells[i - 1] && !(r.cells[i] === true && r.cells[i - 1] !== false)).map((r) => {
+    return (p === 'pro' ? coming(['website', 'ordering']) : '') + added.filter((r) => !r.soon && r.cells[i] !== r.cells[i - 1] && !(r.cells[i] === true && r.cells[i - 1] !== false)).map((r) => {
       const c = r.cells[i];
       const name = tx('pricing.t.' + r.id);
       const value = c === true || (c === 'yearsLegal' && years == null) ? '' : cell(c, r);

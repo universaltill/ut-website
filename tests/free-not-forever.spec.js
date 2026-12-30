@@ -1,5 +1,5 @@
 // ut-docs#8732, owner decision 2026-12-24: the website promises "free", never
-// "free forever". "Never charged per till" stays. Follow-up of the legal text
+// "free forever". "Never charged per till" became "free for one main till" (proposed 2026-12-30). Follow-up of the legal text
 // batch of 2026-12-23 (ut-docs legal-reviews/2026-12-23-legal-text-batch.md).
 // File-level checks over every source the site is built from, in every locale:
 // the dictionaries (incl. held ones), the plain-HTML pages, the generated
@@ -57,7 +57,7 @@ test("no long-form content promises 'free forever'", () => {
   for (const f of walk("src/content", [".md", ".mdx"])) expect(read(f).match(FREE_FOREVER)?.[0] ?? null, f).toBeNull();
 });
 
-test("the three pricing keys say 'free', and 'never charged per till' stays", () => {
+test("the three pricing keys say 'free', and one main till is free with its connected tills", () => {
   const en = I18N["en-gb"];
   // ADR-0251 section 5: the free plan covers one recording till, so the qualifier stays.
   expect(en["cta.lede"]).toBe("Free for a single till. Download it today.");
@@ -66,10 +66,14 @@ test("the three pricing keys say 'free', and 'never charged per till' stays", ()
   expect(en["pluginspage.intro"]).toBe("Every plugin listed here is free, open source, and downloadable directly from GitHub — no account, no marketplace, no payment required. The marketplace (in the app) is a one-click convenience layer on top of the same public releases linked below. Universal Till may also offer separate paid official plugins in future — those just wouldn't appear on this page.");
   const us = JSON.parse(read("i18n/held/en-us.json"));
   expect(us["faq.a2"]).toMatch(/^Yes\. The till itself is free on your own hardware: open source under the MIT license, no monthly fee for the core\./);
-  // The owner kept this promise (ut-docs#8732).
-  expect(en["why.hardware.d"]).toContain("never charged per till.");
-  expect(en["pricing.lede"]).toContain("Our software is never charged per till.");
-  expect(read("src/pages/[...lang]/tour.astro")).toContain("Our software is never charged per till.");
+  // PROPOSED 2026-12-30 (ADR-0251 section 5), replaces "never charged per till" (ut-docs#8732).
+  const NEW = "Free for one main till, with as many connected tills as you like.";
+  expect(en["why.hardware.d"]).toContain(NEW);
+  expect(en["pricing.lede"]).toContain(NEW);
+  expect(en["free.body"]).toMatch(/all in the free plan, on one main till and as many connected tills as you like\.$/);
+  expect(en["wiz.r.multi"]).toBe("Several locations in one account.");
+  expect(read("src/pages/[...lang]/tour.astro")).toContain(NEW);
+  for (const f of ["i18n/en.json", "i18n/held/en-us.json", "site/index.html", "site/pricing.html", "src/pages/[...lang]/tour.astro"]) expect(read(f), f).not.toMatch(/(?:never )?charged per till/i);
   // Translator notes must not ask Weblate for the old promise.
   const meta = JSON.parse(read("i18n/en.meta.json"));
   for (const k of ["cta.lede", "faq.a2", "pluginspage.desc", "pluginspage.free"]) expect(JSON.stringify(meta[k]), k).not.toMatch(/forever/i);

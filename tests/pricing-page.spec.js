@@ -98,7 +98,7 @@ test.describe("/pricing: prices come from the data, in the raw HTML", () => {
     expect(de.indexOf("Our plans are sold to businesses only.")).toBeLessThan(de.indexOf("€"));
     expect(t).not.toContain("not published yet");
     expect(t).toContain("Not yet");
-    expect(t).toContain("never charged per till");
+    expect(t).toContain("Free for one main till, with as many connected tills as you like.");
     expect(html).toContain('href="/en-gb/download"');
     expect(html).toContain('href="/en-gb/find-your-setup"');
     expect(html).toContain('href="/en-gb/legal/terms/"');
@@ -338,8 +338,8 @@ test.describe("/pricing: plan cards and comparison table", () => {
     for (const [plan, lead, bold] of [
       ["plus", "Everything in Local.", ["Manage the shop from a browser", "Reports in your browser", "Cloud archive of day-end reports", "Online booking page"]],
       ["shop", "Everything in Local Plus.", ["Order tracking on the customer’s phone", "You + 2", "2 years", "One cloud catalogue for all tills", "Connect ChatGPT, Claude or Gemini"]],
-      ["pro", "Everything in Shop.", ["Your own staff roles", "You + 5", "7 years"]],
-      ["multi", "Everything in Pro.", ["Several locations with one central catalogue, pricing and reports.", "20"]],
+      ["pro", "Everything in Shop.", ["Your own website", "Online ordering", "Your own staff roles", "You + 5", "7 years"]],
+      ["multi", "Everything in Pro.", ["Several locations in one account, each with its own catalogue", "20", "Shared catalogue for all locations", "Shared reports for all locations"]],
     ]) {
       const card = page.locator(`.price-card[data-plan="${plan}"]`);
       await expect(card.locator(".price-lead")).toHaveText(lead);
@@ -366,6 +366,14 @@ test.describe("/pricing: plan cards and comparison table", () => {
     expect(main).not.toMatch(/we do it|we move|moving from|directory|get found|find(?:s)? your shop|listed/i);
   });
 
+  test("what is coming is marked Coming on the cards, first on Pro", async ({ page }) => {
+    await page.goto("/en-gb/pricing");
+    const lines = (p) => page.locator(`.price-card[data-plan="${p}"] .price-feats li`).allInnerTexts();
+    expect((await lines("pro")).slice(0, 2)).toEqual(["Your own website Coming", "Online ordering Coming"]);
+    expect((await lines("multi")).filter((l) => /Coming$/.test(l))).toEqual(["Shared catalogue for all locations Coming", "Shared reports for all locations Coming"]);
+    for (const p of ["local", "plus", "shop"]) expect((await lines(p)).join(" "), p).not.toContain("Coming");
+  });
+
   test("the ? opens with the keyboard and has a name", async ({ page }) => {
     await page.goto("/en-gb/pricing");
     const row = page.locator('tr[data-feature="tracking"]');
@@ -388,7 +396,7 @@ test.describe("/pricing: plan cards and comparison table", () => {
 
   test("a feature that is not live is only shown as Coming, and only where the Not yet list says so", () => {
     const soon = FEATURE_GROUPS.flatMap((g) => g.rows).filter((r) => r.soon).map((r) => r.id);
-    expect(soon.sort()).toEqual(["bookingsync", "mobilesync", "ordering", "phone", "webshop", "website"]);
+    expect(soon.sort()).toEqual(["bookingsync", "mobilesync", "ordering", "phone", "sharedcatalogue", "sharedreports", "webshop", "website"]);
     // Not served by the cloud, or switched off, on 2026-12-30: no row at all.
     const names = Object.entries(ENGLISH).filter(([k]) => k.startsWith("pricing.t.")).map(([, v]) => v).join("\n");
     expect(names).not.toMatch(/off-site|digital menu|allergen|loyalty|deliveroo|central catalogue|consolidated|purchase order|loyalty|rota\b/i);
