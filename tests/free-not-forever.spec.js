@@ -1,5 +1,5 @@
 // ut-docs#8732, owner decision 2026-12-24: the website promises "free", never
-// "free forever". "Never charged per till" became "free for one main till" (proposed 2026-12-30). Follow-up of the legal text
+// "free forever". "Never charged per till" became "free for one main till" (owner, 2026-12-30). Follow-up of the legal text
 // batch of 2026-12-23 (ut-docs legal-reviews/2026-12-23-legal-text-batch.md).
 // File-level checks over every source the site is built from, in every locale:
 // the dictionaries (incl. held ones), the plain-HTML pages, the generated
@@ -66,7 +66,7 @@ test("the three pricing keys say 'free', and one main till is free with its conn
   expect(en["pluginspage.intro"]).toBe("Every plugin listed here is free, open source, and downloadable directly from GitHub — no account, no marketplace, no payment required. The marketplace (in the app) is a one-click convenience layer on top of the same public releases linked below. Universal Till may also offer separate paid official plugins in future — those just wouldn't appear on this page.");
   const us = JSON.parse(read("i18n/held/en-us.json"));
   expect(us["faq.a2"]).toMatch(/^Yes\. The till itself is free on your own hardware: open source under the MIT license, no monthly fee for the core\./);
-  // PROPOSED 2026-12-30 (ADR-0251 section 5), replaces "never charged per till" (ut-docs#8732).
+  // Owner 2026-12-30 (ADR-0251 section 5), replaces "never charged per till" (ut-docs#8732).
   const NEW = "Free for one main till, with as many connected tills as you like.";
   expect(en["why.hardware.d"]).toContain(NEW);
   expect(en["pricing.lede"]).toContain(NEW);

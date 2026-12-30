@@ -15,7 +15,7 @@
 // A feature that is not live is NOT listed. The only exception is `soon`: things this
 // website already announces in its "Not yet" list (wiz.gap.*), and the shop's own website
 // (owner side, 2026-12-30: the switch is on, the addresses are not live), and the shared catalogue
-// and reports of Multi-location (proposed 2026-12-30: the cloud does not serve them yet). Their cells read "Coming".
+// and reports of Multi-location (owner, 2026-12-30: the cloud does not serve them yet). Their cells read "Coming".
 // The Playwright spec tests/pricing-page.spec.js pins both rules.
 
 /** Local, Local Plus, Shop, Pro, Multi-location. false = not included, true = included, a string = pricing.t.v.<string>. */

@@ -182,7 +182,7 @@ test("real metadata: legal-tier count is pinned so re-classification shows in re
   // 249 (pricing page, what each plan adds): + 3 (pricing.t.new, .same, .count), - 7 card bullets (pricing.f.plus/shop/pro.2-4) that now come from the table rows.
   // 251 (legal check of the pricing page): + pricing.ukonly, pricing.legal.merchant.
   // 248: - pricing.t.moving, .v.guides, .v.doneforyou (no promise on this page that we move the data).
-  // 250 (proposed wordings): + pricing.t.sharedcatalogue, pricing.t.sharedreports.
+  // 250 (wordings approved 2026-12-30): + pricing.t.sharedcatalogue, pricing.t.sharedreports.
   assert.equal(Object.values(meta).filter((e) => e.review === "legal").length, 250);
 });
 
