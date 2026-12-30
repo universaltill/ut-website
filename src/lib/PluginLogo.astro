@@ -10,6 +10,6 @@ interface Props {
 }
 const { plugin, size = 'card' } = Astro.props;
 ---
-<span class:list={['plugin-logo', size === 'large' && 'large', !plugin.icon && `mark c${plugin.hue}`]} aria-hidden="true">
-  {plugin.icon ? <img src={plugin.icon.path} alt="" width="96" height="96" loading="lazy" decoding="async" /> : plugin.letter}
+<span class:list={['plugin-logo', size === 'large' && 'large', !plugin.logo && `mark c${plugin.hue}`]} aria-hidden="true">
+  {plugin.logo ? <img src={plugin.logo} alt="" width="96" height="96" loading="lazy" decoding="async" /> : plugin.letter}
 </span>
