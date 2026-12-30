@@ -163,7 +163,12 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   `pricing.tse.hw` / `.cloud` / `.own`, owner 2026-12-08): a hardware or cloud TSE through us,
   or the shop's own supported TSE. The rows say "price on request" and carry no amount and no
   vendor name until ut-docs records a customer price (never type one here); `gen-plan-prices.mjs` fails if a plan-level TSE line ever comes back in the
-  data; a locale without a market says "not published yet". Free Local goes to `/download`,
+  data; a locale without a market says "not published yet". **Cards:** name, who, price,
+  button, highlights are five shared CSS subgrid rows, so the buttons sit on one line in every
+  language. **Comparison table:** `src/lib/planFeatures.ts` holds every row, its plans and its
+  source; add a row only when the feature is live (`soon: true` only for what the "Not yet" list
+  already announces). **One country per page:** German sentences (`pricing.lede.de`, the TSE box, the
+  DATEV example) show on de-de only. Free Local goes to `/download`,
   paid plans to the wizard (its last step stays the only link on to my.universaltill.com),
   Enterprise and chains to a `hello@` mailto. Feature lines say only what is live today and
   reuse the wizard's "Not yet" lines; no competitor names, no off-site backup claim. Every

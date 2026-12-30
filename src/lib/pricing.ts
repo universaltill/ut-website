@@ -10,6 +10,7 @@
 // and "not yet" wording reuse the wizard's keys (wiz.*) so the two never differ.
 // @ts-ignore - raw text of a classic script
 import pricesSource from '../../site/plan-prices.js?raw';
+import { FEATURE_GROUPS, MEMBERS, archiveYears, type Cell, type FeatureRow } from './planFeatures';
 
 type Plan = { monthly: number; annualPerMonth: number };
 interface Market { currency: string; billingOpen?: boolean; tsePerMainTill: number; plans: Record<string, Plan>; ownTse?: boolean }
@@ -100,7 +101,20 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
     return `<span lang="en" dir="ltr" data-i18n-fallback>${text}</span>`;
   };
   const { num, money, date } = formatters(locale, bcp47);
+  const market = marketOf(locale);
+  // How long the archive is kept in this country; one country per page, so never a list of countries.
+  const years = archiveYears(market);
+  // The amount is the big part of the main price line; the sentence itself stays the key's own.
+  const bigPrice = (price: string) => tx('pricing.price.annual', { price }).replace(esc(price), (m) => `<strong class="price-num">${m}</strong>`);
   const talk = 'mailto:hello@universaltill.com?subject=Plans%20and%20pricing';
+
+  // Every card has the same five parts in the same order (name, who it is for, price, button,
+  // highlights); the CSS subgrid lines the parts up across a row, so the buttons share one line
+  // however long a text gets in any language.
+  const card = (p: string, name: string, who: string, price: string, cta: string, rest: string): string =>
+    `<article class="card price-card" data-plan="${p}"><h3>${name}</h3><p class="price-who">${who}</p><div class="price-box">${price}</div><p class="price-cta">${cta}</p><div class="price-more">${rest}</div></article>`;
+  const enterprise = (rest: string): string =>
+    card('enterprise', tx('wiz.plan.enterprise'), tx('pricing.f.enterprise.1'), `<p class="price-main"><strong class="price-num">${tx('pricing.talk')}</strong></p>`, `<a class="btn" href="${talk}">${tx('wiz.cta.talk')}</a>`, rest);
 
   const panel = (m: string): string => {
     const mk = PRICES.markets[m];
@@ -108,13 +122,13 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
     const cards = ALL_PLANS.map((p) => {
       const pl = mk.plans[p];
       const free = pl.monthly === 0;
-      const feats = [1, 2, 3, 4].filter((i) => dict[`pricing.f.${p}.${i}`] != null).map((i) => `<li>${tx(`pricing.f.${p}.${i}`)}</li>`).join('');
+      const feats = [1, 2, 3, 4].filter((i) => dict[`pricing.f.${p}.${i}`] != null).map((i) => `<li>${tx(`pricing.f.${p}.${i}`, { years: num(years ?? 0) })}</li>`).join('');
       let price: string;
       if (free) {
-        price = `<p class="price-main" data-plan-price="${p}">${tx('wiz.price.free')}</p>`;
+        price = `<p class="price-main" data-plan-price="${p}"><strong class="price-num">${tx('wiz.price.free')}</strong></p>`;
       } else {
         price =
-          `<p class="price-main" data-plan-price="${p}" data-billing="annual">${tx('pricing.price.annual', { price: money(cur, pl.annualPerMonth) })}</p>` +
+          `<p class="price-main" data-plan-price="${p}" data-billing="annual">${bigPrice(money(cur, pl.annualPerMonth))}</p>` +
           `<p class="price-sub" data-billing="annual-total">${tx('pricing.price.annual.total', { total: money(cur, pl.monthly * 10) })}</p>` +
           `<p class="price-sub" data-billing="monthly">${tx('pricing.price.monthly', { price: money(cur, pl.monthly) })}</p>`;
       }
@@ -128,9 +142,8 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
         : mk.billingOpen === false
         ? `<span class="btn" aria-disabled="true" data-billing-soon>${tx('pricing.cta.soon')}</span>`
         : `<a class="btn primary" href="/find-your-setup">${tx('pricing.cta.paid')}</a>`;
-      return `<article class="card price-card" data-plan="${p}"><h3>${tx('wiz.plan.' + p)}</h3>${price}${extra}<ul class="price-feats">${feats}</ul><p class="price-cta">${cta}</p></article>`;
+      return card(p, tx('wiz.plan.' + p), tx('pricing.who.' + p), price, cta, `<ul class="price-feats">${feats}</ul>${extra}`);
     }).join('');
-    const enterprise = `<article class="card price-card" data-plan="enterprise"><h3>${tx('wiz.plan.enterprise')}</h3><p class="price-main">${tx('pricing.talk')}</p><ul class="price-feats"><li>${tx('pricing.f.enterprise.1')}</li></ul><p class="price-cta"><a class="btn" href="${talk}">${tx('wiz.cta.talk')}</a></p></article>`;
     let tse = '';
     // No plan carries a TSE line (ut-docs#7299). Where the law asks for a TSE it has its
     // own price list under the plans, never inside a plan card: a hardware TSE, a cloud
@@ -142,23 +155,54 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
       tse = `<section class="price-tse" data-tse><h3>${tx('pricing.tse.t')}</h3><p>${tx('wiz.n.detsemin')}</p><ul class="price-tse-list">${rows}</ul><p class="price-cta"><a class="btn" href="${ask}">${tx('pricing.tse.ask')}</a></p></section>`;
     }
     const label = tx('pricing.market.' + m);
-    return `<div class="price-market" data-market="${m}" role="group" aria-label="${esc(dict['pricing.market.' + m])}"><h2>${label}</h2><div class="grid price-grid">${cards}${enterprise}</div>${tse}</div>`;
+    return `<div class="price-market" data-market="${m}" role="group" aria-label="${esc(dict['pricing.market.' + m])}"><h2>${label}</h2><div class="grid price-grid">${cards}${enterprise('')}</div>${tse}</div>`;
   };
 
   // A locale with no priced market: free Local and Talk to us, never another country's prices.
   const unpriced = (): string => {
-    const local = `<article class="card price-card" data-plan="local"><h3>${tx('wiz.plan.local')}</h3><p class="price-main" data-plan-price="local">${tx('wiz.price.free')}</p><ul class="price-feats">${[1, 2, 3].map((i) => `<li>${tx('pricing.f.local.' + i)}</li>`).join('')}</ul><p class="price-cta"><a class="btn primary" href="/download">${tx('wiz.cta.download')}</a></p></article>`;
-    const enterprise = `<article class="card price-card" data-plan="enterprise"><h3>${tx('wiz.plan.enterprise')}</h3><p class="price-main">${tx('pricing.talk')}</p><p>${tx('wiz.price.unpub')}</p><p class="price-cta"><a class="btn" href="${talk}">${tx('wiz.cta.talk')}</a></p></article>`;
-    return `<div class="price-market" data-market="none" role="group" aria-label="${esc(dict['pricing.other.t'])}"><h2>${tx('pricing.other.t')}</h2><div class="grid price-grid">${local}${enterprise}</div></div>`;
+    const feats = [1, 2, 3].map((i) => `<li>${tx('pricing.f.local.' + i)}</li>`).join('');
+    const local = card('local', tx('wiz.plan.local'), tx('pricing.who.local'), `<p class="price-main" data-plan-price="local"><strong class="price-num">${tx('wiz.price.free')}</strong></p>`, `<a class="btn primary" href="/download">${tx('wiz.cta.download')}</a>`, `<ul class="price-feats">${feats}</ul>`);
+    return `<div class="price-market" data-market="none" role="group" aria-label="${esc(dict['pricing.other.t'])}"><h2>${tx('pricing.other.t')}</h2><div class="grid price-grid price-grid-two">${local}${enterprise(`<p>${tx('wiz.price.unpub')}</p>`)}</div></div>`;
   };
-  const market = marketOf(locale);
 
-  const gaps = ['appointments', 'online', 'mobilesync', 'accountant', 'phone'].map((g) => `<li>${tx('wiz.gap.' + g)}</li>`).join('');
+  const cell = (c: Cell, row: FeatureRow): string => {
+    if (c === false) return `<span aria-hidden="true" class="pt-no">–</span><span class="sr-only">${tx('pricing.t.no')}</span>`;
+    if (row.soon) return `<span class="pt-soon">${tx('pricing.t.soon')}</span>`;
+    const yes = `<span aria-hidden="true" class="pt-yes">✓</span><span class="sr-only">${tx('pricing.t.yes')}</span>`;
+    if (c === true) return yes;
+    if (c in MEMBERS) return tx('pricing.t.v.members', { n: num(MEMBERS[c]) });
+    if (c === 'years1') return tx('pricing.t.v.year');
+    if (c === 'years2') return tx('pricing.t.v.years', { n: num(2) });
+    if (c === 'yearsLegal') return years == null ? yes : tx('pricing.t.v.years', { n: num(years) });
+    if (c === 'loc1') return num(1);
+    if (c === 'locMulti') return tx('pricing.t.v.multi', { n: num(PRICES.includedLocations), max: num(PRICES.extraLocation.maxLocations) });
+    return tx('pricing.t.v.' + c);
+  };
+  // A real table. The roles repeat what the tags mean because the phone layout sets
+  // display: grid on the rows, and that makes some browsers drop the table semantics.
+  const table = (): string => {
+    const head = ALL_PLANS.map((p) => `<th scope="col" role="columnheader" data-col="${p}">${tx('wiz.plan.' + p)}</th>`).join('');
+    const bodies = FEATURE_GROUPS.map((g) => {
+      const rows = g.rows.map((r) => {
+        const about = esc(fill(dict['pricing.t.about'], { feature: dict['pricing.t.' + r.id] }));
+        const more = r.more ? `<details class="pt-more"><summary aria-label="${about}"><span aria-hidden="true">?</span></summary><p>${tx(`pricing.t.${r.id}.more`)}</p></details>` : '';
+        const cells = r.cells.map((c, i) => `<td role="cell" data-col="${ALL_PLANS[i]}">${cell(c, r)}</td>`).join('');
+        return `<tr role="row" data-feature="${r.id}"${r.soon ? ' data-soon' : ''}><th scope="row" role="rowheader"><span class="pt-name">${tx('pricing.t.' + r.id)}</span>${more}</th>${cells}</tr>`;
+      }).join('');
+      return `<tbody role="rowgroup" data-group="${g.id}"><tr role="row" class="pt-group"><th scope="rowgroup" role="rowheader" colspan="${ALL_PLANS.length + 1}" aria-colspan="${ALL_PLANS.length + 1}">${tx('pricing.t.g.' + g.id)}</th></tr>${rows}</tbody>`;
+    }).join('');
+    return `<section class="price-compare"><h2 id="compare">${tx('pricing.t.title')}</h2><table class="price-table" role="table" aria-labelledby="compare"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" class="pt-corner">${tx('pricing.t.feature')}</th>${head}</tr></thead>${bodies}</table><p class="price-note">${tx('pricing.t.soon.note')}</p></section>`;
+  };
+
+  const gaps = ['appointments', 'online', 'mobilesync', 'accountant', 'phone'].map((g) => `<li>${tx(g === 'accountant' && market !== 'de' ? 'pricing.gap.accountant' : 'wiz.gap.' + g)}</li>`).join('');
   const html =
-    (market ? `<p class="price-intro">${tx('pricing.billing')}</p><p class="price-intro">${tx('pricing.vat')}</p>` : '') +
+    (market === 'de' ? `<p class="price-intro" data-lede-de>${tx('pricing.lede.de')}</p>` : '') +
+    (market ? `<p class="price-intro" data-vat>${tx('pricing.vat')}</p>` : '') +
     (market && PRICES.markets[market].billingOpen === false ? `<p class="price-intro" data-billing-soon-note><strong>${tx('pricing.soon.note')}</strong></p>` : '') +
     (market ? panel(market) : unpriced()) +
-    `<div class="price-gaps"><h2>${tx('wiz.res.gaps')}</h2><ul>${gaps}</ul></div>` +
+    (market ? `<p class="price-note" data-billing-note>${tx('pricing.billing')}</p>` : '') +
+    table() +
+    `<details class="price-gaps faq-item"><summary><h2>${tx('wiz.res.gaps')}</h2></summary><ul>${gaps}</ul></details>` +
     (market ? `<p class="price-eff" data-effective-from="${PRICES.effectiveFrom}">${tx('pricing.effective', { date })}</p>` : '') +
     `<p class="price-legal"><a href="/legal/terms">${tx('foot.terms')}</a> · <a href="/legal/subscription-terms">${tx('pricing.legal.sub')}</a> · <a href="/legal/privacy">${tx('foot.privacy')}</a></p>`;
   return { html, usedFallback };

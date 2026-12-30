@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
+import { FEATURE_GROUPS } from "../src/lib/planFeatures.ts";
 import { LOCALES, LOCALE_INFO, ENGLISH, translated } from "./helpers/locales.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -54,7 +55,7 @@ test.describe("/pricing: prices come from the data, in the raw HTML", () => {
       // exactly ONE market panel, and it is this locale's
       expect([...html.matchAll(/data-market="([a-z]+)"/g)].map((m) => m[1]), locale).toEqual([mid]);
       const c = DATA.countries[COUNTRY[mid]];
-      const panel = html.match(/<div class="price-market" data-market=[\s\S]*?(?=<div class="price-gaps")/)[0];
+      const panel = html.match(/<div class="price-market" data-market=[\s\S]*?(?=<p class="price-note" data-billing-note)/)[0];
       const ptext = norm(text(panel));
       for (const [p, code] of Object.entries(PLAN)) {
         expect(ptext, `${locale} ${mid} ${p} annual`).toContain(money(locale, c.currency, c.annual_per_month_minor[code]));
@@ -107,7 +108,7 @@ test.describe("/pricing: prices come from the data, in the raw HTML", () => {
 
   test("en-gb: annual billing is shown before monthly on every paid plan, and the UK TSE line is absent", async ({ request }) => {
     const html = await (await request.get("/en-gb/pricing")).text();
-    const uk = html.match(/<div class="price-market" data-market="uk"[\s\S]*?(?=<div class="price-gaps")/)[0];
+    const uk = html.match(/<div class="price-market" data-market="uk"[\s\S]*?(?=<p class="price-note" data-billing-note)/)[0];
     const cards = uk.split('<article class="card price-card"').slice(1).filter((c) => /data-plan="(plus|shop|pro|multi)"/.test(c));
     expect(cards).toHaveLength(4);
     for (const c of cards) {
@@ -120,7 +121,7 @@ test.describe("/pricing: prices come from the data, in the raw HTML", () => {
 
   test("de-de: the TSE price list is separate from the plan cards: hardware, cloud, own TSE; no amount, no minimum term", async ({ request }) => {
     const html = await (await request.get("/de-de/pricing")).text();
-    const de = html.match(/<div class="price-market" data-market="de"[\s\S]*?(?=<div class="price-gaps")/)[0];
+    const de = html.match(/<div class="price-market" data-market="de"[\s\S]*?(?=<p class="price-note" data-billing-note)/)[0];
     const raw = de.match(/<section class="price-tse" data-tse[^>]*>[\s\S]*?<\/section>/)[0];
     const box = norm(text(raw));
     // Its own list after the plan grid, never inside a plan card.
@@ -209,7 +210,7 @@ test.describe("/pricing: links and the picker", () => {
     const body = text(html);
     expect(html).toContain("data-billing-soon-note");
     expect((html.match(/data-billing-soon(?!-)/g) || []).length).toBe(4);
-    const grid = html.match(/<div class="grid price-grid">[\s\S]*?(?=<div class="price-gaps")/)[0];
+    const grid = html.match(/<div class="grid price-grid">[\s\S]*?(?=<p class="price-note" data-billing-note)/)[0];
     expect(grid).not.toMatch(/find-your-setup|my\.universaltill\.com/);
     expect(grid).toMatch(/href="\/en-us\/download"/);
     expect(body).toMatch(/sales tax/);
@@ -230,5 +231,96 @@ test.describe("/pricing: links and the picker", () => {
       expect(html).toContain(`href="/${locale}/pricing"`);
       expect((html.match(new RegExp(`href="/${locale}/pricing"`, "g")) || []).length).toBeGreaterThanOrEqual(2);
     }
+  });
+});
+
+// Every width and engine-independent rule of the plan cards: one row = one line of buttons.
+test.describe("/pricing: plan cards and comparison table", () => {
+  const rowsOf = (page) => page.evaluate(() => {
+    const rows = {};
+    for (const card of document.querySelectorAll(".price-card")) {
+      const c = card.getBoundingClientRect(), b = card.querySelector(".price-cta .btn").getBoundingClientRect();
+      (rows[Math.round(c.top)] ??= []).push({ plan: card.dataset.plan, height: c.height, top: b.top, bottom: b.bottom });
+    }
+    return Object.values(rows);
+  });
+  for (const locale of ["en-gb", "de-de", ...LOCALES.filter((l) => LOCALE_INFO.find((x) => x.url === l).dir === "rtl")]) {
+    for (const width of [1440, 1240, 1024, 768, 390]) {
+      test(`${locale} ${width}px: equal cards, buttons on one line, no sideways scroll`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/${locale}/pricing`);
+        const check = async () => {
+          for (const row of await rowsOf(page)) for (const c of row) {
+            expect(Math.abs(c.top - row[0].top), c.plan).toBeLessThan(1);
+            expect(Math.abs(c.bottom - row[0].bottom), c.plan).toBeLessThan(1);
+            expect(Math.abs(c.height - row[0].height), c.plan).toBeLessThan(1);
+          }
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+        };
+        await check();
+        // A translation can be much longer than today's text: lengthen one card only.
+        await page.evaluate(() => {
+          const c = document.querySelector('.price-card');
+          c.querySelector(".price-who").textContent = "Kassensystemverwaltung für Einzelhandelsgeschäfte mit Lagerverwaltung und Bestandsführung";
+          c.querySelector(".btn").textContent = "Kostenlose Kassenanwendung jetzt herunterladen und ausprobieren";
+        });
+        await check();
+      });
+    }
+  }
+
+  for (const [width, sel] of [[1440, ".price-table thead th:nth-child(3)"], [390, ".price-table thead"]]) {
+    test(`${width}px: the plan names stay at the top edge while the table scrolls`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/en-gb/pricing");
+      await page.locator('[data-feature="moving"]').evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+      await expect.poll(async () => Math.round((await page.locator(sel).boundingBox()).y)).toBe(0);
+    });
+  }
+
+  test("a real table: column and row headers, every row has a cell per plan, text for ticks and dashes", async ({ page }) => {
+    await page.goto("/en-gb/pricing");
+    const t = page.getByRole("table", { name: "Compare all features" });
+    await expect(t.getByRole("columnheader")).toHaveText(["Feature", "Local", "Local Plus", "Shop", "Pro", "Multi-location"]);
+    for (const g of FEATURE_GROUPS) for (const r of g.rows) {
+      const row = t.locator(`[data-feature="${r.id}"]`);
+      await expect(row.locator('th[scope="row"]')).toHaveCount(1);
+      const cells = await row.locator("td").allInnerTexts();
+      expect(cells, r.id).toHaveLength(5);
+      for (const [i, c] of cells.entries()) {
+        expect(c.trim(), r.id).not.toBe("");
+        if (r.soon && r.cells[i]) expect(c, r.id).toBe("Coming");
+      }
+    }
+  });
+
+  test("the ? opens with the keyboard and has a name", async ({ page }) => {
+    await page.goto("/en-gb/pricing");
+    const s = page.locator('[data-feature="kiosk"] summary');
+    await expect(s).toHaveAttribute("aria-label", "More about: Self-order kiosk");
+    await expect(page.locator('[data-feature="kiosk"] details p')).toBeHidden();
+    await s.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-feature="kiosk"] details p')).toBeVisible();
+  });
+
+  test("a feature that is not live is only shown as Coming, and only where the Not yet list says so", () => {
+    const soon = FEATURE_GROUPS.flatMap((g) => g.rows).filter((r) => r.soon).map((r) => r.id);
+    expect(soon.sort()).toEqual(["bookingsync", "mobilesync", "ordering", "phone", "webshop"]);
+    // Not served by the cloud, or switched off, on 2026-12-30: no row at all.
+    const names = Object.entries(ENGLISH).filter(([k]) => k.startsWith("pricing.t.")).map(([, v]) => v).join("\n");
+    expect(names).not.toMatch(/off-site|own website|booking page|digital menu|central catalogue|consolidated|purchase order|loyalty|rota\b/i);
+  });
+
+  test("German matters are on the German page only", async ({ request }) => {
+    for (const locale of LOCALES) {
+      const main = text((await (await request.get(`/${locale}/pricing`)).text()).match(/<main>[\s\S]*<\/main>/)[0]);
+      if (locale === "de-de") { expect(main).toContain("TSE"); continue; }
+      expect(main, locale).not.toMatch(/German|Deutschland|ألمانيا|\bTSE\b|DATEV|KassenSichV|DSFinV|Finanzamt|fiscal|elsewhere/i);
+    }
+    const uk = await (await request.get("/en-gb/pricing")).text();
+    expect(uk.match(/<meta name="description"[^>]*>/)[0]).not.toMatch(/German/);
+    expect(text(uk)).toContain("receipts and reports for 7 years.");
+    expect(text(await (await request.get("/de-de/pricing")).text())).toContain("receipts and reports for 10 years.");
   });
 });

@@ -1,0 +1,101 @@
+// The comparison table of the pricing page: which plan has which feature.
+//
+// Nothing here is a price, and nothing here is invented. Each row names the source
+// that places it ("src"), so a change there can be followed here:
+//   cap:<name>    ut-cloud internal/subscription, minTier (the server-side plan gate)
+//   members / archive / locations
+//                 ut-cloud MemberLimit, ArchiveRetentionYears + LegalRetentionYears, IncludedLocations
+//   help:<topic>  the till's public help topic: it ships in the till, and everything that
+//                 runs on the shop's own hardware is on every plan (ADR-0047, ADR-0060)
+//   ladder        ut-docs reference/subscription-plans.md, "The plan ladder"
+//   site:<key>    a claim this website already makes under that i18n key
+//
+// A feature that is not live is NOT listed. The only exception is `soon`: things this
+// website already announces in its "Not yet" list (wiz.gap.*); their cells read "Coming".
+// The Playwright spec tests/pricing-page.spec.js pins both rules.
+
+/** Local, Local Plus, Shop, Pro, Multi-location. false = not included, true = included, a string = pricing.t.v.<string>. */
+export type Cell = boolean | string;
+export type Cells = readonly [Cell, Cell, Cell, Cell, Cell];
+export interface FeatureRow { id: string; cells: Cells; src: string; /** has an explanation behind "?" (pricing.t.<id>.more) */ more?: true; soon?: true }
+export interface FeatureGroup { id: string; rows: readonly FeatureRow[] }
+
+const ALL: Cells = [true, true, true, true, true];
+const FROM_PLUS: Cells = [false, true, true, true, true];
+const FROM_SHOP: Cells = [false, false, true, true, true];
+const FROM_PRO: Cells = [false, false, false, true, true];
+
+export const FEATURE_GROUPS: readonly FeatureGroup[] = [
+  { id: 'selling', rows: [
+    { id: 'sell', cells: ALL, src: 'help:sell' },
+    { id: 'offline', cells: ALL, src: 'site:why.offline.d' },
+    { id: 'tills', cells: ALL, src: 'help:multitill', more: true },
+    { id: 'variants', cells: ALL, src: 'help:option-sets' },
+    { id: 'held', cells: ALL, src: 'help:open-orders' },
+    { id: 'promotions', cells: ALL, src: 'help:promotions' },
+    { id: 'vouchers', cells: ALL, src: 'help:vouchers' },
+    { id: 'tables', cells: ALL, src: 'help:tables' },
+    { id: 'kitchen', cells: ALL, src: 'help:kitchen-stations', more: true },
+    { id: 'kiosk', cells: ALL, src: 'help:self-order', more: true },
+    { id: 'age', cells: ALL, src: 'help:age-restricted-sales' },
+    { id: 'tracking', cells: FROM_SHOP, src: 'cap:order_tracking', more: true },
+  ] },
+  { id: 'payments', rows: [
+    { id: 'cash', cells: ALL, src: 'help:payments' },
+    { id: 'card', cells: ALL, src: 'site:why.payments.d', more: true },
+    { id: 'split', cells: ALL, src: 'site:sol.hospitality.d' },
+    { id: 'tips', cells: ALL, src: 'help:payments' },
+    { id: 'invoices', cells: ALL, src: 'help:invoices' },
+  ] },
+  { id: 'stock', rows: [
+    { id: 'levels', cells: ALL, src: 'help:inventory' },
+    { id: 'goodsin', cells: ALL, src: 'help:inventory' },
+    { id: 'stocktake', cells: ALL, src: 'help:inventory' },
+    { id: 'stocklocations', cells: ALL, src: 'help:inventory', more: true },
+    { id: 'import', cells: ALL, src: 'help:catalog', more: true },
+  ] },
+  { id: 'staff', rows: [
+    { id: 'accounts', cells: ALL, src: 'help:users' },
+    { id: 'shifts', cells: ALL, src: 'help:users' },
+    { id: 'ownroles', cells: FROM_PRO, src: 'cap:custom_roles', more: true },
+    { id: 'members', cells: ['owner', 'owner', 'members2', 'members5', 'members20'], src: 'members', more: true },
+  ] },
+  { id: 'reports', rows: [
+    { id: 'sales', cells: ALL, src: 'help:reports' },
+    { id: 'dayend', cells: ALL, src: 'help:reports' },
+    { id: 'csv', cells: ALL, src: 'site:wiz.gap.accountant' },
+    { id: 'browserreports', cells: FROM_PLUS, src: 'cap:browser_catalog' },
+  ] },
+  { id: 'cloud', rows: [
+    { id: 'copy', cells: ALL, src: 'help:backups', more: true },
+    { id: 'manage', cells: [false, 'basic', true, true, true], src: 'cap:browser_catalog', more: true },
+    { id: 'archive', cells: ['local', 'years1', 'years2', 'yearsLegal', 'yearsLegal'], src: 'archive' },
+    { id: 'catalogue', cells: FROM_SHOP, src: 'cap:cloud_manager', more: true },
+    { id: 'locations', cells: ['loc1', 'loc1', 'loc1', 'loc1', 'locMulti'], src: 'locations' },
+    { id: 'mobilesync', cells: FROM_PRO, src: 'ladder', soon: true },
+  ] },
+  { id: 'online', rows: [
+    { id: 'bookingsync', cells: FROM_PLUS, src: 'ladder', soon: true },
+    { id: 'webshop', cells: FROM_SHOP, src: 'cap:web_shop_sync', soon: true },
+    { id: 'ordering', cells: FROM_PRO, src: 'cap:online_ordering', soon: true },
+  ] },
+  { id: 'extras', rows: [
+    { id: 'plugins', cells: ALL, src: 'ladder' },
+    { id: 'tillai', cells: ALL, src: 'site:free.body', more: true },
+    { id: 'connector', cells: FROM_SHOP, src: 'cap:ai_connector', more: true },
+    { id: 'webhook', cells: ALL, src: 'ladder', more: true },
+  ] },
+  { id: 'support', rows: [
+    { id: 'help', cells: ALL, src: 'ladder' },
+    { id: 'messages', cells: ALL, src: 'ladder' },
+    { id: 'moving', cells: ['guides', 'guides', 'guides', 'doneforyou', 'doneforyou'], src: 'site:switch.pro' },
+    { id: 'phone', cells: FROM_PRO, src: 'ladder', soon: true },
+  ] },
+];
+
+/** ut-cloud MemberLimit: people who can manage the shop in a browser, besides the owner. */
+export const MEMBERS: Readonly<Record<string, number>> = { members2: 2, members5: 5, members20: 20 };
+
+/** ut-cloud LegalRetentionYears per market; 10 is its value for every other country. null = the site states no number (US). */
+export const ARCHIVE_YEARS: Readonly<Record<string, number | null>> = { uk: 7, us: null };
+export const archiveYears = (market: string | null): number | null => (market && market in ARCHIVE_YEARS ? ARCHIVE_YEARS[market] : 10);
