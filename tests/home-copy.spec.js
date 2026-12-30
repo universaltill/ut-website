@@ -12,7 +12,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MANAGED_TSE = /managed (fiscal device|TSE)|TSE line|verwaltete[rn]? TSE|TSE-Zeile|per month[^.]*for each main till|Monate Mindestlaufzeit|-month minimum per activated/i;
 import { I18N, translated } from "./helpers/locales.js";
 const LOCALES = Object.keys(I18N);
-const ORDER = ["hero", "why", "free", "switch", "solutions", "tour", "manage", "hardware", "plugins", "get-started", "about", "faq", "close"];
+const ORDER = ["hero", "why", "free", "switch", "solutions", "tour", "payments", "manage", "hardware", "plugins", "get-started", "about", "faq", "close"];
 const decode = (s) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 
 test("no hero promises a cancel-any-month term without 'monthly billing'", () => {

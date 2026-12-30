@@ -24,7 +24,7 @@ export const ALLOWED_PUBLIC_REPOS = new Set([
   "ut-plugin-integration-ai", "ut-plugin-integration-webhook", "ut-plugin-language-de",
   "ut-plugin-language-es", "ut-plugin-language-pt", "ut-plugin-page-appointments",
   "ut-plugin-payment-demo", "ut-plugin-payment-eposnow",
-  "ut-plugin-payment-qrpay", "ut-plugin-payment-stripe", "ut-plugin-payment-sumup",
+  "ut-plugin-payment-qrpay", "ut-plugin-payment-stripe", "ut-plugin-payment-sumup", "ut-plugin-payment-teya",
   "ut-plugin-payment-zvt", "ut-plugin-tax-de", "ut-plugin-tax-uk", "ut-plugin-theme-buttons-left",
   "ut-plugin-theme-midnight", "ut-plugin-theme-screen-top", "ut-plugin-themes",
 ]);
