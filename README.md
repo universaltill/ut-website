@@ -156,7 +156,7 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   is typed in HTML or `en.json` and the raw HTML carries every price (no JS needed). ONE market per page,
   chosen from the URL locale by `marketOf` (ut-docs#6722): en-gb UK GBP, de-de Germany EUR,
   el-gr/es-es/fr-fr/it-it/pt-pt Eurozone EUR; every other locale shows no prices (free Local +
-  Talk to us). No tabs, no picker; `site/pricing.js` only folds the table groups on phones (first one open; all open without it). Annual billing first (per-month equivalent, ten months billed up front, "two
+  Talk to us). No tabs, no picker; `site/pricing.js` only opens the folds for printing. Annual billing first (per-month equivalent, ten months billed up front, "two
   months free"), monthly as the alternative, everything "excl. VAT". No plan carries a TSE
   line (owner, 2026-11-29, ut-docs#7299): a market whose data has `tse_choice` (Germany) gets a
   separate TSE price list under the plan cards (`pricing.tse.t`, `wiz.n.detsemin`, rows
@@ -166,7 +166,9 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   data; a locale without a market says "not published yet". **Cards:** name, who, price,
   button, highlights are five shared CSS subgrid rows, so the buttons sit on one line in every
   language. **Comparison table:** `src/lib/planFeatures.ts` holds every row, its plans and its
-  source; add a row only when the feature is live (`soon: true` only for what the "Not yet" list
+  source. The table shows only rows where the plans differ, one group per step up, live ones
+  first; rows that are the same on every plan go under the closed "Included in every plan" fold
+  (native `<details>`). The paid cards take their "new" lines from the same rows. Add a row only when the feature is live (`soon: true` only for what the "Not yet" list
   already announces). **One country per page:** German sentences (`pricing.lede.de`, the TSE box, the
   DATEV example) show on de-de only. Free Local goes to `/download`,
   paid plans to the wizard (its last step stays the only link on to my.universaltill.com),

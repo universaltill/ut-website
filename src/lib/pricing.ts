@@ -10,7 +10,7 @@
 // and "not yet" wording reuse the wizard's keys (wiz.*) so the two never differ.
 // @ts-ignore - raw text of a classic script
 import pricesSource from '../../site/plan-prices.js?raw';
-import { FEATURE_GROUPS, MEMBERS, archiveYears, type Cell, type FeatureRow } from './planFeatures';
+import { differs, stepOf, FEATURE_GROUPS, MEMBERS, archiveYears, type Cell, type FeatureRow } from './planFeatures';
 
 type Plan = { monthly: number; annualPerMonth: number };
 interface Market { currency: string; billingOpen?: boolean; tsePerMainTill: number; plans: Record<string, Plan>; ownTse?: boolean }
@@ -117,13 +117,47 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
   const enterprise = (rest: string): string =>
     card('enterprise', tx('wiz.plan.enterprise'), tx('pricing.f.enterprise.1'), `<p class="price-main"><strong class="price-num">${tx('pricing.talk')}</strong></p>${market ? `<p class="price-sub">${tx('wiz.price.talk')}</p>` : ''}`, `<a class="btn" href="${talk}">${tx('wiz.cta.talk')}</a>`, rest);
 
+  const cell = (c: Cell, row: FeatureRow): string => {
+    if (c === false) return `<span aria-hidden="true" class="pt-no">–</span><span class="sr-only">${tx('pricing.t.no')}</span>`;
+    if (row.soon) return `<span class="pt-soon">${tx('pricing.t.soon')}</span>`;
+    const yes = `<span aria-hidden="true" class="pt-yes">✓</span><span class="sr-only">${tx('pricing.t.yes')}</span>`;
+    if (c === true) return yes;
+    if (c in MEMBERS) return tx('pricing.t.v.members', { n: num(MEMBERS[c]) });
+    if (c === 'years1') return tx('pricing.t.v.year');
+    if (c === 'years2') return tx('pricing.t.v.years', { n: num(2) });
+    if (c === 'yearsLegal') return years == null ? yes : tx('pricing.t.v.years', { n: num(years) });
+    if (c === 'loc1') return num(1);
+    if (c === 'locMulti') return tx('pricing.t.v.multi', { n: num(PRICES.includedLocations), max: num(PRICES.extraLocation.maxLocations) });
+    return tx('pricing.t.v.' + c);
+  };
+  const rowsHere = FEATURE_GROUPS.map((g) => ({ id: g.id, rows: g.rows.filter((r) => !r.market || r.market === market) }));
+  const added = rowsHere.flatMap((g) => g.rows).filter(differs);
+  // What a paid plan has that the plan before it does not, straight from the table rows, so card
+  // and table cannot disagree. A new thing is bold; where only the amount grows, the amount is bold.
+  // A row that goes from "Basic" to full is left to the table: the rows next to it name what is more.
+  const news = (p: string): string => {
+    // Multi-location keeps its own two sentences (the central catalogue, more than 20 people).
+    if (p === 'multi') return `<li><strong>${tx('pricing.f.multi.2')}</strong></li><li>${tx('pricing.f.multi.3').replace(num(MEMBERS.members20), (m) => `<strong>${m}</strong>`)}</li>`;
+    const i = (ALL_PLANS as readonly string[]).indexOf(p);
+    return added.filter((r) => !r.soon && r.cells[i] !== r.cells[i - 1] && !(r.cells[i] === true && r.cells[i - 1] !== false)).map((r) => {
+      const c = r.cells[i];
+      const name = tx('pricing.t.' + r.id);
+      const value = c === true || (c === 'yearsLegal' && years == null) ? '' : cell(c, r);
+      const isNew = r.cells[i - 1] === false || r.cells[i - 1] === 'local' || !value;
+      const line = isNew ? `<strong>${name}</strong>${value && `: ${value}`}` : `${name}: <strong>${value}</strong>`;
+      // Two conditions the cards always carried: who counts as a person, and the free built-in roles.
+      const note = (r.id === 'members' && p === 'shop') || r.id === 'ownroles' ? `<span class="price-cond">${tx(`pricing.t.${r.id}.more`)}</span>` : '';
+      return `<li>${line}${note}</li>`;
+    }).join('');
+  };
+
   const panel = (m: string): string => {
     const mk = PRICES.markets[m];
     const cur = mk.currency;
     const cards = ALL_PLANS.map((p) => {
       const pl = mk.plans[p];
       const free = pl.monthly === 0;
-      const feats = [1, 2, 3, 4].filter((i) => dict[`pricing.f.${p}.${i}`] != null).map((i) => `<li>${tx(`pricing.f.${p}.${i}`, { years: num(years ?? 0) })}</li>`).join('');
+      const feats = p === 'local' ? [1, 2, 3].map((i) => `<li>${tx('pricing.f.local.' + i)}</li>`).join('') : news(p);
       let price: string;
       if (free) {
         price = `<p class="price-main" data-plan-price="${p}"><strong class="price-num">${tx('wiz.price.free')}</strong></p>${freeNote}`;
@@ -143,7 +177,7 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
         : mk.billingOpen === false
         ? `<span class="btn" aria-disabled="true" data-billing-soon>${tx('pricing.cta.soon')}</span>`
         : `<a class="btn primary" href="/find-your-setup">${tx('pricing.cta.paid')}</a>`;
-      return card(p, tx('wiz.plan.' + p), tx('pricing.who.' + p), price, cta, `<ul class="price-feats">${feats}</ul>${extra}`);
+      return card(p, tx('wiz.plan.' + p), tx('pricing.who.' + p), price, cta, `${free ? '' : `<p class="price-lead">${tx(`pricing.f.${p}.1`)}</p>`}<ul class="price-feats">${feats}</ul>${extra}`);
     }).join('');
     let tse = '';
     // No plan carries a TSE line (ut-docs#7299). Where the law asks for a TSE it has its
@@ -166,36 +200,36 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
     return `<div class="price-market" data-market="none" role="group" aria-label="${esc(dict['pricing.other.t'])}"><h2>${tx('pricing.other.t')}</h2><div class="grid price-grid price-grid-two">${local}${enterprise(`<p>${tx('wiz.price.unpub')}</p>`)}</div></div>`;
   };
 
-  const cell = (c: Cell, row: FeatureRow): string => {
-    if (c === false) return `<span aria-hidden="true" class="pt-no">–</span><span class="sr-only">${tx('pricing.t.no')}</span>`;
-    if (row.soon) return `<span class="pt-soon">${tx('pricing.t.soon')}</span>`;
-    const yes = `<span aria-hidden="true" class="pt-yes">✓</span><span class="sr-only">${tx('pricing.t.yes')}</span>`;
-    if (c === true) return yes;
-    if (c in MEMBERS) return tx('pricing.t.v.members', { n: num(MEMBERS[c]) });
-    if (c === 'years1') return tx('pricing.t.v.year');
-    if (c === 'years2') return tx('pricing.t.v.years', { n: num(2) });
-    if (c === 'yearsLegal') return years == null ? yes : tx('pricing.t.v.years', { n: num(years) });
-    if (c === 'loc1') return num(1);
-    if (c === 'locMulti') return tx('pricing.t.v.multi', { n: num(PRICES.includedLocations), max: num(PRICES.extraLocation.maxLocations) });
-    return tx('pricing.t.v.' + c);
-  };
   // The card companies the home page names; Teya works in the United Kingdom only.
   const teya = market === 'uk' ? '<img src="/images/pay/teya.svg" alt="Teya" width="54" height="20" loading="lazy">' : '';
   const cardMarks = `<span class="pt-cards" dir="ltr">${teya}<span>SumUp</span><img src="/images/pay/stripe.svg" alt="Stripe" width="53" height="22" loading="lazy"></span>`;
-  // A real table. The roles repeat what the tags mean because the phone layout sets
-  // display: grid on the rows, and that makes some browsers drop the table semantics.
+  const hint = (r: FeatureRow): string => r.more
+    ? `<details class="pt-more"><summary aria-label="${esc(fill(dict['pricing.t.about'], { feature: dict['pricing.t.' + r.id] }))}"><span aria-hidden="true">?</span></summary><p>${tx(`pricing.t.${r.id}.more`)}</p></details>`
+    : '';
+  // A real table with only the rows where the plans differ: one group per step up, then what is
+  // coming. The roles repeat what the tags mean because the phone layout sets display: grid on
+  // the rows, and that makes some browsers drop the table semantics.
   const table = (): string => {
     const head = ALL_PLANS.map((p) => `<th scope="col" role="columnheader" data-col="${p}">${tx('wiz.plan.' + p)}</th>`).join('');
-    const bodies = FEATURE_GROUPS.map((g) => {
-      const rows = g.rows.filter((r) => !r.market || r.market === market).map((r) => {
-        const about = esc(fill(dict['pricing.t.about'], { feature: dict['pricing.t.' + r.id] }));
-        const more = r.more ? `<details class="pt-more"><summary aria-label="${about}"><span aria-hidden="true">?</span></summary><p>${tx(`pricing.t.${r.id}.more`)}</p></details>` : '';
+    const group = (id: string, title: string, rows: readonly FeatureRow[]): string => {
+      const trs = rows.map((r) => {
         const cells = r.cells.map((c, i) => `<td role="cell" data-col="${ALL_PLANS[i]}">${cell(c, r)}</td>`).join('');
-        return `<tr role="row" data-feature="${r.id}"${r.soon ? ' data-soon' : ''}><th scope="row" role="rowheader"><span class="pt-name">${tx('pricing.t.' + r.id)}</span>${more}${r.id === 'card' ? cardMarks : ''}</th>${cells}</tr>`;
+        return `<tr role="row" data-feature="${r.id}"${r.soon ? ' data-soon' : ''}><th scope="row" role="rowheader"><span class="pt-name">${tx('pricing.t.' + r.id)}</span>${hint(r)}</th>${cells}</tr>`;
       }).join('');
-      return `<tbody role="rowgroup" data-group="${g.id}"><tr role="row" class="pt-group"><th scope="rowgroup" role="rowheader" colspan="${ALL_PLANS.length + 1}" aria-colspan="${ALL_PLANS.length + 1}">${tx('pricing.t.g.' + g.id)}</th></tr>${rows}</tbody>`;
-    }).join('');
-    return `<section class="price-compare"><h2 id="compare">${tx('pricing.t.title')}</h2><table class="price-table" role="table" aria-labelledby="compare"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" class="pt-corner">${tx('pricing.t.feature')}</th>${head}</tr></thead>${bodies}</table><p class="price-note">${tx('pricing.t.soon.note')}</p><p class="price-note">${tx('pay.marks')}</p></section>`;
+      return `<tbody role="rowgroup" data-group="${id}"><tr role="row" class="pt-group"><th scope="rowgroup" role="rowheader" colspan="${ALL_PLANS.length + 1}" aria-colspan="${ALL_PLANS.length + 1}">${title}</th></tr>${trs}</tbody>`;
+    };
+    const steps = ALL_PLANS.map((p, i) => ({ p, rows: added.filter((r) => !r.soon && stepOf(r) === i) })).filter((s) => s.rows.length);
+    const soon = added.filter((r) => r.soon).sort((a, b) => stepOf(a) - stepOf(b));
+    const bodies = steps.map((s) => group(`new-${s.p}`, tx('pricing.t.new', { plan: dict['wiz.plan.' + s.p] }), s.rows)).join('') + group('soon', tx('pricing.t.soon'), soon);
+    return `<section class="price-compare"><h2 id="compare">${tx('pricing.t.title')}</h2><table class="price-table" role="table" aria-labelledby="compare"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" class="pt-corner">${tx('pricing.t.feature')}</th>${head}</tr></thead>${bodies}</table><p class="price-note">${tx('pricing.t.soon.note')}</p>${same()}<p class="price-note">${tx('pay.marks')}</p></section>`;
+  };
+  // Everything that is the same on every plan: one closed fold with closed groups inside. Native
+  // <details>, so it works without a script and the browser's page search can open it.
+  const same = (): string => {
+    const groups = rowsHere.map((g) => ({ id: g.id, rows: g.rows.filter((r) => !differs(r)) })).filter((g) => g.rows.length);
+    const total = groups.reduce((n, g) => n + g.rows.length, 0);
+    const lists = groups.map((g) => `<details class="same-group" data-group="${g.id}"><summary><h3>${tx('pricing.t.g.' + g.id)}</h3><span class="same-n">${num(g.rows.length)}</span></summary><ul>${g.rows.map((r) => `<li data-feature="${r.id}"><span class="pt-name">${tx('pricing.t.' + r.id)}</span>${hint(r)}${r.id === 'card' ? cardMarks : ''}</li>`).join('')}</ul></details>`).join('');
+    return `<details class="price-same"><summary><h2>${tx('pricing.t.same')}</h2><span class="same-n">${tx('pricing.t.count', { n: num(total) })}</span></summary>${lists}</details>`;
   };
 
   const gaps = ['appointments', 'online', 'mobilesync', 'accountant', 'phone'].map((g) => `<li>${tx(g === 'accountant' && market !== 'de' ? 'pricing.gap.accountant' : 'wiz.gap.' + g)}</li>`).join('');

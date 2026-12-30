@@ -8,7 +8,6 @@
   "wiz.price.multi": "Includes {included} locations. Each extra location (up to {max} in total) is {price} per month, before sales tax.",
   "pricing.lede": "Start free on your own hardware. Add cloud features when you need them. Our software is never charged per till. US prices are shown for planning; paid plans open when US billing opens.",
   "meta.pricing.desc": "Universal Till plans for the United States, in US dollars. Start free on your own hardware today; paid cloud plans are available once US billing opens.",
-  "pricing.f.pro.4": "A cloud archive of your receipts and reports.",
   "wiz.r.archive": "The cloud archive keeps your receipts and reports for longer on higher plans. On every plan you can export them and keep them yourself.",
   "wiz.hw.need": "Our own hardware shop is not open yet. A do-it-yourself till can run on a Raspberry Pi or an old PC you already have.",
   "faq.a4": "A Raspberry Pi, an old PC or laptop, a mini-PC or a proper touch terminal — there are downloads for Windows, macOS, Linux, Raspberry Pi and Android. The iPhone and iPad apps are in internal testing (not on the App Store yet).",

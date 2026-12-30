@@ -124,3 +124,8 @@ export const MEMBERS: Readonly<Record<string, number>> = { members2: 2, members5
 /** ut-cloud LegalRetentionYears per market; 10 is its value for every other country. null = the site states no number (US). */
 export const ARCHIVE_YEARS: Readonly<Record<string, number | null>> = { uk: 7, us: null };
 export const archiveYears = (market: string | null): number | null => (market && market in ARCHIVE_YEARS ? ARCHIVE_YEARS[market] : 10);
+
+/** False when every plan has the same thing: such a row goes under "Included in every plan". */
+export const differs = (r: FeatureRow): boolean => r.cells.some((c) => c !== r.cells[0]);
+/** The first plan (0 = Local ... 4 = Multi-location) that has more than Local: the step that adds the row. */
+export const stepOf = (r: FeatureRow): number => r.cells.findIndex((c) => c !== r.cells[0]);

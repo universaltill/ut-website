@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
-import { FEATURE_GROUPS } from "../src/lib/planFeatures.ts";
+import { FEATURE_GROUPS, differs, stepOf } from "../src/lib/planFeatures.ts";
 import { LOCALES, LOCALE_INFO, ENGLISH, translated } from "./helpers/locales.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -273,17 +273,24 @@ test.describe("/pricing: plan cards and comparison table", () => {
     test(`${width}px: the plan names stay at the top edge while the table scrolls`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/en-gb/pricing");
-      if (width === 390) await page.locator('[data-group="support"] button').click();
-      await page.locator('[data-feature="moving"]').evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+      await page.locator('[data-feature="phone"]').evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
       await expect.poll(async () => Math.round((await page.locator(sel).boundingBox()).y)).toBe(0);
     });
   }
 
-  test("a real table: column and row headers, every row has a cell per plan, text for ticks and dashes", async ({ page }) => {
+  const ROWS = (market) => FEATURE_GROUPS.flatMap((g) => g.rows).filter((r) => !r.market || r.market === market);
+
+  test("the table shows only rows where the plans differ, live ones first, one step up at a time", async ({ page }) => {
     await page.goto("/en-gb/pricing");
-    const t = page.getByRole("table", { name: "Compare all features" });
+    const t = page.getByRole("table", { name: "What each plan adds" });
     await expect(t.getByRole("columnheader")).toHaveText(["Feature", "Local", "Local Plus", "Shop", "Pro", "Multi-location"]);
-    for (const g of FEATURE_GROUPS) for (const r of g.rows) {
+    await expect(t.locator(".pt-group")).toHaveText(["New with Local Plus", "New with Shop", "New with Pro", "New with Multi-location", "Coming"]);
+    const rows = ROWS("uk").filter(differs);
+    const shown = await t.locator("tr[data-feature]").evaluateAll((r) => r.map((x) => x.dataset.feature));
+    expect([...shown].sort()).toEqual(rows.map((r) => r.id).sort());
+    const order = shown.map((id) => rows.find((r) => r.id === id)).map((r) => (r.soon ? 10 : 0) + stepOf(r));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    for (const r of rows) {
       const row = t.locator(`[data-feature="${r.id}"]`);
       await expect(row.locator('th[scope="row"]')).toHaveCount(1);
       const cells = await row.locator("td").allInnerTexts();
@@ -295,35 +302,60 @@ test.describe("/pricing: plan cards and comparison table", () => {
     }
   });
 
-  test("the ? opens with the keyboard and has a name", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    test(`${width}px: everything the plans share is under one closed fold with closed groups; keyboard opens them`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/en-gb/pricing");
+      const same = ROWS("uk").filter((r) => !differs(r));
+      const fold = page.locator("details.price-same");
+      await expect(fold).not.toHaveAttribute("open");
+      await expect(fold.locator("> summary")).toContainText(`${same.length} features`);
+      expect((await fold.locator("li[data-feature]").evaluateAll((r) => r.map((x) => x.dataset.feature))).sort()).toEqual(same.map((r) => r.id).sort());
+      await expect(fold.locator("details.same-group[open]")).toHaveCount(0);
+      await fold.locator("> summary").focus();
+      await page.keyboard.press("Enter");
+      const group = fold.locator('[data-group="payments"]');
+      await expect(group.locator("> summary")).toBeVisible();
+      await expect(page.locator('[data-feature="cash"]')).toBeHidden();
+      await group.locator("> summary").focus();
+      await page.keyboard.press("Space");
+      await expect(page.locator('[data-feature="cash"]')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test("print opens every fold and closes it again after", async ({ page }) => {
     await page.goto("/en-gb/pricing");
-    const s = page.locator('[data-feature="kiosk"] summary');
-    await expect(s).toHaveAttribute("aria-label", "More about: Self-order kiosk");
-    await expect(page.locator('[data-feature="kiosk"] details p')).toBeHidden();
-    await s.focus();
-    await page.keyboard.press("Enter");
-    await expect(page.locator('[data-feature="kiosk"] details p')).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+    await expect(page.locator('[data-feature="cash"]')).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    await expect(page.locator('[data-feature="cash"]')).toBeHidden();
   });
 
-  test("phone: groups fold, the first is open; wide or without JavaScript every group is open", async ({ page, browser }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
+  test("each card says what is new against the plan before it, in bold, and repeats nothing", async ({ page }) => {
     await page.goto("/en-gb/pricing");
-    const buttons = page.locator(".pt-group button");
-    await expect(buttons).toHaveCount(FEATURE_GROUPS.length);
-    expect(await buttons.evaluateAll((b) => b.map((x) => x.getAttribute("aria-expanded")))).toEqual(["true", ...Array(FEATURE_GROUPS.length - 1).fill("false")]);
-    await expect(page.locator('[data-feature="sell"]')).toBeVisible();
-    await expect(page.locator('[data-feature="cash"]')).toBeHidden();
-    await page.locator('[data-group="payments"] button').focus();
+    const seen = new Set();
+    for (const [plan, lead, bold] of [
+      ["plus", "Everything in Local.", ["Manage the shop from a browser", "Reports in your browser", "Cloud archive of receipts and reports", "Online booking page"]],
+      ["shop", "Everything in Local Plus.", ["Order tracking on the customer’s phone", "You + 2", "2 years", "One cloud catalogue for all tills", "Connect ChatGPT, Claude or Gemini"]],
+      ["pro", "Everything in Shop.", ["Your own staff roles", "You + 5", "7 years", "We do it"]],
+      ["multi", "Everything in Pro.", ["Several locations with one central catalogue, pricing and reports.", "20"]],
+    ]) {
+      const card = page.locator(`.price-card[data-plan="${plan}"]`);
+      await expect(card.locator(".price-lead")).toHaveText(lead);
+      expect((await card.locator(".price-feats strong").allInnerTexts()).sort(), plan).toEqual([...bold].sort());
+      for (const li of await card.locator(".price-feats li").allInnerTexts()) { expect(seen.has(li), li).toBe(false); seen.add(li); }
+    }
+  });
+
+  test("the ? opens with the keyboard and has a name", async ({ page }) => {
+    await page.goto("/en-gb/pricing");
+    const row = page.locator('tr[data-feature="tracking"]');
+    await expect(row.locator("summary")).toHaveAttribute("aria-label", "More about: Order tracking on the customer’s phone");
+    await expect(row.locator("details p")).toBeHidden();
+    await row.locator("summary").focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator('[data-feature="cash"]')).toBeVisible();
-    await page.setViewportSize({ width: 1024, height: 800 });
-    await expect(buttons).toHaveCount(0);
-    await expect(page.locator('[data-feature="phone"]')).toBeVisible();
-    const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
-    const nojs = await ctx.newPage();
-    await nojs.goto("/en-gb/pricing");
-    await expect(nojs.locator('[data-feature="phone"]')).toBeVisible();
-    await ctx.close();
+    await expect(row.locator("details p")).toBeVisible();
   });
 
   test("booking page from Local Plus, own website coming on Pro and up; UK VAT and Teya on the UK page only", async ({ page }) => {
@@ -352,7 +384,7 @@ test.describe("/pricing: plan cards and comparison table", () => {
     }
     const uk = await (await request.get("/en-gb/pricing")).text();
     expect(uk.match(/<meta name="description"[^>]*>/)[0]).not.toMatch(/German/);
-    expect(text(uk)).toContain("receipts and reports for 7 years.");
-    expect(text(await (await request.get("/de-de/pricing")).text())).toContain("receipts and reports for 10 years.");
+    expect(text(uk)).toMatch(/Cloud archive of receipts and reports\s?:\s+7 years/);
+    expect(text(await (await request.get("/de-de/pricing")).text())).toMatch(/Cloud archive of receipts and reports\s?:\s+(?:10 years|10 Jahre)/);
   });
 });
