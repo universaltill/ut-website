@@ -20,6 +20,19 @@ test("no hero promises a cancel-any-month term without 'monthly billing'", () =>
   for (const l of LOCALES) expect(I18N[l]["hero.lede"], l).not.toMatch(/Cancel any month|Jeden Monat kündbar|İstediğiniz ay iptal|任意一个月都可取消|هر ماه که خواستید لغو/);
 });
 
+// Translations of these promises that a person approved, word for word. A changed
+// translation fails here until its new text is approved and pinned.
+const APPROVED = {
+  // Owner, 2026-12-30 (ut-docs#8895; ut-docs legal-reviews/2026-12-30-arabic-website-legal-texts-8895.md)
+  "ar-sa": {
+    "why.payments.d": "SumUp أو Stripe أو أي جهاز بطاقات مستقل: استخدم من يقدّم لك أفضل سعر. لا نأخذ أي نسبة من إيراداتك.",
+    "wiz.q.card.hint": "لا نأخذ أي نسبة من مدفوعات بطاقاتك.",
+    "faq.a5": "نعم. نحن لا ندخل في مسار أموالك: استخدم أي جهاز بطاقات مستقل وأي معالج مدفوعات.",
+    "pilot.where.de": "ألمانيا: Universal Till غير معتمد بعد للاستخدام الضريبي في ألمانيا (لا يوجد TSE). التجربة هناك تشغيل موازٍ إلى جانب نقطة بيعك الحالية، التي تبقى نقطة بيعك القانونية.",
+    "pricing.vat": "جميع الأسعار لا تشمل ضريبة القيمة المضافة. خططنا تُباع للأنشطة التجارية فقط.",
+  },
+};
+
 // Legal string set of 2026-12-23 (ut-docs#8418 owner decision (b), #8258, #8414, #8415;
 // Fable review 2026-12-16 E4, E7, E10). No "never" about a cut or fee: a regional
 // card service may carry one later, so the promise is present tense only. No
@@ -34,10 +47,11 @@ test("fee, VAT and pilot wording: present tense, business-only, no compliance as
   for (const l of LOCALES) {
     // Legal-tier keys ship in English until a human reviewer approves a translation against this
     // English. Until then every locale must show exactly the English, so an old translated promise
-    // ("nie", "asla", ...) cannot survive. When an approved translation arrives, list that locale here.
-    for (const k of ["why.payments.d", "wiz.q.card.hint", "faq.a5", "pilot.where.de"]) expect(I18N[l][k], `${l} ${k}`).toBe(en[k]);
+    // ("nie", "asla", ...) cannot survive. When an approved translation arrives, pin it in APPROVED.
+    const want = (k) => (translated(l, k) ? APPROVED[l]?.[k] : undefined) ?? en[k];
+    for (const k of ["why.payments.d", "wiz.q.card.hint", "faq.a5", "pilot.where.de"]) expect(I18N[l][k], `${l} ${k}`).toBe(want(k));
     expect(I18N[l]["pilot.where.de"], `${l} pilot.where.de`).not.toMatch(/keeps your shop compliant|rechtskonform/i);
-    if (!/sales tax/i.test(I18N[l]["pricing.vat"])) expect(I18N[l]["pricing.vat"], `${l} pricing.vat`).toBe(en["pricing.vat"]);
+    if (!/sales tax/i.test(I18N[l]["pricing.vat"])) expect(I18N[l]["pricing.vat"], `${l} pricing.vat`).toBe(want("pricing.vat"));
   }
   for (const f of ["site/index.html", "site/pilot.html"]) {
     const html = fs.readFileSync(path.join(ROOT, f), "utf8");
