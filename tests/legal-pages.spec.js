@@ -136,7 +136,7 @@ test.describe("live-payments legal pages", () => {
     await page.goto("/en-gb/legal/app-privacy/");
     await expect(page.locator("h1")).toHaveText("Privacy notice for the Universal Till apps");
     const body = await page.locator("article").innerText();
-    expect(body).toContain("Version 1.5");
+    expect(body).toContain("Version 1.6");
     // A problem report also carries the last steps, ticked by default (ut-docs#8757).
     expect(body).toContain("and, unless you untick it, the last steps taken on the till.");
     expect(body).toContain("11442274");
@@ -474,7 +474,7 @@ test.describe("merchant terms, DPA and cloud privacy", () => {
     await page.goto("/en-gb/legal/dpa/");
     await expect(page.locator("h1")).toHaveText("Data Processing Agreement");
     const body = await page.locator("article").innerText();
-    expect(body).toContain("dpa-v1.1");
+    expect(body).toContain("dpa-v1.2");
     expect(body).not.toContain("dpa-v1.0");
     expect(body).toMatch(/Where we are a controller, not your processor/);
     for (const name of ["Microsoft Azure", "Brevo"]) expect(body).toContain(name);
@@ -486,7 +486,7 @@ test.describe("merchant terms, DPA and cloud privacy", () => {
   // ut-docs#8683 (gate G6 of legal-reviews/2026-12-22-online-booking-privacy-notice.md):
   // v1.1 describes people who book online and their data, as ut-cloud
   // internal/bookinghost does it, and promises nothing the product can't do.
-  test("/en-gb/legal/dpa/ v1.1 describes online booking clients as the code handles them", async ({ page }) => {
+  test("/en-gb/legal/dpa/ describes online booking clients as the code handles them", async ({ page }) => {
     await page.goto("/en-gb/legal/dpa/");
     const body = await page.locator("article").innerText();
     expect(body).toContain("people who book an appointment on your online booking page");
@@ -502,8 +502,8 @@ test.describe("merchant terms, DPA and cloud privacy", () => {
     expect(body).not.toMatch(/you can (see|read|view) (their|the client's|the) contact/i);
     // Help with a client's request is by hand on request, not a product feature.
     expect(body).toMatch(/by hand/);
-    // ...and the limit is said: nothing can unseal the contact today (ut-docs#8679).
-    expect(body).toContain("We cannot show or correct the sealed contact details by hand");
+    // ...and the limit is said: without contact access we may not be able to unseal the contact (ut-docs#8679).
+    expect(body).toContain("We may not be able to show or correct the sealed contact details");
     // One backup figure, in clause 9.4 only (PR #127 / #8041 may change it).
     expect(body.match(/within 90 days/g) ?? []).toHaveLength(1);
   });
