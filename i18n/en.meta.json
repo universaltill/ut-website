@@ -652,7 +652,7 @@
   "pricing.t.tillai": {"description":"Feature name (row heading) in the plan comparison table of the Pricing page. Short; says only what exists today, or is marked Coming in its cells.","review":"legal"},
   "pricing.t.tillai.more": {"description":"Short explanation behind the \"?\" of the feature \"AI assistant on the till\" in the plan comparison table.","review":"legal"},
   "pricing.t.connector": {"description":"Feature name (row heading) in the plan comparison table of the Pricing page. Short; says only what exists today, or is marked Coming in its cells.","review":"legal"},
-  "pricing.t.connector.more": {"description":"Short explanation behind the \"?\" of the feature \"Connect ChatGPT, Claude or Gemini\" in the plan comparison table.","review":"legal"},
+  "pricing.t.connector.more": {"description":"Short explanation behind the \"?\" of the feature \"Connect ChatGPT or Claude\" in the plan comparison table.","review":"legal"},
   "pricing.t.webhook": {"description":"Feature name (row heading) in the plan comparison table of the Pricing page. Short; says only what exists today, or is marked Coming in its cells.","review":"legal"},
   "pricing.t.webhook.more": {"description":"Short explanation behind the \"?\" of the feature \"Webhook connector\" in the plan comparison table.","review":"legal"},
   "pricing.t.help": {"description":"Feature name (row heading) in the plan comparison table of the Pricing page. Short; says only what exists today, or is marked Coming in its cells.","review":"legal"},

@@ -43,3 +43,20 @@ Every new `pricing.*` key is `review: "legal"`, so other languages show English 
 ## Tests
 
 `tests/pricing-page.spec.js` and `tests/free-not-forever.spec.js` were adapted first. Final tree: 50 local steps of `ci.yml` pass, `npx playwright test` 1404 passed, 4 skipped. Screenshots at 1440 and 390 px in Chromium and WebKit: no sideways scrolling, buttons aligned.
+
+## Independent review
+
+2026-12-30, head 4cea310, by a reviewer that did not write the change. **Verdict: do not merge yet, one must-fix.**
+
+| Severity | Finding |
+|---|---|
+| must-fix | `pricing.t.connector` "Connect ChatGPT, Claude or Gemini" is shown as included from Shop on every page. A customer's own Gemini cannot connect: ut-infra `planes/azure-frc-apps/apps.tf` accepts one callback only, that of our own Gemini app. The connector legal review (ut-docs `legal-reviews/2026-12-23-connector-legal-final-5325.md`, B3) treated the same promise as blocking. Remove Gemini here or mark it "Coming". |
+| should-fix | ChatGPT is open to every shop's account in the ut-infra settings since 2026-12-27, but our live support page still says "ChatGPT and Gemini are on our list but still being tested, so they may not connect with your account yet". Its README asks for one real connection from another workspace first; no record of it was found. Do that test and update the support page, or mark ChatGPT "Coming" too. |
+| note | The German TSE box offers a TSE "through us"; `data/plan-prices.json` says we sell none (`we_sell_or_resell_tse: false`). Older text, not changed here; needs its own card. |
+| note | Online booking and order tracking depend on runtime switches. The owner's notes say booking is on for everyone; the live state of either switch was not read. |
+
+**Checked:** plan steps, people, archive years and locations against ut-cloud `internal/subscription`; shared catalogue and shared reports have no handler there and are marked "Coming". Prices match `data/plan-prices.json`, which is unchanged. No old claim in the built pages or the held en-us texts (US page not built). Built and viewed en-gb, de-de and ar-sa at 390 and 1280 px in Chromium: no sideways scrolling, all groups start closed, open with Enter, and every fold is reached with Tab. No shop or personal name and no private link on the page. The test suites were not run again.
+
+## How the must-fix was solved
+
+2026-12-30: `pricing.t.connector` now says "Connect ChatGPT or Claude" (table row and Shop card, every locale; no locale has its own translation). Gemini is not shown as "Coming": that mark is only for things the site already announces in its "Not yet" list. No other page text, wizard text, data file or held string offered Gemini; the support and privacy pages only say it is still being tested, and stay as they are. A new test in `tests/pricing-page.spec.js`, seen failing first, keeps Gemini out of the pricing, wizard, tour and home pages and out of every string and data file. The should-fix and the notes are still open.

@@ -651,7 +651,7 @@
   "pricing.t.plugins": "Free plugins from the marketplace",
   "pricing.t.tillai": "AI assistant on the till",
   "pricing.t.tillai.more": "Uses your own AI provider or your own server.",
-  "pricing.t.connector": "Connect ChatGPT, Claude or Gemini",
+  "pricing.t.connector": "Connect ChatGPT or Claude",
   "pricing.t.connector.more": "Your assistant can read the data you allow and suggest changes. You confirm every change.",
   "pricing.t.webhook": "Webhook connector",
   "pricing.t.webhook.more": "Sends till events to your own systems.",

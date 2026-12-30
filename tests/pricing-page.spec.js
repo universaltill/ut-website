@@ -337,7 +337,7 @@ test.describe("/pricing: plan cards and comparison table", () => {
     const seen = new Set();
     for (const [plan, lead, bold] of [
       ["plus", "Everything in Local.", ["Manage the shop from a browser", "Reports in your browser", "Cloud archive of day-end reports", "Online booking page"]],
-      ["shop", "Everything in Local Plus.", ["Order tracking on the customer’s phone", "You + 2", "2 years", "One cloud catalogue for all tills", "Connect ChatGPT, Claude or Gemini"]],
+      ["shop", "Everything in Local Plus.", ["Order tracking on the customer’s phone", "You + 2", "2 years", "One cloud catalogue for all tills", "Connect ChatGPT or Claude"]],
       ["pro", "Everything in Shop.", ["Your own website", "Online ordering", "Your own staff roles", "You + 5", "7 years"]],
       ["multi", "Everything in Pro.", ["Several locations in one account, each with its own catalogue", "20", "Shared catalogue for all locations", "Shared reports for all locations"]],
     ]) {
@@ -372,6 +372,15 @@ test.describe("/pricing: plan cards and comparison table", () => {
     expect((await lines("pro")).slice(0, 2)).toEqual(["Your own website Coming", "Online ordering Coming"]);
     expect((await lines("multi")).filter((l) => /Coming$/.test(l))).toEqual(["Shared catalogue for all locations Coming", "Shared reports for all locations Coming"]);
     for (const p of ["local", "plus", "shop"]) expect((await lines(p)).join(" "), p).not.toContain("Coming");
+  });
+
+  test("no page or text offers Gemini: a shop's own Gemini cannot connect yet", async ({ request }) => {
+    for (const locale of LOCALES) for (const page of ["pricing", "find-your-setup", "tour", ""]) {
+      expect(await (await request.get(`/${locale}/${page}`)).text(), `${locale}/${page}`).not.toMatch(/gemini/i);
+    }
+    for (const dir of ["i18n", "i18n/held", "data"]) for (const f of fs.readdirSync(path.join(ROOT, dir)).filter((n) => n.endsWith(".json"))) {
+      expect(fs.readFileSync(path.join(ROOT, dir, f), "utf8"), `${dir}/${f}`).not.toMatch(/gemini/i);
+    }
   });
 
   test("the ? opens with the keyboard and has a name", async ({ page }) => {
