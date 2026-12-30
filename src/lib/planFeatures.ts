@@ -113,7 +113,6 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
     { id: 'report', cells: ALL, src: 'help:bug-reporting' },
     { id: 'updates', cells: ALL, src: 'help:updates' },
     { id: 'messages', cells: ALL, src: 'ladder' },
-    { id: 'moving', cells: ['guides', 'guides', 'guides', 'doneforyou', 'doneforyou'], src: 'site:switch.pro' },
     { id: 'phone', cells: FROM_PRO, src: 'ladder', soon: true },
   ] },
 ];

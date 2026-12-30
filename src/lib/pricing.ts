@@ -244,6 +244,6 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
     table() +
     `<details class="price-gaps faq-item"><summary><h2>${tx('wiz.res.gaps')}</h2></summary><ul>${gaps}</ul></details>` +
     (market ? `<p class="price-eff" data-effective-from="${PRICES.effectiveFrom}">${tx('pricing.effective', { date })}</p>` : '') +
-    `<p class="price-legal"><a href="/legal/terms">${tx('foot.terms')}</a> · <a href="/legal/subscription-terms">${tx('pricing.legal.sub')}</a> · ${market === 'de' ? `<a href="/legal/merchant-terms">${tx('pricing.legal.merchant')}</a> · ` : ''}<a href="/legal/privacy">${tx('foot.privacy')}</a></p>`;
+    `<p class="price-legal"><a href="/legal/terms">${tx('foot.terms')}</a> · <a href="/legal/subscription-terms">${tx('pricing.legal.sub')}</a> · ${market === 'de' || market === 'eu' ? `<a href="/legal/merchant-terms">${tx('pricing.legal.merchant')}</a> · ` : ''}<a href="/legal/privacy">${tx('foot.privacy')}</a></p>`;
   return { html, usedFallback };
 }

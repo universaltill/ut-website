@@ -338,7 +338,7 @@ test.describe("/pricing: plan cards and comparison table", () => {
     for (const [plan, lead, bold] of [
       ["plus", "Everything in Local.", ["Manage the shop from a browser", "Reports in your browser", "Cloud archive of day-end reports", "Online booking page"]],
       ["shop", "Everything in Local Plus.", ["Order tracking on the customer’s phone", "You + 2", "2 years", "One cloud catalogue for all tills", "Connect ChatGPT, Claude or Gemini"]],
-      ["pro", "Everything in Shop.", ["Your own staff roles", "You + 5", "7 years", "We do it"]],
+      ["pro", "Everything in Shop.", ["Your own staff roles", "You + 5", "7 years"]],
       ["multi", "Everything in Pro.", ["Several locations with one central catalogue, pricing and reports.", "20"]],
     ]) {
       const card = page.locator(`.price-card[data-plan="${plan}"]`);
@@ -348,7 +348,7 @@ test.describe("/pricing: plan cards and comparison table", () => {
     }
   });
 
-  test("outside the UK the priced pages say paid plans are sold online in the UK only; the German page links the merchant terms", async ({ page }) => {
+  test("outside the UK the priced pages say paid plans are sold online in the UK only; the same pages link the merchant terms", async ({ page }) => {
     const NOTE = "Paid plans can be bought online in the United Kingdom only for now. Elsewhere, contact us.";
     for (const locale of LOCALES) {
       await page.goto(`/${locale}/pricing`);
@@ -357,9 +357,13 @@ test.describe("/pricing: plan cards and comparison table", () => {
       await expect(note, locale).toHaveText(NOTE);
       await expect(note.getByRole("link", { name: "contact us" })).toHaveAttribute("href", `/${locale}/contact`);
       expect(await note.evaluate((n) => !!(n.compareDocumentPosition(document.querySelector(".price-card")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+      for (const t of ["terms", "merchant-terms", "subscription-terms"]) await expect(page.locator(`.price-legal a[href="/${locale}/legal/${t}/"]`), locale).toHaveCount(1);
     }
-    await page.goto("/de-de/pricing");
-    for (const t of ["terms", "merchant-terms", "subscription-terms"]) await expect(page.locator(`.price-legal a[href="/de-de/legal/${t}/"]`)).toHaveCount(1);
+  });
+
+  test("no promise that we move the shop's data, and no hint of a public list of shops", async ({ request }) => {
+    const main = text((await (await request.get("/en-gb/pricing")).text()).match(/<main>[\s\S]*<\/main>/)[0]);
+    expect(main).not.toMatch(/we do it|we move|moving from|directory|get found|find(?:s)? your shop|listed/i);
   });
 
   test("the ? opens with the keyboard and has a name", async ({ page }) => {
