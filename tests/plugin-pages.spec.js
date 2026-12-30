@@ -43,11 +43,15 @@ test.describe("/plugins grid: small cards, no description, no buttons", () => {
     expect(cardText.length).toBeLessThan(400);
   });
 
-  test("a plugin without an icon gets a letter mark", async ({ page }) => {
+  test("every listed plugin shows a logo that loads, on its card and on its page", async ({ page }) => {
     await page.goto("/en-gb/plugins/");
-    const sumup = page.locator('a.plugin-card[href="/en-gb/plugins/payment-sumup/"] .plugin-logo');
-    await expect(sumup.locator("img")).toHaveCount(0);
-    await expect(sumup).toHaveText("S");
+    for (const slug of SLUGS) {
+      const img = page.locator(`a.plugin-card[href="/en-gb/plugins/${slug}/"] .plugin-logo img`);
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate((i) => i.naturalWidth), { message: slug }).toBeGreaterThan(0);
+    }
+    await page.goto("/en-gb/plugins/payment-teya/");
+    await expect(page.locator(".plugin-logo.large img")).toHaveAttribute("src", "/images/plugins/payment-teya.svg");
   });
 });
 
@@ -100,15 +104,15 @@ test.describe("plugin detail page", () => {
   // Logos and screenshots are copied into the build (src/lib/plugins.ts,
   // unit-tested in src/lib/plugins_test.mjs); every one a page shows must be
   // served from this site, as an image.
-  test("every plugin picture is served from /plugin-assets/ as an image", async ({ page, request }) => {
+  test("every plugin picture is served from this site as an image", async ({ page, request }) => {
     for (const slug of ["", ...SLUGS.map((s) => `${s}/`)]) {
       await page.goto(`/en-gb/plugins/${slug}`);
       const srcs = await page.locator("main img").evaluateAll((els) => els.map((e) => e.getAttribute("src")));
       for (const src of srcs) {
-        expect(src).toMatch(/^\/plugin-assets\/[a-z0-9-]+\/(icon|screenshot-\d+)\.(png|jpg|webp)$/);
+        expect(src).toMatch(/^\/(plugin-assets\/[a-z0-9-]+\/(icon|screenshot-\d+)\.(png|jpg|webp)|images\/plugins\/[a-z0-9-]+\.svg)$/);
         const res = await request.get(src);
         expect(res.status(), src).toBe(200);
-        expect(res.headers()["content-type"]).toMatch(/^image\/(png|jpeg|webp)$/);
+        expect(res.headers()["content-type"]).toMatch(/^image\/(png|jpeg|webp|svg\+xml)/);
       }
     }
   });

@@ -13,6 +13,7 @@
 // honestly, not hidden and not given a broken download link.
 import PLUGIN_LIST from './plugin-list.json';
 import { SOURCE_LOCALE } from './locales';
+import OWN_LOGOS from './plugin-logos.json';
 
 const ORG = 'universaltill';
 
@@ -59,6 +60,8 @@ export interface Plugin {
   /** 0..5 — which of the letter-mark colours this plugin gets. */
   hue: number;
   icon: PluginAsset | null;
+  /** The logo to show: the plugin's own picture, else ours from site/images/plugins; '' = letter mark. */
+  logo: string;
   screenshots: PluginAsset[];
   repoUrl: string;
   releaseUrl: string;
@@ -194,6 +197,8 @@ async function loadOne(p: { repo: string; branch: string; hasRelease: boolean })
     letter: letterOf(name),
     hue: hueOf(String(manifest.id ?? slug)),
     icon,
+    // Reviewed files of this repo, so SVG is fine here (never fetched from a plugin repo).
+    logo: icon?.path ?? (OWN_LOGOS.includes(slug) ? `/images/plugins/${slug}.svg` : ''),
     screenshots: screenshots.filter((s): s is PluginAsset => s !== null),
     repoUrl: `https://github.com/${ORG}/${p.repo}`,
     // GitHub-native "always current" links: /releases/latest redirects to the
