@@ -273,6 +273,7 @@ test.describe("/pricing: plan cards and comparison table", () => {
     test(`${width}px: the plan names stay at the top edge while the table scrolls`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/en-gb/pricing");
+      if (width === 390) await page.locator('[data-group="support"] button').click();
       await page.locator('[data-feature="moving"]').evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
       await expect.poll(async () => Math.round((await page.locator(sel).boundingBox()).y)).toBe(0);
     });
@@ -304,12 +305,43 @@ test.describe("/pricing: plan cards and comparison table", () => {
     await expect(page.locator('[data-feature="kiosk"] details p')).toBeVisible();
   });
 
+  test("phone: groups fold, the first is open; wide or without JavaScript every group is open", async ({ page, browser }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/en-gb/pricing");
+    const buttons = page.locator(".pt-group button");
+    await expect(buttons).toHaveCount(FEATURE_GROUPS.length);
+    expect(await buttons.evaluateAll((b) => b.map((x) => x.getAttribute("aria-expanded")))).toEqual(["true", ...Array(FEATURE_GROUPS.length - 1).fill("false")]);
+    await expect(page.locator('[data-feature="sell"]')).toBeVisible();
+    await expect(page.locator('[data-feature="cash"]')).toBeHidden();
+    await page.locator('[data-group="payments"] button').focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-feature="cash"]')).toBeVisible();
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect(buttons).toHaveCount(0);
+    await expect(page.locator('[data-feature="phone"]')).toBeVisible();
+    const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
+    const nojs = await ctx.newPage();
+    await nojs.goto("/en-gb/pricing");
+    await expect(nojs.locator('[data-feature="phone"]')).toBeVisible();
+    await ctx.close();
+  });
+
+  test("booking page from Local Plus, own website coming on Pro and up; UK VAT and Teya on the UK page only", async ({ page }) => {
+    await page.goto("/en-gb/pricing");
+    const cells = (id) => page.locator(`[data-feature="${id}"] td`).allInnerTexts();
+    expect((await cells("bookingpage")).map((c) => /Not included/.test(c))).toEqual([true, false, false, false, false]);
+    expect((await cells("website")).map((c) => c === "Coming")).toEqual([false, false, false, true, true]);
+    await expect(page.locator('[data-feature="ukvat"], [data-feature="card"] img[alt="Teya"]')).toHaveCount(2);
+    await page.goto("/de-de/pricing");
+    await expect(page.locator('[data-feature="ukvat"], [data-feature="card"] img[alt="Teya"]')).toHaveCount(0);
+  });
+
   test("a feature that is not live is only shown as Coming, and only where the Not yet list says so", () => {
     const soon = FEATURE_GROUPS.flatMap((g) => g.rows).filter((r) => r.soon).map((r) => r.id);
-    expect(soon.sort()).toEqual(["bookingsync", "mobilesync", "ordering", "phone", "webshop"]);
+    expect(soon.sort()).toEqual(["bookingsync", "mobilesync", "ordering", "phone", "webshop", "website"]);
     // Not served by the cloud, or switched off, on 2026-12-30: no row at all.
     const names = Object.entries(ENGLISH).filter(([k]) => k.startsWith("pricing.t.")).map(([, v]) => v).join("\n");
-    expect(names).not.toMatch(/off-site|own website|booking page|digital menu|central catalogue|consolidated|purchase order|loyalty|rota\b/i);
+    expect(names).not.toMatch(/off-site|digital menu|allergen|loyalty|deliveroo|central catalogue|consolidated|purchase order|loyalty|rota\b/i);
   });
 
   test("German matters are on the German page only", async ({ request }) => {

@@ -178,8 +178,8 @@ test("real metadata: legal-tier count is pinned so re-classification shows in re
   // 119 (ut-docs#7299): - wiz.price.tse, wiz.price.tsemin, wiz.n.deowndevice (no plan carries a TSE line); wiz.r.defiscal -> wiz.r.deowntse is one removed, one added; + pricing.tse.hw, pricing.tse.cloud, pricing.tse.own, pricing.tse.ask (the separate German TSE price list).
   // 121 (ut-docs#7250): + contact.partnerde.role, contact.partnerde.contract (what our German distributor does, and who the customer's contract is with).
   // 125 (ut-docs#7968, shipped dark): + wiz.price.soon, pricing.market.us, pricing.cta.soon, pricing.soon.note (US prices shown while billing is not open).
-  // 219 (pricing page rework): + 94 pricing keys: the comparison table (pricing.t.*), pricing.who.*, pricing.lede.de (the German sentence moved out of pricing.lede), pricing.gap.accountant.
-  assert.equal(Object.values(meta).filter((e) => e.review === "legal").length, 219);
+  // 253 (pricing page rework): + 128 pricing keys: the comparison table (pricing.t.*), pricing.who.*, pricing.lede.de (the German sentence moved out of pricing.lede), pricing.gap.accountant.
+  assert.equal(Object.values(meta).filter((e) => e.review === "legal").length, 253);
 });
 
 test("core is only allowed on standard keys", () => {

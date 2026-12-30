@@ -607,6 +607,8 @@ a.pay-card:hover, a.pay-card:focus-visible { border-color: var(--brand); }
 .pt-yes { color: var(--brand); font-weight: 700; font-size: 1.1rem; }
 .pt-no { color: var(--muted); }
 .pt-soon { display: inline-block; padding: .1rem .5rem; border: 1px dashed var(--muted); border-radius: 999px; color: var(--ink-soft); font-size: .82rem; }
+.pt-cards { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; margin-top: .45rem; font-weight: 700; justify-content: flex-start; }
+.pt-cards img { display: block; }
 .pt-more { display: inline; }
 .pt-more summary { display: inline-grid; place-content: center; width: 1.5rem; height: 1.5rem; margin-inline-start: .45rem; border: 1px solid var(--muted); border-radius: 50%; color: var(--ink-soft); font-size: .8rem; font-weight: 700; line-height: 1; cursor: pointer; list-style: none; position: relative; vertical-align: middle; }
 .pt-more summary::-webkit-details-marker { display: none; }
@@ -626,6 +628,12 @@ a.pay-card:hover, a.pay-card:focus-visible { border-color: var(--brand); }
   .price-table thead th { border: 0; padding: .6rem .15rem; align-self: center; }
   .price-table tbody tr > th:first-child { grid-column: 1 / -1; padding: .65rem .15rem .15rem; font-size: .95rem; }
   .price-table .pt-group th { padding: .9rem .6rem .7rem !important; }
+  .price-table .pt-group th:has(button) { padding: 0 !important; }
+  .pt-group button { display: flex; align-items: center; width: 100%; min-height: 48px; padding: .6rem; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+  .pt-group button::after { content: "−" / ""; margin-inline-start: auto; color: var(--brand); font-size: 1.3rem; line-height: 1; }
+  .pt-group button[aria-expanded="false"]::after { content: "+" / ""; }
+  .pt-group button:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px; }
+  .is-folded tr:not(.pt-group) { display: none; }
   .price-table .pt-corner { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .pt-soon { padding: .1rem .3rem; font-size: .74rem; }
 }

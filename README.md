@@ -156,7 +156,7 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   is typed in HTML or `en.json` and the raw HTML carries every price (no JS needed). ONE market per page,
   chosen from the URL locale by `marketOf` (ut-docs#6722): en-gb UK GBP, de-de Germany EUR,
   el-gr/es-es/fr-fr/it-it/pt-pt Eurozone EUR; every other locale shows no prices (free Local +
-  Talk to us). No tabs, no picker, no `pricing.js`. Annual billing first (per-month equivalent, ten months billed up front, "two
+  Talk to us). No tabs, no picker; `site/pricing.js` only folds the table groups on phones (first one open; all open without it). Annual billing first (per-month equivalent, ten months billed up front, "two
   months free"), monthly as the alternative, everything "excl. VAT". No plan carries a TSE
   line (owner, 2026-11-29, ut-docs#7299): a market whose data has `tse_choice` (Germany) gets a
   separate TSE price list under the plan cards (`pricing.tse.t`, `wiz.n.detsemin`, rows

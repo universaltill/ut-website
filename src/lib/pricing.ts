@@ -108,13 +108,14 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
   const bigPrice = (price: string) => tx('pricing.price.annual', { price }).replace(esc(price), (m) => `<strong class="price-num">${m}</strong>`);
   const talk = 'mailto:hello@universaltill.com?subject=Plans%20and%20pricing';
 
+  const freeNote = `<p class="price-sub">${tx('pricing.free.note')}</p><p class="price-sub">${tx('pricing.free.card')}</p>`;
   // Every card has the same five parts in the same order (name, who it is for, price, button,
   // highlights); the CSS subgrid lines the parts up across a row, so the buttons share one line
   // however long a text gets in any language.
   const card = (p: string, name: string, who: string, price: string, cta: string, rest: string): string =>
     `<article class="card price-card" data-plan="${p}"><h3>${name}</h3><p class="price-who">${who}</p><div class="price-box">${price}</div><p class="price-cta">${cta}</p><div class="price-more">${rest}</div></article>`;
   const enterprise = (rest: string): string =>
-    card('enterprise', tx('wiz.plan.enterprise'), tx('pricing.f.enterprise.1'), `<p class="price-main"><strong class="price-num">${tx('pricing.talk')}</strong></p>`, `<a class="btn" href="${talk}">${tx('wiz.cta.talk')}</a>`, rest);
+    card('enterprise', tx('wiz.plan.enterprise'), tx('pricing.f.enterprise.1'), `<p class="price-main"><strong class="price-num">${tx('pricing.talk')}</strong></p>${market ? `<p class="price-sub">${tx('wiz.price.talk')}</p>` : ''}`, `<a class="btn" href="${talk}">${tx('wiz.cta.talk')}</a>`, rest);
 
   const panel = (m: string): string => {
     const mk = PRICES.markets[m];
@@ -125,7 +126,7 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
       const feats = [1, 2, 3, 4].filter((i) => dict[`pricing.f.${p}.${i}`] != null).map((i) => `<li>${tx(`pricing.f.${p}.${i}`, { years: num(years ?? 0) })}</li>`).join('');
       let price: string;
       if (free) {
-        price = `<p class="price-main" data-plan-price="${p}"><strong class="price-num">${tx('wiz.price.free')}</strong></p>`;
+        price = `<p class="price-main" data-plan-price="${p}"><strong class="price-num">${tx('wiz.price.free')}</strong></p>${freeNote}`;
       } else {
         price =
           `<p class="price-main" data-plan-price="${p}" data-billing="annual">${bigPrice(money(cur, pl.annualPerMonth))}</p>` +
@@ -161,7 +162,7 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
   // A locale with no priced market: free Local and Talk to us, never another country's prices.
   const unpriced = (): string => {
     const feats = [1, 2, 3].map((i) => `<li>${tx('pricing.f.local.' + i)}</li>`).join('');
-    const local = card('local', tx('wiz.plan.local'), tx('pricing.who.local'), `<p class="price-main" data-plan-price="local"><strong class="price-num">${tx('wiz.price.free')}</strong></p>`, `<a class="btn primary" href="/download">${tx('wiz.cta.download')}</a>`, `<ul class="price-feats">${feats}</ul>`);
+    const local = card('local', tx('wiz.plan.local'), tx('pricing.who.local'), `<p class="price-main" data-plan-price="local"><strong class="price-num">${tx('wiz.price.free')}</strong></p>${freeNote}`, `<a class="btn primary" href="/download">${tx('wiz.cta.download')}</a>`, `<ul class="price-feats">${feats}</ul>`);
     return `<div class="price-market" data-market="none" role="group" aria-label="${esc(dict['pricing.other.t'])}"><h2>${tx('pricing.other.t')}</h2><div class="grid price-grid price-grid-two">${local}${enterprise(`<p>${tx('wiz.price.unpub')}</p>`)}</div></div>`;
   };
 
@@ -178,20 +179,23 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
     if (c === 'locMulti') return tx('pricing.t.v.multi', { n: num(PRICES.includedLocations), max: num(PRICES.extraLocation.maxLocations) });
     return tx('pricing.t.v.' + c);
   };
+  // The card companies the home page names; Teya works in the United Kingdom only.
+  const teya = market === 'uk' ? '<img src="/images/pay/teya.svg" alt="Teya" width="54" height="20" loading="lazy">' : '';
+  const cardMarks = `<span class="pt-cards" dir="ltr">${teya}<span>SumUp</span><img src="/images/pay/stripe.svg" alt="Stripe" width="53" height="22" loading="lazy"></span>`;
   // A real table. The roles repeat what the tags mean because the phone layout sets
   // display: grid on the rows, and that makes some browsers drop the table semantics.
   const table = (): string => {
     const head = ALL_PLANS.map((p) => `<th scope="col" role="columnheader" data-col="${p}">${tx('wiz.plan.' + p)}</th>`).join('');
     const bodies = FEATURE_GROUPS.map((g) => {
-      const rows = g.rows.map((r) => {
+      const rows = g.rows.filter((r) => !r.market || r.market === market).map((r) => {
         const about = esc(fill(dict['pricing.t.about'], { feature: dict['pricing.t.' + r.id] }));
         const more = r.more ? `<details class="pt-more"><summary aria-label="${about}"><span aria-hidden="true">?</span></summary><p>${tx(`pricing.t.${r.id}.more`)}</p></details>` : '';
         const cells = r.cells.map((c, i) => `<td role="cell" data-col="${ALL_PLANS[i]}">${cell(c, r)}</td>`).join('');
-        return `<tr role="row" data-feature="${r.id}"${r.soon ? ' data-soon' : ''}><th scope="row" role="rowheader"><span class="pt-name">${tx('pricing.t.' + r.id)}</span>${more}</th>${cells}</tr>`;
+        return `<tr role="row" data-feature="${r.id}"${r.soon ? ' data-soon' : ''}><th scope="row" role="rowheader"><span class="pt-name">${tx('pricing.t.' + r.id)}</span>${more}${r.id === 'card' ? cardMarks : ''}</th>${cells}</tr>`;
       }).join('');
       return `<tbody role="rowgroup" data-group="${g.id}"><tr role="row" class="pt-group"><th scope="rowgroup" role="rowheader" colspan="${ALL_PLANS.length + 1}" aria-colspan="${ALL_PLANS.length + 1}">${tx('pricing.t.g.' + g.id)}</th></tr>${rows}</tbody>`;
     }).join('');
-    return `<section class="price-compare"><h2 id="compare">${tx('pricing.t.title')}</h2><table class="price-table" role="table" aria-labelledby="compare"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" class="pt-corner">${tx('pricing.t.feature')}</th>${head}</tr></thead>${bodies}</table><p class="price-note">${tx('pricing.t.soon.note')}</p></section>`;
+    return `<section class="price-compare"><h2 id="compare">${tx('pricing.t.title')}</h2><table class="price-table" role="table" aria-labelledby="compare"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" class="pt-corner">${tx('pricing.t.feature')}</th>${head}</tr></thead>${bodies}</table><p class="price-note">${tx('pricing.t.soon.note')}</p><p class="price-note">${tx('pay.marks')}</p></section>`;
   };
 
   const gaps = ['appointments', 'online', 'mobilesync', 'accountant', 'phone'].map((g) => `<li>${tx(g === 'accountant' && market !== 'de' ? 'pricing.gap.accountant' : 'wiz.gap.' + g)}</li>`).join('');
