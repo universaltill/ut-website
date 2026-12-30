@@ -180,7 +180,8 @@ test("real metadata: legal-tier count is pinned so re-classification shows in re
   // 125 (ut-docs#7968, shipped dark): + wiz.price.soon, pricing.market.us, pricing.cta.soon, pricing.soon.note (US prices shown while billing is not open).
   // 253 (pricing page rework): + 128 pricing keys: the comparison table (pricing.t.*), pricing.who.*, pricing.lede.de (the German sentence moved out of pricing.lede), pricing.gap.accountant.
   // 249 (pricing page, what each plan adds): + 3 (pricing.t.new, .same, .count), - 7 card bullets (pricing.f.plus/shop/pro.2-4) that now come from the table rows.
-  assert.equal(Object.values(meta).filter((e) => e.review === "legal").length, 249);
+  // 251 (legal check of the pricing page): + pricing.ukonly, pricing.legal.merchant.
+  assert.equal(Object.values(meta).filter((e) => e.review === "legal").length, 251);
 });
 
 test("core is only allowed on standard keys", () => {

@@ -336,7 +336,7 @@ test.describe("/pricing: plan cards and comparison table", () => {
     await page.goto("/en-gb/pricing");
     const seen = new Set();
     for (const [plan, lead, bold] of [
-      ["plus", "Everything in Local.", ["Manage the shop from a browser", "Reports in your browser", "Cloud archive of receipts and reports", "Online booking page"]],
+      ["plus", "Everything in Local.", ["Manage the shop from a browser", "Reports in your browser", "Cloud archive of day-end reports", "Online booking page"]],
       ["shop", "Everything in Local Plus.", ["Order tracking on the customer’s phone", "You + 2", "2 years", "One cloud catalogue for all tills", "Connect ChatGPT, Claude or Gemini"]],
       ["pro", "Everything in Shop.", ["Your own staff roles", "You + 5", "7 years", "We do it"]],
       ["multi", "Everything in Pro.", ["Several locations with one central catalogue, pricing and reports.", "20"]],
@@ -346,6 +346,20 @@ test.describe("/pricing: plan cards and comparison table", () => {
       expect((await card.locator(".price-feats strong").allInnerTexts()).sort(), plan).toEqual([...bold].sort());
       for (const li of await card.locator(".price-feats li").allInnerTexts()) { expect(seen.has(li), li).toBe(false); seen.add(li); }
     }
+  });
+
+  test("outside the UK the priced pages say paid plans are sold online in the UK only; the German page links the merchant terms", async ({ page }) => {
+    const NOTE = "Paid plans can be bought online in the United Kingdom only for now. Elsewhere, contact us.";
+    for (const locale of LOCALES) {
+      await page.goto(`/${locale}/pricing`);
+      const note = page.locator("[data-uk-only]");
+      if (!["de-de", "el-gr", "es-es", "fr-fr", "it-it", "pt-pt"].includes(locale)) { await expect(note, locale).toHaveCount(0); continue; }
+      await expect(note, locale).toHaveText(NOTE);
+      await expect(note.getByRole("link", { name: "contact us" })).toHaveAttribute("href", `/${locale}/contact`);
+      expect(await note.evaluate((n) => !!(n.compareDocumentPosition(document.querySelector(".price-card")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    }
+    await page.goto("/de-de/pricing");
+    for (const t of ["terms", "merchant-terms", "subscription-terms"]) await expect(page.locator(`.price-legal a[href="/de-de/legal/${t}/"]`)).toHaveCount(1);
   });
 
   test("the ? opens with the keyboard and has a name", async ({ page }) => {
@@ -380,11 +394,11 @@ test.describe("/pricing: plan cards and comparison table", () => {
     for (const locale of LOCALES) {
       const main = text((await (await request.get(`/${locale}/pricing`)).text()).match(/<main>[\s\S]*<\/main>/)[0]);
       if (locale === "de-de") { expect(main).toContain("TSE"); continue; }
-      expect(main, locale).not.toMatch(/German|Deutschland|ألمانيا|\bTSE\b|DATEV|KassenSichV|DSFinV|Finanzamt|fiscal|elsewhere/i);
+      expect(main, locale).not.toMatch(/German|Deutschland|ألمانيا|\bTSE\b|DATEV|KassenSichV|DSFinV|Finanzamt|fiscal/i);
     }
     const uk = await (await request.get("/en-gb/pricing")).text();
     expect(uk.match(/<meta name="description"[^>]*>/)[0]).not.toMatch(/German/);
-    expect(text(uk)).toMatch(/Cloud archive of receipts and reports\s?:\s+7 years/);
-    expect(text(await (await request.get("/de-de/pricing")).text())).toMatch(/Cloud archive of receipts and reports\s?:\s+(?:10 years|10 Jahre)/);
+    expect(text(uk)).toMatch(/Cloud archive of day-end reports\s?:\s+7 years/);
+    expect(text(await (await request.get("/de-de/pricing")).text())).toMatch(/Cloud archive of day-end reports\s?:\s+(?:10 years|10 Jahre)/);
   });
 });

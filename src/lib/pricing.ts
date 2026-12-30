@@ -236,12 +236,14 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
   const html =
     (market === 'de' ? `<p class="price-intro" data-lede-de>${tx('pricing.lede.de')}</p>` : '') +
     (market ? `<p class="price-intro" data-vat>${tx('pricing.vat')}</p>` : '') +
+    // Subscription Terms 1.4: online payment is for the United Kingdom only, for now.
+    (market === 'de' || market === 'eu' ? `<p class="price-intro" data-uk-only>${tx('pricing.ukonly').replace('contact us', '<a href="/contact">contact us</a>')}</p>` : '') +
     (market && PRICES.markets[market].billingOpen === false ? `<p class="price-intro" data-billing-soon-note><strong>${tx('pricing.soon.note')}</strong></p>` : '') +
     (market ? panel(market) : unpriced()) +
     (market ? `<p class="price-note" data-billing-note>${tx('pricing.billing')}</p>` : '') +
     table() +
     `<details class="price-gaps faq-item"><summary><h2>${tx('wiz.res.gaps')}</h2></summary><ul>${gaps}</ul></details>` +
     (market ? `<p class="price-eff" data-effective-from="${PRICES.effectiveFrom}">${tx('pricing.effective', { date })}</p>` : '') +
-    `<p class="price-legal"><a href="/legal/terms">${tx('foot.terms')}</a> · <a href="/legal/subscription-terms">${tx('pricing.legal.sub')}</a> · <a href="/legal/privacy">${tx('foot.privacy')}</a></p>`;
+    `<p class="price-legal"><a href="/legal/terms">${tx('foot.terms')}</a> · <a href="/legal/subscription-terms">${tx('pricing.legal.sub')}</a> · ${market === 'de' ? `<a href="/legal/merchant-terms">${tx('pricing.legal.merchant')}</a> · ` : ''}<a href="/legal/privacy">${tx('foot.privacy')}</a></p>`;
   return { html, usedFallback };
 }
