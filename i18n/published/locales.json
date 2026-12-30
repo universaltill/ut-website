@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-30T12:31:23Z",
-  "source_commit": "d1285de300ea7e38b2c6e2320a044ece92717ba9",
+  "generated_at": "2026-12-30T18:08:20Z",
+  "source_commit": "1402f2b94b49062beeb8133b192d08415eece51e",
   "locales": [
     {
       "code": "ar",
@@ -16,18 +16,18 @@
       "human_reviewed": false,
       "machine_label": true,
       "review_verified": true,
-      "legal_approved": false,
+      "legal_approved": true,
       "surfaces": {
         "website": {
           "published": true,
-          "approved": 452,
-          "total": 577,
+          "approved": 585,
+          "total": 585,
           "coverage": 1,
           "core_ok": true,
           "omitted_broken": 0,
-          "omitted_legal": 125,
+          "omitted_legal": 0,
           "omitted": {},
-          "legal_approved": false,
+          "legal_approved": true,
           "legal_keys": 125,
           "review_verified": true
         }
@@ -51,7 +51,7 @@
         "website": {
           "published": false,
           "approved": 0,
-          "total": 577,
+          "total": 585,
           "coverage": 0,
           "core_ok": false,
           "omitted_broken": 0,
@@ -152,8 +152,8 @@
       "surfaces": {
         "website": {
           "published": true,
-          "approved": 577,
-          "total": 577,
+          "approved": 585,
+          "total": 585,
           "coverage": 1,
           "core_ok": true,
           "omitted_broken": 0,
