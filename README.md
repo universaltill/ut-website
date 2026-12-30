@@ -167,8 +167,8 @@ Public website for Universal Till — a product of **Task Runner Technology LTD*
   button, highlights are five shared CSS subgrid rows, so the buttons sit on one line in every
   language. **Comparison table:** `src/lib/planFeatures.ts` holds every row, its plans and its
   source. The table shows only rows where the plans differ, one group per step up, live ones
-  first; rows that are the same on every plan go under the closed "Included in every plan" fold
-  (native `<details>`). The paid cards take their "new" lines from the same rows. Add a row only when the feature is live (`soon: true` only for what the "Not yet" list
+  first; rows that are the same on every plan go in the "Included in every plan" box,
+  each group closed (native `<details>`). The paid cards take their "new" lines from the same rows. Add a row only when the feature is live (`soon: true` only for what the "Not yet" list
   already announces). **One country per page:** German sentences (`pricing.lede.de`, the TSE box, the
   DATEV example) show on de-de only. Free Local goes to `/download`,
   paid plans to the wizard (its last step stays the only link on to my.universaltill.com),

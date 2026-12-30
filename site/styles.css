@@ -635,12 +635,12 @@ a.pay-card:hover, a.pay-card:focus-visible { border-color: var(--brand); }
   .pt-soon { padding: .1rem .3rem; font-size: .74rem; }
 }
 .price-same { margin: 1.6rem 0 0; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; }
-.price-same summary { cursor: pointer; }
-.price-same > summary, .same-group > summary { display: flex; align-items: center; gap: .3rem .8rem; min-height: 48px; padding: .9rem 1.2rem; list-style: none; }
-.price-same > summary::-webkit-details-marker, .same-group > summary::-webkit-details-marker { display: none; }
-.price-same > summary::after, .same-group > summary::after { content: "+" / ""; margin-inline-start: auto; color: var(--brand); font-size: 1.4rem; line-height: 1; }
-.price-same[open] > summary::after, .same-group[open] > summary::after { content: "−" / ""; }
-.price-same > summary:focus-visible, .same-group > summary:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px; border-radius: var(--radius); }
+.same-group > summary { cursor: pointer; }
+.same-head, .same-group > summary { display: flex; align-items: center; gap: .3rem .8rem; min-height: 48px; padding: .9rem 1.2rem; list-style: none; }
+.same-group > summary::-webkit-details-marker { display: none; }
+.same-group > summary::after { content: "+" / ""; margin-inline-start: auto; color: var(--brand); font-size: 1.4rem; line-height: 1; }
+.same-group[open] > summary::after { content: "−" / ""; }
+.same-group > summary:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px; border-radius: var(--radius); }
 .price-same h2 { margin: 0; font-size: 1.15rem; }
 .price-same h3 { margin: 0; font-size: 1rem; }
 .same-n { color: var(--ink-soft); font-size: .92rem; }

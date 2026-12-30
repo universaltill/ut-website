@@ -223,13 +223,13 @@ export function pricingHtml(locale: string, bcp47: string, dict: Record<string, 
     const bodies = steps.map((s) => group(`new-${s.p}`, tx('pricing.t.new', { plan: dict['wiz.plan.' + s.p] }), s.rows)).join('') + group('soon', tx('pricing.t.soon'), soon);
     return `<section class="price-compare"><h2 id="compare">${tx('pricing.t.title')}</h2><table class="price-table" role="table" aria-labelledby="compare"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" class="pt-corner">${tx('pricing.t.feature')}</th>${head}</tr></thead>${bodies}</table><p class="price-note">${tx('pricing.t.soon.note')}</p>${same()}<p class="price-note">${tx('pay.marks')}</p></section>`;
   };
-  // Everything that is the same on every plan: one closed fold with closed groups inside. Native
+  // Everything that is the same on every plan: one box, a plain heading and closed groups under it. Native
   // <details>, so it works without a script and the browser's page search can open it.
   const same = (): string => {
     const groups = rowsHere.map((g) => ({ id: g.id, rows: g.rows.filter((r) => !differs(r)) })).filter((g) => g.rows.length);
     const total = groups.reduce((n, g) => n + g.rows.length, 0);
     const lists = groups.map((g) => `<details class="same-group" data-group="${g.id}"><summary><h3>${tx('pricing.t.g.' + g.id)}</h3><span class="same-n">${num(g.rows.length)}</span></summary><ul>${g.rows.map((r) => `<li data-feature="${r.id}"><span class="pt-name">${tx('pricing.t.' + r.id)}</span>${hint(r)}${r.id === 'card' ? cardMarks : ''}</li>`).join('')}</ul></details>`).join('');
-    return `<details class="price-same"><summary><h2>${tx('pricing.t.same')}</h2><span class="same-n">${tx('pricing.t.count', { n: num(total) })}</span></summary>${lists}</details>`;
+    return `<div class="price-same"><div class="same-head"><h2>${tx('pricing.t.same')}</h2><span class="same-n">${tx('pricing.t.count', { n: num(total) })}</span></div>${lists}</div>`;
   };
 
   const gaps = ['appointments', 'online', 'mobilesync', 'accountant', 'phone'].map((g) => `<li>${tx(g === 'accountant' && market !== 'de' ? 'pricing.gap.accountant' : 'wiz.gap.' + g)}</li>`).join('');

@@ -303,19 +303,19 @@ test.describe("/pricing: plan cards and comparison table", () => {
   });
 
   for (const width of [1440, 390]) {
-    test(`${width}px: everything the plans share is under one closed fold with closed groups; keyboard opens them`, async ({ page }) => {
+    test(`${width}px: everything the plans share is in one box under a plain heading, each group closed; keyboard opens them`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/en-gb/pricing");
       const same = ROWS("uk").filter((r) => !differs(r));
-      const fold = page.locator("details.price-same");
-      await expect(fold).not.toHaveAttribute("open");
-      await expect(fold.locator("> summary")).toContainText(`${same.length} features`);
+      const fold = page.locator(".price-same");
+      await expect(fold.locator("> .same-head").getByRole("heading", { name: "Included in every plan" })).toBeVisible();
+      await expect(page.locator("details.price-same, .price-same > summary")).toHaveCount(0);
+      await expect(fold.locator("> .same-head")).toContainText(`${same.length} features`);
       expect((await fold.locator("li[data-feature]").evaluateAll((r) => r.map((x) => x.dataset.feature))).sort()).toEqual(same.map((r) => r.id).sort());
       await expect(fold.locator("details.same-group[open]")).toHaveCount(0);
-      await fold.locator("> summary").focus();
-      await page.keyboard.press("Enter");
       const group = fold.locator('[data-group="payments"]');
-      await expect(group.locator("> summary")).toBeVisible();
+      await expect(fold.locator("details.same-group > summary")).toHaveCount(9);
+      for (const s of await fold.locator("details.same-group > summary").all()) await expect(s).toBeVisible();
       await expect(page.locator('[data-feature="cash"]')).toBeHidden();
       await group.locator("> summary").focus();
       await page.keyboard.press("Space");
