@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-04T18:09:34Z",
-  "source_commit": "aed4d5d900872e424d663924c65c3c40d65f8f76",
+  "generated_at": "2026-12-30T18:08:20Z",
+  "source_commit": "1402f2b94b49062beeb8133b192d08415eece51e",
   "locales": [
     {
       "code": "ar",
@@ -15,23 +15,54 @@
       "reason": "",
       "human_reviewed": false,
       "machine_label": true,
+      "review_verified": true,
+      "legal_approved": true,
+      "surfaces": {
+        "website": {
+          "published": true,
+          "approved": 585,
+          "total": 585,
+          "coverage": 1,
+          "core_ok": true,
+          "omitted_broken": 0,
+          "omitted_legal": 0,
+          "omitted": {},
+          "legal_approved": true,
+          "legal_keys": 125,
+          "review_verified": true
+        }
+      }
+    },
+    {
+      "code": "ar_QA",
+      "weblate": "ar_QA",
+      "url": "ar-qa",
+      "bcp47": "ar-QA",
+      "dir": "rtl",
+      "english_name": "Arabic (Qatar)",
+      "native_name": "العربية (قطر)",
+      "published": false,
+      "reason": "website: no approved strings",
+      "human_reviewed": false,
+      "machine_label": true,
       "review_verified": false,
       "legal_approved": false,
       "surfaces": {
         "website": {
-          "published": true,
-          "approved": 420,
-          "total": 484,
-          "coverage": 1,
-          "core_ok": true,
+          "published": false,
+          "approved": 0,
+          "total": 585,
+          "coverage": 0,
+          "core_ok": false,
           "omitted_broken": 0,
-          "omitted_legal": 64,
+          "omitted_legal": 125,
           "omitted": {
-            "legal_english_only": 64
+            "review_no_approval": 2
           },
           "legal_approved": false,
-          "legal_keys": 64,
-          "review_verified": false
+          "legal_keys": 125,
+          "review_verified": true,
+          "reason": "no approved strings"
         }
       }
     },
@@ -121,15 +152,15 @@
       "surfaces": {
         "website": {
           "published": true,
-          "approved": 557,
-          "total": 557,
+          "approved": 585,
+          "total": 585,
           "coverage": 1,
           "core_ok": true,
           "omitted_broken": 0,
           "omitted_legal": 0,
           "omitted": {},
           "legal_approved": true,
-          "legal_keys": 118,
+          "legal_keys": 125,
           "review_verified": true
         },
         "cloud": {

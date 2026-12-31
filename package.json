@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build && node scripts/postbuild.mjs && node scripts/seo-inventory.mjs",
+    "build": "node scripts/guard-legal-notes.mjs && astro build && node scripts/postbuild.mjs && node scripts/seo-inventory.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "test": "playwright test"

@@ -229,7 +229,7 @@ test.describe("/en-gb/tour", () => {
         monthly: p === "local" ? null : (await card.locator('[data-billing="monthly"]').innerText()).trim(),
       };
     }
-    const vat = (await page.locator(".price-intro").nth(1).innerText()).trim();
+    const vat = (await page.locator("[data-vat]").innerText()).trim();
     const effective = (await page.locator(".price-eff").innerText()).trim();
     await page.goto(URL);
     const s5 = page.locator("#s5");

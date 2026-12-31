@@ -81,7 +81,11 @@ jobs:
           # The branch is bot-owned. Same content as the open PR's branch -> nothing to push, no CI re-run.
           if git fetch -q origin "$branch" 2>/dev/null; then
             if [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'FETCH_HEAD^{tree}')" ]; then echo "PR branch already has this content"; exit 0; fi
-            if [ "$(git log -1 --format=%ae FETCH_HEAD)" != "41898282+github-actions[bot]@users.noreply.github.com" ]; then
+            # A person's commit there is work in progress, unless main already has all of it: then the
+            # branch is only left over from a merged PR (ahead_by 0) and is reused. The shallow checkout
+            # has no history to compare, so GitHub is asked.
+            ahead=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...$(git rev-parse FETCH_HEAD)" --jq .ahead_by)
+            if [ "$ahead" != "0" ] && [ "$(git log -1 --format=%ae FETCH_HEAD)" != "41898282+github-actions[bot]@users.noreply.github.com" ]; then
               echo "::error::$branch has a commit that is not the bot's; a person is working on it. Merge or close that PR first."; exit 1
             fi
             git push -q --force-with-lease="$branch:$(git rev-parse FETCH_HEAD)" origin "$branch"

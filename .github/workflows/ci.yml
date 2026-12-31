@@ -70,6 +70,9 @@ jobs:
       # ut-docs#5318: the Claude connector page may not over-claim (ADR-0175).
       - run: bash scripts/guard-claude-claims.sh
       - run: bash scripts/guard-claude-claims_test.sh
+      # No drafting note ("[Owner to confirm ...]") on a published legal page.
+      - run: node scripts/guard-legal-notes.mjs
+      - run: node --test scripts/guard-legal-notes_test.mjs
 
   # ut-docs#4405 (follow-up of #4229): only allow-listed @universaltill.com
   # addresses (real M365 aliases, send-only senders) may appear in tracked

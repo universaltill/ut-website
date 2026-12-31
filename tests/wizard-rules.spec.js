@@ -358,7 +358,7 @@ test("prices match ut-docs/reference/subscription-plans.md (UK and euro ladders)
 
 test("every price line says it excludes VAT, in every locale", () => {
   const dict = loadDict();
-  const mark = { "en-gb": /excl\. VAT/, "de-de": /zzgl\. MwSt/, "tr-tr": /KDV hariç/, "zh-cn": /不含增值税/, "fa-ir": /بدون احتساب مالیات بر ارزش افزوده/ };
+  const mark = { "en-gb": /excl\. VAT/, "de-de": /zzgl\. MwSt/, "tr-tr": /KDV hariç/, "zh-cn": /不含增值税/, "fa-ir": /بدون احتساب مالیات بر ارزش افزوده/, "ar-sa": /غير شامل ضريبة القيمة المضافة/ };
   // Price lines are legal-tier: a locale without a human approval shows the English line.
   for (const loc of Object.keys(dict)) for (const k of ["wiz.price.month", "wiz.price.multi"]) {
     const want = translated(loc, k) ? mark[loc] : mark["en-gb"];

@@ -134,17 +134,44 @@ test.describe("live-payments legal pages", () => {
 
   test("/en-gb/legal/app-privacy/ covers every app data flow with version, company and ICO (ut-docs#6398)", async ({ page }) => {
     await page.goto("/en-gb/legal/app-privacy/");
-    await expect(page.locator("h1")).toHaveText("Privacy notice for the Universal Till apps");
-    const body = await page.locator("article").innerText();
-    expect(body).toContain("Version 1.6");
+    await expect(page.locator("h1")).toHaveText("Privacy policy for the Universal Till apps");
+    const body = (await page.locator("article").innerText()).replaceAll("\u2019", "'");
+    expect(body).toContain("Version 1.8");
+    // Conditional, only where the shop has it (ut-docs#8713, DPA v1.2).
+    expect(body).toContain("only where printer set-up on my.universaltill.com is switched on for your shop");
+    expect(body).toContain("Where the settings record is switched on for a shop, we also keep a record of each change");
+    // Owner answers 2026-12-31: every retention period is set, no drafting note is left.
+    for (const kept of [
+      "for no longer than 12 months after it is closed",
+      "Today older ones are removed the next time any till sends diagnostic data or starts a session",
+      "We keep the server logs for 14 days",
+      "keep a till's reports for no longer than 12 months after that till last sent one",
+      "We are the controller of a problem report.",
+      "for up to 12 months, and the entry on GitHub, which holds none of the report's content",
+      "Both are certified under the UK Extension to the EU-US Data Privacy Framework",
+      "Nominatim (run by the OpenStreetMap Foundation)",
+      "translate.universaltill.com",
+      "delivered for us by Brevo",
+      "Other plugins you install",
+      "including problem reports with their files and diagnostic data, is stored by Microsoft Azure in France",
+      "It is switched off in the app we publish.",
+    ]) expect(body).toContain(kept);
+    expect(body).not.toMatch(/[\[\]]|owner to confirm|set by the owner/i);
     // A problem report also carries the last steps, ticked by default (ut-docs#8757).
-    expect(body).toContain("and, unless you untick it, the last steps taken on the till.");
+    expect(body).toContain("and, unless you untick it, the last steps taken on the till (the last 50 pages and buttons used, by anyone, never typed text)");
+    // Interim wording: the cloud does not delete by itself yet, so the page must not say it does.
+    expect(body).not.toMatch(/We delete a report, with|We delete the technical events 7 days|delete a till.s reports 12 months/);
+    await expect(page.locator("h2", { hasText: "How we protect it" })).toHaveCount(1);
     expect(body).toContain("11442274");
     expect(body).toContain("ZC263752");
     await expect(page.locator('article a[href*="ico.org.uk"]').first()).toBeVisible();
-    for (const flow of ["Till check-in", "Usage statistics", "Problem reports", "Diagnostic mode", "Paid-plan cloud sync", "Plugin marketplace", "Update checks", "Barcode lookup", "Payment providers", "The app stores"]) {
+    for (const flow of ["Till check-in", "Problem reports", "Diagnostic mode", "Paid-plan cloud sync", "Plugin marketplace", "Update checks", "Barcode lookup", "Address search", "Language list", "Payment providers and other plugins", "The app stores"]) {
       await expect(page.locator("h3", { hasText: flow })).toHaveCount(1);
     }
+    // Usage statistics was never built: section removed, the rest renumbered with no gap.
+    expect(body).not.toMatch(/usage statistics/i);
+    const numbers = (await page.locator("article h3").allInnerTexts()).map((h) => h.match(/^(\d+A?)\./)?.[1]).filter(Boolean);
+    expect(numbers).toEqual(["1", "1A", "2", "3", "4", "5", "6", "7", "8", "9"]);
     // The check-in shipped in 0.36.2 (ut-docs#6559, #7634): the notice states the shipped
     // facts, the exact switch label, and no longer claims the shop name is sent.
     expect(body).toContain("0.36.2");
@@ -183,17 +210,21 @@ test.describe("live-payments legal pages", () => {
     expect(body).toContain("We keep only the address you confirm");
     // The notice-read receipt sentence (legal C6, checkin-notice-v4).
     expect(body).toMatch(/If a manager presses .I have read this. on the till.s notice, the till also tells us which version was read, in which language, on which screen, when, and that a manager pressed it\. It does not tell us who\./);
-    expect(body).toContain("your shop is the controller and we are the processor (section 5)");
+    expect(body).toContain("your shop is the controller and we are the processor (section 4)");
     expect(body).not.toContain("DRAFT: needs owner approval");
     // A claimed or paired shop's check-in carries staff accounts (ut-docs#7634 review R1):
     // the notice must say so and must not keep the flat "never ... staff" promise in section 1.
     expect(body).toContain("staff accounts (user names, display names and roles, never PINs or passwords)");
     expect(body).not.toContain("The check-in never carries your sales, customers or items");
-    expect(body).toContain("The check-in never carries your sales or customers. Your sales, customers and full item list go to our cloud only on a paid plan (section 5).");
+    expect(body).toContain("The check-in never carries your sales or customers. Your sales, customers and full item list go to our cloud only on a paid plan (section 4).");
     expect(body).not.toContain("We never send your sales, customers, staff or items");
     expect(body).not.toContain("Press Stop sending");
     await page.goto("/en-gb/legal/privacy/");
-    await expect(page.locator('article a[href="/en-gb/legal/app-privacy/"]')).toHaveCount(1);
+    await expect(page.locator('article a[href="/en-gb/legal/app-privacy/"]')).toHaveCount(2);
+    // The website policy says the same about reports, plugin status and GitHub/Slack as the app policy.
+    const site = (await page.locator("article").innerText()).replaceAll("\u2019", "'");
+    for (const t of ["We keep a problem report for no longer than 12 months after it is closed.", "keep a till's reports for no longer than 12 months after that till last sent one", "Legal basis: the shop's consent (Art. 6(1)(a))", "GitHub and Slack, in the United States"]) expect(site).toContain(t);
+    expect(site).not.toMatch(/on\/off state|is held for the shop under the Data Processing Agreement/);
   });
 
   test("marketplace publisher terms and content guidelines are published, in force, with no draft marker (ut-docs#6400)", async ({ page }) => {
@@ -290,7 +321,7 @@ test.describe("live-payments legal pages", () => {
 
   test("the in-app legal view has no Pricing or Get started route (ADR-0194 2.3, ut-docs#6398)", async ({ page }) => {
     await page.goto("/en-gb/app/legal/app-privacy/");
-    await expect(page.locator("h1")).toHaveText("Privacy notice for the Universal Till apps");
+    await expect(page.locator("h1")).toHaveText("Privacy policy for the Universal Till apps");
     await expect(page.locator('a[href*="pricing"], a[href*="find-your-setup"], a[href*="/plans"], .nav-actions')).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en-gb\/legal\/app-privacy\/$/);
@@ -475,6 +506,10 @@ test.describe("merchant terms, DPA and cloud privacy", () => {
     await expect(page.locator("h1")).toHaveText("Data Processing Agreement");
     const body = await page.locator("article").innerText();
     expect(body).toContain("dpa-v1.2");
+    // Problem reports are ours as controller, in the DPA as in the privacy pages.
+    expect(body).toContain("Problem reports you send us from a till are no longer covered by this agreement");
+    expect(body).not.toMatch(/problem reports you choose to send us/);
+    expect(body).toContain("until 30 days after our notice of this version was received");
     expect(body).not.toContain("dpa-v1.0");
     expect(body).toMatch(/Where we are a controller, not your processor/);
     for (const name of ["Microsoft Azure", "Brevo"]) expect(body).toContain(name);

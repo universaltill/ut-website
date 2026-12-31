@@ -68,7 +68,7 @@
     </div>
     <div class="grid two">
       <div class="card"><h3 data-i18n="why.offline.t">It never stops selling.</h3><p data-i18n="why.offline.d">A full sale completes with no internet at all. Your tills catch up with each other as soon as they reconnect.</p></div>
-      <div class="card"><h3 data-i18n="why.hardware.t">Use what you have.</h3><p data-i18n="why.hardware.d">An old PC or laptop, a Raspberry Pi, an Android tablet or phone. Unlimited tills, never charged per till.</p></div>
+      <div class="card"><h3 data-i18n="why.hardware.t">Use what you have.</h3><p data-i18n="why.hardware.d">An old PC or laptop, a Raspberry Pi, an Android tablet or phone. Free for one main till, with as many connected tills as you like.</p></div>
       <div class="card"><h3 data-i18n="why.payments.t">Keep your card provider.</h3><p data-i18n="why.payments.d">SumUp, Stripe or any standalone card machine: use whoever gives you the best rate. We take no cut of your takings.</p></div>
       <div class="card"><h3 data-i18n="why.exit.t">No tie-in on your plan.</h3><p data-i18n="why.exit.d">No minimum term on monthly billing: cancel any month and take all your data with you, free.</p></div>
     </div>
@@ -77,7 +77,7 @@
   <section id="free" class="section">
     <div class="section-head">
       <h2 data-i18n="free.title">Free means free.</h2>
-      <p class="section-sub" data-i18n="free.body">Tables, kitchen screens, a self-order kiosk, stock, staff and shifts, promotions, vouchers, reports and an AI assistant that uses your own AI provider: all in the free plan, on as many tills as you like.</p>
+      <p class="section-sub" data-i18n="free.body">Tables, kitchen screens, a self-order kiosk, stock, staff and shifts, promotions, vouchers, reports and an AI assistant that uses your own AI provider: all in the free plan, on one main till and as many connected tills as you like.</p>
       <p class="section-sub" data-i18n="free.pay">Our software costs nothing when it runs in your shop. You only pay for our cloud and our people.</p>
       <a class="btn primary" href="/find-your-setup" data-i18n="free.cta">Find the plan that fits →</a>
     </div>
@@ -162,6 +162,20 @@
         <figcaption><b data-i18n="tour.lang">Speaks your language</b><span data-i18n="tour.lang.d">English, Turkish, Chinese, Persian and more — RTL too.</span></figcaption>
       </figure>
     </div>
+  </section>
+
+  <section id="payments" class="section band">
+    <div class="section-head">
+      <h2 data-i18n="pay.title">Card payments that work with your till</h2>
+      <p class="section-sub" data-i18n="pay.sub">The till sends the amount to the card machine, so nobody types it twice. You keep your own contract with the card company.</p>
+    </div>
+    <div class="grid pay-grid">
+      <a class="card pay-card" href="/plugins/payment-teya/"><span class="pay-brand"><img src="/images/pay/teya.svg" alt="Teya" width="86" height="32" loading="lazy"></span><p data-i18n="pay.teya.d">Pair your Teya card machine with a six-digit code. United Kingdom.</p></a>
+      <a class="card pay-card" href="/plugins/payment-sumup/"><span class="pay-brand" dir="ltr">SumUp</span><p data-i18n="pay.sumup.d">Works with the SumUp Solo reader. Tips chosen on the reader reach the till.</p></a>
+      <a class="card pay-card" href="/plugins/payment-stripe/"><span class="pay-brand"><img src="/images/pay/stripe.svg" alt="Stripe" width="91" height="38" loading="lazy"></span><p data-i18n="pay.stripe.d">Works with the Stripe Reader S700 and the WisePOS E.</p></a>
+      <div class="card pay-card"><span class="pay-brand" data-i18n="pay.other.t">Any other card machine</span><p data-i18n="pay.other.d">Type the amount on the machine and press Card on the till.</p></div>
+    </div>
+    <p class="pay-marks" data-i18n="pay.marks">Teya, SumUp and Stripe are trade marks of their owners.</p>
   </section>
 
   <section id="manage" class="section">
