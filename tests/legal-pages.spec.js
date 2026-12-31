@@ -140,6 +140,7 @@ test.describe("live-payments legal pages", () => {
     // Conditional, only where the shop has it (ut-docs#8713, DPA v1.2).
     expect(body).toContain("only where printer set-up on my.universaltill.com is switched on for your shop");
     expect(body).toContain("Where the settings record is switched on for a shop, we also keep a record of each change");
+    expect(body).toContain("For the shop data these features sync, your shop is the controller and we are the processor");
     // Owner answers 2026-12-31: every retention period is set, no drafting note is left.
     for (const kept of [
       "for no longer than 12 months after it is closed",
@@ -549,6 +550,7 @@ test.describe("merchant terms, DPA and cloud privacy", () => {
     await expect(page.locator('article a[href="/en-gb/legal/dpa/"]')).toHaveCount(1);
     const privacy = await page.locator("article").innerText();
     expect(privacy).toMatch(/deleted after 90 days/);
+    expect(privacy).toMatch(/names and addresses of printers a till finds on the shop.s network/);
   });
 
   // The de-de and tr-tr copies would be English duplicates of en-gb (canonical en-gb), so all three go to en-gb.
