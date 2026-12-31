@@ -136,7 +136,11 @@ test.describe("live-payments legal pages", () => {
     await page.goto("/en-gb/legal/app-privacy/");
     await expect(page.locator("h1")).toHaveText("Privacy policy for the Universal Till apps");
     const body = (await page.locator("article").innerText()).replaceAll("\u2019", "'");
-    expect(body).toContain("Version 1.7");
+    expect(body).toContain("Version 1.8");
+    // Conditional, only where the shop has it (ut-docs#8713, DPA v1.2).
+    expect(body).toContain("only where printer set-up on my.universaltill.com is switched on for your shop");
+    expect(body).toContain("Where the settings record is switched on for a shop, we also keep a record of each change");
+    expect(body).toContain("For the shop data these features sync, your shop is the controller and we are the processor");
     // Owner answers 2026-12-31: every retention period is set, no drafting note is left.
     for (const kept of [
       "for no longer than 12 months after it is closed",
@@ -502,7 +506,11 @@ test.describe("merchant terms, DPA and cloud privacy", () => {
     await page.goto("/en-gb/legal/dpa/");
     await expect(page.locator("h1")).toHaveText("Data Processing Agreement");
     const body = await page.locator("article").innerText();
-    expect(body).toContain("dpa-v1.1");
+    expect(body).toContain("dpa-v1.2");
+    // Problem reports are ours as controller, in the DPA as in the privacy pages.
+    expect(body).toContain("Problem reports you send us from a till are no longer covered by this agreement");
+    expect(body).not.toMatch(/problem reports you choose to send us/);
+    expect(body).toContain("For a shop that accepted an earlier version, we do not rely on these two corrections, or on the change for problem reports, until 30 days after our notice of this version was received");
     expect(body).not.toContain("dpa-v1.0");
     expect(body).toMatch(/Where we are a controller, not your processor/);
     for (const name of ["Microsoft Azure", "Brevo"]) expect(body).toContain(name);
@@ -514,7 +522,7 @@ test.describe("merchant terms, DPA and cloud privacy", () => {
   // ut-docs#8683 (gate G6 of legal-reviews/2026-12-22-online-booking-privacy-notice.md):
   // v1.1 describes people who book online and their data, as ut-cloud
   // internal/bookinghost does it, and promises nothing the product can't do.
-  test("/en-gb/legal/dpa/ v1.1 describes online booking clients as the code handles them", async ({ page }) => {
+  test("/en-gb/legal/dpa/ describes online booking clients as the code handles them", async ({ page }) => {
     await page.goto("/en-gb/legal/dpa/");
     const body = await page.locator("article").innerText();
     expect(body).toContain("people who book an appointment on your online booking page");
@@ -530,8 +538,8 @@ test.describe("merchant terms, DPA and cloud privacy", () => {
     expect(body).not.toMatch(/you can (see|read|view) (their|the client's|the) contact/i);
     // Help with a client's request is by hand on request, not a product feature.
     expect(body).toMatch(/by hand/);
-    // ...and the limit is said: nothing can unseal the contact today (ut-docs#8679).
-    expect(body).toContain("We cannot show or correct the sealed contact details by hand");
+    // ...and the limit is said: without contact access we may not be able to unseal the contact (ut-docs#8679).
+    expect(body).toContain("We may not be able to show or correct the sealed contact details");
     // One backup figure, in clause 9.4 only (PR #127 / #8041 may change it).
     expect(body.match(/within 90 days/g) ?? []).toHaveLength(1);
   });
@@ -542,6 +550,7 @@ test.describe("merchant terms, DPA and cloud privacy", () => {
     await expect(page.locator('article a[href="/en-gb/legal/dpa/"]')).toHaveCount(1);
     const privacy = await page.locator("article").innerText();
     expect(privacy).toMatch(/deleted after 90 days/);
+    expect(privacy).toMatch(/names and addresses of printers a till finds on the shop.s network/);
   });
 
   // The de-de and tr-tr copies would be English duplicates of en-gb (canonical en-gb), so all three go to en-gb.
