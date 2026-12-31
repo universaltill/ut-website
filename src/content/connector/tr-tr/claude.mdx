@@ -1,7 +1,7 @@
 ---
 title: "Universal Till'i Claude'da kullanın"
 summary: "Mağazanızın Universal Till hesabını kendi Claude hesabınıza nasıl bağlarsınız, Claude neleri görebilir ve kontrol nasıl sizde kalır."
-updated: 2026-11-04
+updated: 2026-12-31
 ---
 
 <h2 id="what">Nedir ve neye ihtiyacınız var</h2>
@@ -11,8 +11,9 @@ Universal Till, uzak bir MCP bağlayıcısı üzerinden Claude'a bağlanır. Ba�
 Şunlara ihtiyacınız var:
 
 - my.universaltill.com üzerinde hesabı olan ve sahibi ya da yöneticisi olduğunuz bir Universal Till mağazası;
+- bu mağazanın Shop planında ya da daha üst bir planda olması;
 - web adresiyle özel bağlayıcı eklemenize izin veren bir Claude hesabı;
-- değişiklikleri uygulamak istiyorsanız bulutta yönetilen kataloğa sahip bir mağaza. Diğer mağazalarda bağlantı salt okunurdur ve bunu size söyler.
+- Claude'un ürünlerde ya da mağaza profilinde değişiklik önermesini istiyorsanız bulutta yönetilen kataloğa sahip bir mağaza. Diğer mağazalarda bunları öneremez.
 
 <h2 id="setup">Kurulum</h2>
 
@@ -21,7 +22,11 @@ Bağlayıcıyı kendi hesabınızda kendiniz eklersiniz. Sizin için hiçbir şe
 1. <a href="https://my.universaltill.com">my.universaltill.com</a> adresinde oturum açın, **Bağlı asistanlar** bölümünü açın ve **Asistan bağla** seçeneğini seçin. Bağlantı böylece kendi hesabınızdan başlar.
 2. Kendi Claude hesabınızda özel bir bağlayıcı ekleyin ve şu adresi girin. Claude'daki menü adları değişebilir; ayarlarında özel bağlayıcıları arayın.
 
-   <code>https://mcp.universaltill.com</code>
+   <code>https://mcp.universaltill.com/mcp</code>
+
+   Bağlayıcının istemci kimliği (client ID) alanına şu kimliği girin ve istemci gizli anahtarını (client secret) boş bırakın:
+
+   <code>https://mcp.universaltill.com/clients/claude</code>
 
 3. Claude tarayıcınızda bir Universal Till sayfası açar. Mağazayı, isteğin başladığı olarak gösterilen saati ve oturum açtığınız hesabı kontrol edin.
 4. Claude'un neler yapabileceğini seçin: **yalnızca okuma** ya da **okuma ve öneri**. Hangi veri türlerini görebileceğini seçin. Müşteri ve personel verileri kapalıdır ve yalnızca mağaza sahibi bunları açabilir.
@@ -38,7 +43,8 @@ Claude sabit bir araç listesini kullanır. Serbest veritabanı sorguları çal�
 - **Ayarları okuma:** görmesine izin verilen ayarları listeleme.
 - **Bir ürün için değişiklik önerme** (öneri başına en fazla 50 ürün).
 - **Bir ayar için değişiklik önerme.**
-- **Raporlar:** raporlar, rapor oluşturucu kullanıma girdikten sonra eklenir. O zamana kadar rapor araçları kullanılamadığını bildirir.
+- **Raporları okuma:** satışlar ve stok, toplam olarak. Personel başına satışlar yalnızca mağaza sahibi personel verilerine izin verirse.
+- **Kaydedilecek bir rapor önerme.**
 
 Siz ne izin verirseniz verin Claude'un hiçbir zaman erişemeyeceği şeyler: vergi ve hukuki ayarlar, mali ayarlar, kimlik bilgileri ve anahtarlar, ödeme sağlayıcısı ayarları, roller ve PIN'ler, yapay zeka ayarları ve faturalamayla ilgili her şey. Bir asistan barkodu olmayan bir ürüne ilk barkodu ekleyebilir, ancak var olan bir barkodu asla değiştiremez ya da kaldıramaz.
 
@@ -49,7 +55,7 @@ Claude en fazla sizin rolünüzün yetkilerini kullanabilir. Kasiyer bir asistan
 Claude mağazanızı kendi başına değiştiremez. Bir şeyi değiştirmek istediğinde bir öneri oluşturur ve size my.universaltill.com'a giden bir bağlantı verir.
 
 1. Öneriyi my.universaltill.com'da açın. Universal Till'in kendi ifadesiyle yazılmış tam önceki ve sonraki hâli gösterilir. Bir asistanın yazdığı bir gerekçe gösterilmez.
-2. **Onayla** ya da **Reddet** seçeneğini seçin. Yalnızca sahip ve yöneticiler onaylayabilir. Fiyat değişikliklerinde ve 10'dan fazla satırlı önerilerde önce yeniden oturum açmanız istenir.
+2. **Onayla** ya da **Reddet** seçeneğini seçin. Yalnızca sahip ve yöneticiler onaylayabilir.
 3. Claude önerdikten sonra bir değer değiştiyse öneri reddedilir ve Claude'un yeniden önermesi gerekir.
 
 Bir öneri bir saat sonra geçerliliğini yitirir ve yalnızca bir kez kullanılabilir. Onayladığınız bir değişikliği my.universaltill.com'da 7 gün içinde geri alabilirsiniz; bu arada sizin değiştirdiğiniz değerlere dokunulmaz ve listelenir.
@@ -61,7 +67,7 @@ my.universaltill.com'da mağaza sahibi fiyat değişikliklerini kapatabilir, ala
 Bağlantının nasıl başlatıldığına bağlı olarak, siz my.universaltill.com'da etkinleştirene kadar etkin olmayabilir. Etkin olmadığı sürece hiçbir şey okunmaz.
 
 1. Claude 6 haneli bir kod gösterir, yalnızca sohbette. Kodu my.universaltill.com'da göstermeyiz ve e-postayla göndermeyiz.
-2. my.universaltill.com'da **Bağlı asistanlar** bölümünü açın, bekleyen bağlantıyı bulun ve kodu girin. Bunu, yeniden oturum açtıktan sonra mağaza sahibi ya da bağlantıyı kuran kişi yapabilir.
+2. my.universaltill.com'da **Bağlı asistanlar** bölümünü açın, bekleyen bağlantıyı bulun ve kodu girin. Bunu mağaza sahibi ya da bağlantıyı kuran kişi yapabilir.
 3. Bağlantı etkinleşir.
 
 Kod 24 saat geçerlidir. 5 yanlış denemeden sonra bağlantı iptal edilir.
@@ -70,8 +76,8 @@ Claude'da bir kod göremiyorsanız bağlantı size ait değildir. Aynı ekranda 
 
 <h2 id="revoke">İptal etme veya bağlantıyı kesme</h2>
 
-- **my.universaltill.com'da:** **Bağlı asistanlar** bölümünü açın, bağlantıyı bulun ve **İptal et** seçeneğini seçin. Claude hemen durur.
-- **Claude'da:** Bağlayıcıyı Claude ayarlarınızdan kaldırın. Bağlantının bizim tarafımızda da bitmesi için ayrıca my.universaltill.com'da iptal edin.
+- **my.universaltill.com'da:** **Bağlı asistanlar** bölümünü açın, bağlantıyı bulun ve **Bağlantıyı kes** seçeneğini seçin. Claude hemen durur.
+- **Claude'da:** Bağlayıcıyı Claude ayarlarınızdan kaldırın. Bağlantının bizim tarafımızda da bitmesi için ayrıca my.universaltill.com'da bağlantıyı kesin.
 
 Bir bağlantı ayrıca en geç 90 gün sonra kendiliğinden biter; yeniden bağlanabilirsiniz. Bir mağazada en fazla 5 bağlantı olabilir.
 
@@ -102,10 +108,10 @@ Her bağlantı dakikada 60 istek yapabilir. Bir dakika bekleyip yeniden deneyin.
 Biraz bekleyip yeniden deneyin. Mağazanızda bir değişiklik yapılmadı.
 
 **Bağlantı reddediliyor.**
-Mağaza sahibinin bağlayıcıyı mağaza için açması gerekir. Anahtar varsayılan olarak kapalıdır. Ayrıca sahip ya da yönetici olduğunuzu ve mağazada 5'ten az bağlantı bulunduğunu kontrol edin.
+Mağaza sahibinin bağlayıcıyı mağaza için açması gerekir. Anahtar varsayılan olarak kapalıdır. Ayrıca mağazanın Shop planında ya da daha üst bir planda olduğunu, sahip ya da yönetici olduğunuzu ve mağazada 5'ten az bağlantı bulunduğunu kontrol edin.
 
 **Claude okuyabiliyor ama değişiklik uygulayamıyor.**
-Değişiklik uygulama yalnızca bulutta yönetilen kataloğa sahip mağazalarda çalışır. Diğer mağazalarda değişikliği kasada yapın.
+Ürün ve mağaza profili değişiklikleri yalnızca bulutta yönetilen kataloğa sahip mağazalarda çalışır. Diğer mağazalarda değişikliği kasada yapın.
 
 **Bir öneri geçersiz oldu ya da reddedildi.**
 Öneriler bir saat geçerlidir ve bir değer değiştiyse reddedilir. Claude'dan yeniden önermesini isteyin.
@@ -115,6 +121,6 @@ Değişiklik uygulama yalnızca bulutta yönetilen kataloğa sahip mağazalarda 
 Şirket bilgileri için <a href="/tr-tr/legal/impressum/">yasal bildirimimize</a> bakın. Bir güvenlik sorunu bildirmek için <a href="/.well-known/security.txt">güvenlik iletişim bilgimize</a> bakın.
 
 {/* claim-ok: disclaimer */}
-Universal Till, Anthropic ile hiçbir ortaklığı yoktur ve Anthropic tarafından onaylanmış ya da desteklenmiş değildir. Claude ve Anthropic, ilgili sahiplerinin ticari markalarıdır.
+Universal Till'in Anthropic ile hiçbir ortaklığı yoktur; Anthropic tarafından onaylanmış ya da desteklenmiş değildir. Claude ve Anthropic, ilgili sahiplerinin ticari markalarıdır.
 
 Farklılık olması hâlinde geçerli olan İngilizce metindir.

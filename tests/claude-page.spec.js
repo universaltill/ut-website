@@ -6,6 +6,13 @@ const SECTIONS = ["what", "setup", "tools", "activation", "revoke", "data", "tro
 const REAL = ["en-gb", "de-de", "tr-tr"];
 const FALLBACK = ["fa-ir", "zh-cn"];
 
+// What my. does today: the plan the connector needs, its steps and its button names.
+const TODAY = {
+  "en-gb": { has: ["Shop plan or a higher plan", "choose Disconnect"], not: /sign(ing)? in again|choose Revoke/i },
+  "de-de": { has: ["Tarif Shop oder einem höheren Tarif", "wählen Sie Verbindung trennen"], not: /erneut anmelden|erneuter Anmeldung|wählen Sie Widerrufen|ist steht/i },
+  "tr-tr": { has: ["Shop planında ya da daha üst bir planda", "Bağlantıyı kes seçeneğini"], not: /yeniden oturum|İptal et seçeneğini seçin\. Claude/i },
+};
+
 for (const lang of REAL) {
   test.describe(`/${lang}/claude/`, () => {
     test("renders: one h1, 8 section ids, self canonical, hreflang", async ({ page }) => {
@@ -26,8 +33,18 @@ for (const lang of REAL) {
 
     test("connector URL is selectable text and setup is a numbered list", async ({ page }) => {
       await page.goto(`/${lang}/claude/`);
-      await expect(page.locator("article code", { hasText: "https://mcp.universaltill.com" })).toHaveCount(1);
+      await expect(page.locator("article code")).toHaveText([
+        "https://mcp.universaltill.com/mcp",
+        "https://mcp.universaltill.com/clients/claude",
+      ]);
       await expect(page.locator("article ol").first()).toBeVisible();
+    });
+
+    test("says what my. does today", async ({ page }) => {
+      await page.goto(`/${lang}/claude/`);
+      const article = page.locator("article");
+      for (const text of TODAY[lang].has) await expect(article).toContainText(text);
+      await expect(article).not.toContainText(TODAY[lang].not);
     });
 
     test("links to privacy and terms resolve", async ({ page, request }) => {
@@ -56,7 +73,7 @@ test("renders without JavaScript", async ({ browser }) => {
   const page = await ctx.newPage();
   await page.goto("/de-de/claude/");
   await expect(page.locator("article h2#setup")).toBeVisible();
-  await expect(page.locator("article code")).toContainText("https://mcp.universaltill.com");
+  await expect(page.locator("article code").first()).toHaveText("https://mcp.universaltill.com/mcp");
   await ctx.close();
 });
 
