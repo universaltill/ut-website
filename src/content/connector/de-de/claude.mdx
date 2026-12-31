@@ -11,8 +11,9 @@ Universal Till verbindet sich über einen Remote-MCP-Connector mit Claude. Haben
 Sie brauchen:
 
 - ein Universal-Till-Geschäft mit einem Konto auf my.universaltill.com, in dem Sie Inhaber oder Manager sind;
+- dieses Geschäft im Tarif Shop oder einem höheren Tarif;
 - ein Claude-Konto, in dem Sie einen eigenen Connector über seine Webadresse hinzufügen können;
-- ein Geschäft mit Cloud-verwaltetem Katalog, wenn Änderungen angewendet werden sollen. In anderen Geschäften ist die Verbindung nur lesend, und sie sagt Ihnen das.
+- ein Geschäft mit Cloud-verwaltetem Katalog, wenn Claude Änderungen an Artikeln oder am Geschäftsprofil vorschlagen soll. In anderen Geschäften kann Claude diese nicht vorschlagen.
 
 <h2 id="setup">Einrichtung</h2>
 
@@ -54,7 +55,7 @@ Claude hat höchstens die Rechte Ihrer Rolle. Eine Kassenkraft kann keinen Assis
 Claude kann Ihr Geschäft nicht eigenständig ändern. Möchte Claude etwas ändern, erstellt es einen Vorschlag und gibt Ihnen einen Link zu my.universaltill.com.
 
 1. Öffnen Sie den Vorschlag in my.universaltill.com. Er zeigt das genaue Vorher und Nachher, formuliert von Universal Till. Eine von einem Assistenten geschriebene Begründung wird nicht angezeigt.
-2. Wählen Sie **Bestätigen** oder **Ablehnen**. Nur Inhaber und Manager können bestätigen. Bei Preisänderungen und bei Vorschlägen mit mehr als 10 Zeilen müssen Sie sich zuerst erneut anmelden.
+2. Wählen Sie **Bestätigen** oder **Ablehnen**. Nur Inhaber und Manager können bestätigen.
 3. Hat sich ein Wert seit dem Vorschlag geändert, wird der Vorschlag abgelehnt, und Claude muss ihn neu vorschlagen.
 
 Ein Vorschlag verfällt nach einer Stunde und ist nur einmal verwendbar. Eine bestätigte Änderung können Sie 7 Tage lang in my.universaltill.com rückgängig machen; Werte, die Sie inzwischen selbst geändert haben, bleiben unberührt und werden aufgelistet.
@@ -66,7 +67,7 @@ In my.universaltill.com kann der Inhaber Preisänderungen ausschalten und das Le
 Je nachdem, wie die Verbindung gestartet wurde, bleibt sie inaktiv, bis Sie sie in my.universaltill.com aktivieren. Solange sie inaktiv ist, wird nichts gelesen.
 
 1. Claude zeigt einen 6-stelligen Code, nur im Chat. Wir zeigen ihn nicht in my.universaltill.com und senden ihn nicht per E-Mail.
-2. Öffnen Sie in my.universaltill.com **Verbundene Assistenten**, suchen Sie die wartende Verbindung und geben Sie den Code ein. Das kann der Inhaber des Geschäfts oder die Person tun, die die Verbindung hergestellt hat, nach erneuter Anmeldung.
+2. Öffnen Sie in my.universaltill.com **Verbundene Assistenten**, suchen Sie die wartende Verbindung und geben Sie den Code ein. Das kann der Inhaber des Geschäfts oder die Person tun, die die Verbindung hergestellt hat.
 3. Die Verbindung wird aktiv.
 
 Der Code gilt 24 Stunden. Nach 5 falschen Eingaben wird die Verbindung widerrufen.
@@ -75,8 +76,8 @@ Sehen Sie in Claude keinen Code, gehört die Verbindung nicht Ihnen. Wählen Sie
 
 <h2 id="revoke">Widerrufen oder trennen</h2>
 
-- **In my.universaltill.com:** Öffnen Sie **Verbundene Assistenten**, suchen Sie die Verbindung und wählen Sie **Widerrufen**. Claude wird sofort gestoppt.
-- **In Claude:** Entfernen Sie den Connector in Ihren Claude-Einstellungen. Damit die Verbindung auch auf unserer Seite endet, widerrufen Sie sie zusätzlich in my.universaltill.com.
+- **In my.universaltill.com:** Öffnen Sie **Verbundene Assistenten**, suchen Sie die Verbindung und wählen Sie **Verbindung trennen**. Claude wird sofort gestoppt.
+- **In Claude:** Entfernen Sie den Connector in Ihren Claude-Einstellungen. Damit die Verbindung auch auf unserer Seite endet, trennen Sie sie zusätzlich in my.universaltill.com.
 
 Eine Verbindung endet außerdem spätestens nach 90 Tagen von selbst; Sie können sie neu herstellen. Ein Geschäft kann höchstens 5 Verbindungen haben.
 
@@ -107,10 +108,10 @@ Jede Verbindung kann 60 Anfragen pro Minute stellen. Warten Sie eine Minute und 
 Warten Sie kurz und versuchen Sie es erneut. Ihr Geschäft wurde nicht verändert.
 
 **Die Verbindung wird abgelehnt.**
-Der Inhaber muss den Connector für das Geschäft einschalten. Der Schalter ist standardmäßig aus. Prüfen Sie außerdem, ob Sie Inhaber oder Manager sind und ob das Geschäft weniger als 5 Verbindungen hat.
+Der Inhaber muss den Connector für das Geschäft einschalten. Der Schalter ist standardmäßig aus. Prüfen Sie außerdem, ob das Geschäft im Tarif Shop oder einem höheren Tarif ist, ob Sie Inhaber oder Manager sind und ob das Geschäft weniger als 5 Verbindungen hat.
 
 **Claude kann lesen, aber keine Änderungen anwenden.**
-Änderungen lassen sich nur in Geschäften mit Cloud-verwaltetem Katalog anwenden. In anderen Geschäften nehmen Sie die Änderung an der Kasse vor.
+Änderungen an Artikeln und am Geschäftsprofil sind nur in Geschäften mit Cloud-verwaltetem Katalog möglich. In anderen Geschäften nehmen Sie die Änderung an der Kasse vor.
 
 **Ein Vorschlag ist abgelaufen oder wurde abgelehnt.**
 Vorschläge gelten eine Stunde und werden abgelehnt, wenn sich ein Wert geändert hat. Bitten Sie Claude, ihn neu vorzuschlagen.
@@ -120,6 +121,6 @@ Vorschläge gelten eine Stunde und werden abgelehnt, wenn sich ein Wert geänder
 Angaben zum Unternehmen finden Sie im <a href="/de-de/legal/impressum/">Impressum</a>. Um ein Sicherheitsproblem zu melden, siehe unseren <a href="/.well-known/security.txt">Sicherheitskontakt</a>.
 
 {/* claim-ok: disclaimer */}
-Universal Till ist steht in keiner geschäftlichen Verbindung zu Anthropic und wird nicht von Anthropic empfohlen oder unterstützt. Claude und Anthropic sind Marken ihrer jeweiligen Inhaber.
+Universal Till steht in keiner geschäftlichen Verbindung zu Anthropic und wird nicht von Anthropic empfohlen oder unterstützt. Claude und Anthropic sind Marken ihrer jeweiligen Inhaber.
 
 Bei Abweichungen gilt der englische Text.
