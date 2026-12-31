@@ -583,7 +583,7 @@ test.describe("account deletion page (ut-docs#6399)", () => {
     await expect(article).toContainText("Version 1.1");
     await expect(article.locator('a[href="https://my.universaltill.com/en-gb/account/delete"]')).toBeVisible();
     await expect(article.locator("table tbody tr")).toHaveCount(15);
-    await expect(article).toContainText("We delete the registration about 13 months after the till last checked in, or sooner if you write to support@universaltill.com.");
+    await expect(article).toContainText("We delete the registration when you ask: write to support@universaltill.com. We are switching on automatic deletion, about 13 months after the till last checked in.");
     await expect(article).toContainText("they cannot be downloaded");
     await expect(article).toContainText("If you signed in with Apple, or do not know that address, write from any address");
     await expect(article).toContainText("90 days after each connection");
