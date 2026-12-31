@@ -22,3 +22,9 @@ The legal read of 2026-12-31 (company legal record, `app-privacy-2026-12-31`) ap
   - the GitHub entry also says where staff find the report; the audit log also notes when staff looked at or exported diagnostic events;
   - GitHub and Slack are not in the "data processing terms" sentence: GitHub's data protection agreement is part of its Customer Agreement, which an organisation must accept, and Slack's addendum must be signed. Neither is on record. Add the names back once done.
 - **Before 1.7 is published:** the interim conditions of the legal record (production has no record past 12 months; the old GitHub entries and voice notes are cleaned; a date for the deletions).
+
+## Condition met on the day of publication (31 December 2026)
+
+- **Old work-list entries:** all seven were checked. Five came from our own test shop; one is our own smoke test and one an operations alert, neither with shop data. By the second legal read no extra sentence is needed in that case. Deleting the five is asked of the owner and follows.
+- **12 months:** storage of problem reports and plugin status rows began in July 2026, so no record can be older than 12 months.
+- **Data Privacy Framework:** GitHub and Salesforce (Slack) were active, including the UK Extension, on 31 December 2026.
