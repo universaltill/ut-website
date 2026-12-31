@@ -54,4 +54,6 @@ Its words are in: the Backups row, the two sentences in the privacy policy, and 
 7. **Also before the first account falls due** (day 30, or earlier with "erase sooner"), since the Backups row, the privacy policy and the app privacy policy say 90 days: the copy of the dumps on our own equipment keeps at most 80 days, and the old login database from before 25 October 2026 is confirmed gone, with the date and who checked (ut-docs ADR-0297, Backups). It does not hold back the publishing. If either is not done on that day, tell the company owner that day.
 8. The app privacy policy gets the day of publishing as its date too.
 
+**Independent review** (31 December, last read at `3e4e263da`): may be merged; publish only under the conditions above. The table is the same as in ut-cloud and my., with one extra row here. The reviewer ran the legal guard, not the build and its browser tests.
+
 Proof: `tests/legal-pages.spec.js`, block "account deletion page". `scripts/guard-legal-notes.mjs` and the build pass.
