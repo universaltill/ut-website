@@ -587,6 +587,7 @@ test.describe("account deletion page (ut-docs#6399)", () => {
     await expect(article).toContainText("they cannot be downloaded");
     await expect(article).toContainText("If you signed in with Apple, or do not know that address, write from any address");
     await expect(article).toContainText("90 days after each connection");
+    await expect(article).toContainText("or accepted the Merchant Terms of Service (version, language, time and where it was accepted)");
     await expect(article).toContainText("To get the kept sales records of a shop you owned");
     await expect(article).toContainText("If you ever signed in with Apple, also remove Universal Till from your Apple account");
     await expect(article).not.toContainText("Email us from the address on your account and ask for it to be deleted");
