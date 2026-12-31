@@ -136,15 +136,29 @@ test.describe("live-payments legal pages", () => {
     await page.goto("/en-gb/legal/app-privacy/");
     await expect(page.locator("h1")).toHaveText("Privacy notice for the Universal Till apps");
     const body = await page.locator("article").innerText();
-    expect(body).toContain("Version 1.5");
+    expect(body).toContain("Version 1.7");
+    // Owner answers 2026-12-31: every retention period is set, no drafting note is left.
+    for (const kept of [
+      "12 months after it is closed",
+      "We delete the technical events 7 days after we receive them",
+      "We keep the server logs for 14 days",
+      "delete it 12 months after the last report",
+      "including problem reports with their files and diagnostic data, is stored by Microsoft Azure in France",
+      "It is switched off in the app we publish.",
+    ]) expect(body).toContain(kept);
+    expect(body).not.toMatch(/[\[\]]|owner to confirm|set by the owner/i);
     // A problem report also carries the last steps, ticked by default (ut-docs#8757).
     expect(body).toContain("and, unless you untick it, the last steps taken on the till.");
     expect(body).toContain("11442274");
     expect(body).toContain("ZC263752");
     await expect(page.locator('article a[href*="ico.org.uk"]').first()).toBeVisible();
-    for (const flow of ["Till check-in", "Usage statistics", "Problem reports", "Diagnostic mode", "Paid-plan cloud sync", "Plugin marketplace", "Update checks", "Barcode lookup", "Payment providers", "The app stores"]) {
+    for (const flow of ["Till check-in", "Problem reports", "Diagnostic mode", "Paid-plan cloud sync", "Plugin marketplace", "Update checks", "Barcode lookup", "Payment providers", "The app stores"]) {
       await expect(page.locator("h3", { hasText: flow })).toHaveCount(1);
     }
+    // Usage statistics was never built: section removed, the rest renumbered with no gap.
+    expect(body).not.toMatch(/usage statistics/i);
+    const numbers = (await page.locator("article h3").allInnerTexts()).map((h) => h.match(/^(\d+A?)\./)?.[1]).filter(Boolean);
+    expect(numbers).toEqual(["1", "1A", "2", "3", "4", "5", "6", "7", "8", "9"]);
     // The check-in shipped in 0.36.2 (ut-docs#6559, #7634): the notice states the shipped
     // facts, the exact switch label, and no longer claims the shop name is sent.
     expect(body).toContain("0.36.2");
@@ -183,13 +197,13 @@ test.describe("live-payments legal pages", () => {
     expect(body).toContain("We keep only the address you confirm");
     // The notice-read receipt sentence (legal C6, checkin-notice-v4).
     expect(body).toMatch(/If a manager presses .I have read this. on the till.s notice, the till also tells us which version was read, in which language, on which screen, when, and that a manager pressed it\. It does not tell us who\./);
-    expect(body).toContain("your shop is the controller and we are the processor (section 5)");
+    expect(body).toContain("your shop is the controller and we are the processor (section 4)");
     expect(body).not.toContain("DRAFT: needs owner approval");
     // A claimed or paired shop's check-in carries staff accounts (ut-docs#7634 review R1):
     // the notice must say so and must not keep the flat "never ... staff" promise in section 1.
     expect(body).toContain("staff accounts (user names, display names and roles, never PINs or passwords)");
     expect(body).not.toContain("The check-in never carries your sales, customers or items");
-    expect(body).toContain("The check-in never carries your sales or customers. Your sales, customers and full item list go to our cloud only on a paid plan (section 5).");
+    expect(body).toContain("The check-in never carries your sales or customers. Your sales, customers and full item list go to our cloud only on a paid plan (section 4).");
     expect(body).not.toContain("We never send your sales, customers, staff or items");
     expect(body).not.toContain("Press Stop sending");
     await page.goto("/en-gb/legal/privacy/");
