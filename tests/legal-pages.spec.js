@@ -578,11 +578,17 @@ test.describe("account deletion page (ut-docs#6399)", () => {
     await expect(article).toContainText("copy of your data");
     await expect(article).toContainText("6 years");
     await expect(article.locator("table")).toHaveCount(1);
-    // version 1.1: the person does it, the 14 rows of ut-cloud's
+    // version 1.1: the person does it, the 15 rows of ut-cloud's
     // docs/account-deletion-table.md and one of the website's own
     await expect(article).toContainText("Version 1.1");
     await expect(article.locator('a[href="https://my.universaltill.com/en-gb/account/delete"]')).toBeVisible();
-    await expect(article.locator("table tbody tr")).toHaveCount(15);
+    await expect(article.locator("table tbody tr")).toHaveCount(16);
+    // the login service's history stays for a time and is named wherever the page says "deleted"
+    const rows = article.locator("table tbody tr");
+    await expect(rows.nth(0)).toContainText(/Deleted, except the login service.s history in the next row/);
+    await expect(rows.nth(1)).toContainText("No later than 90 days after your account is erased");
+    await expect(article).toContainText(/is deleted after the 30 days, except the login service.s history of it \(see the table\)\./);
+    await expect(article).toContainText(/keep your account.s ID for as long as those records are kept/);
     await expect(article).toContainText("We delete the registration when you ask: write to support@universaltill.com. We are switching on automatic deletion, about 13 months after the till last checked in.");
     await expect(article).toContainText("they cannot be downloaded");
     await expect(article).toContainText("If you signed in with Apple, or do not know that address, write from any address");
