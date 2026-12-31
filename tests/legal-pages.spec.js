@@ -574,10 +574,20 @@ test.describe("account deletion page (ut-docs#6399)", () => {
     await expect(page.locator("h1")).toContainText("Delete your Universal Till account");
     const article = page.locator("article");
     await expect(article.locator('a[href="mailto:support@universaltill.com"]').first()).toBeVisible();
-    await expect(article).toContainText("Delete my Universal Till account");
+    await expect(article).toContainText("choose Delete my account");
     await expect(article).toContainText("copy of your data");
     await expect(article).toContainText("6 years");
     await expect(article.locator("table")).toHaveCount(1);
+    // version 1.1: the person does it, the 13 rows of ut-cloud's
+    // docs/account-deletion-table.md and two of the website's own
+    await expect(article).toContainText("Version 1.1");
+    await expect(article.locator('a[href="https://my.universaltill.com/en-gb/account/delete"]')).toBeVisible();
+    await expect(article.locator("table tbody tr")).toHaveCount(15);
+    await expect(article).toContainText("We delete the registration about 13 months after the till last checked in, or sooner if you write to support@universaltill.com.");
+    await expect(article).toContainText("they cannot be downloaded");
+    await expect(article).toContainText("To get the kept sales records of a shop you owned");
+    await expect(article).toContainText("If you signed in with Apple, also remove Universal Till");
+    await expect(article).not.toContainText("Email us from the address on your account and ask for it to be deleted");
     // no placeholders, no unproven claims
     const text = (await article.innerText()).toLowerCase();
     for (const bad of ["{support_mailbox}", "[[", "owner to confirm", "certified", "iso 27001", "soc 2"]) {
@@ -593,6 +603,15 @@ test.describe("account deletion page (ut-docs#6399)", () => {
     await expect(page.locator('a[href*="pricing"], a[href*="/start"]')).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en-gb\/legal\/account-deletion\/$/);
     await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
+  });
+
+  test("the privacy policy keeps what the deletion page says it keeps", async ({ page }) => {
+    await page.goto("/en-gb/legal/privacy/");
+    const article = page.locator("article");
+    await expect(article.getByText("It is kept for 6 years after the contract ends, then deleted.")).toHaveCount(2);
+    await expect(article).not.toContainText("at least 6 years after the contract ends");
+    await expect(article).toContainText("fiscal records, which we keep for up to 10 years");
+    await expect(article).toContainText(/a scrambled form of your account.s ID, no name or email, for 6 years/);
   });
 
   // The privacy policy and the app privacy notice link to the deletion page
