@@ -2,18 +2,20 @@
 
 **Date:** 2026-12-31. **Do not publish before the function is on**: until then the page describes something the reader cannot do.
 
-- Words: the approved ones of the legal reads of 31 December, and the 13 rows of ut-cloud's `docs/account-deletion-table.md`. The website adds its own two rows (billing events, till addresses).
+- Words: the approved ones of the legal reads of 31 December, and the 14 rows of ut-cloud's `docs/account-deletion-table.md`. The website adds one row of its own (billing events).
 - Privacy policy: acceptance of terms 6 years, invoices, kept shop records up to 10 years, the short record of a deletion.
 - The in-app view is made from the same file.
 
-## Not read by legal as they stand here
-- The "Why" cells of the website's own two rows ("So each payment is applied once", "To prevent fraud"): today's page and privacy policy say the same in other places.
-- "After the data is erased we cannot give it back." is the sentence of version 1.0, kept.
+## Legal read 10
+Read as a whole and approved with changes, all built in: the row of the till addresses, "If you cannot sign in" and the Apple sentence.
+
+Not taken over: its words for the acceptance of the Merchant Terms ("erased when the shop is erased"). The code now keeps that acceptance for 6 years after the shop ended and then clears it, so "kept for 6 years after the contract ends, then deleted" stays. Legal reads that change once more.
 
 ## Before publishing
-1. ut-cloud and my. `feat/account-deletion-registration` are live. The 13 months for a registration are true only with them.
+1. ut-cloud and my. `feat/account-deletion-registration` are live. The 13 months for a registration are true only with them and with `REGISTRATION_RETENTION_DRY_RUN=false`.
 2. `kept_shop_records_only_enabled` and `account_deletion_enabled` are on.
 3. Set the version date and `updated` in both files to the day of publishing. Nothing else changes.
-4. The sentence "We cannot do that for you yet" about Apple goes when Sign in with Apple is off or its token is revoked by us.
+4. The Apple sentence is true with the sign-in on and off. It goes only when we revoke the token ourselves.
+5. The runbook step for a person who cannot sign in (ut-cloud `docs/operations.md`, support step (f)) is in use. The 6 years for the Merchant Terms are true only with ut-cloud `feat/account-deletion-registration`.
 
 Proof: `tests/legal-pages.spec.js`, block "account deletion page". `scripts/guard-legal-notes.mjs` and the build pass.

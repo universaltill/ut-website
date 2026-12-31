@@ -578,15 +578,17 @@ test.describe("account deletion page (ut-docs#6399)", () => {
     await expect(article).toContainText("copy of your data");
     await expect(article).toContainText("6 years");
     await expect(article.locator("table")).toHaveCount(1);
-    // version 1.1: the person does it, the 13 rows of ut-cloud's
-    // docs/account-deletion-table.md and two of the website's own
+    // version 1.1: the person does it, the 14 rows of ut-cloud's
+    // docs/account-deletion-table.md and one of the website's own
     await expect(article).toContainText("Version 1.1");
     await expect(article.locator('a[href="https://my.universaltill.com/en-gb/account/delete"]')).toBeVisible();
     await expect(article.locator("table tbody tr")).toHaveCount(15);
     await expect(article).toContainText("We delete the registration about 13 months after the till last checked in, or sooner if you write to support@universaltill.com.");
     await expect(article).toContainText("they cannot be downloaded");
+    await expect(article).toContainText("If you signed in with Apple, or do not know that address, write from any address");
+    await expect(article).toContainText("90 days after each connection");
     await expect(article).toContainText("To get the kept sales records of a shop you owned");
-    await expect(article).toContainText("If you signed in with Apple, also remove Universal Till");
+    await expect(article).toContainText("If you ever signed in with Apple, also remove Universal Till from your Apple account");
     await expect(article).not.toContainText("Email us from the address on your account and ask for it to be deleted");
     // no placeholders, no unproven claims
     const text = (await article.innerText()).toLowerCase();
