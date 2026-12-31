@@ -134,25 +134,35 @@ test.describe("live-payments legal pages", () => {
 
   test("/en-gb/legal/app-privacy/ covers every app data flow with version, company and ICO (ut-docs#6398)", async ({ page }) => {
     await page.goto("/en-gb/legal/app-privacy/");
-    await expect(page.locator("h1")).toHaveText("Privacy notice for the Universal Till apps");
-    const body = await page.locator("article").innerText();
+    await expect(page.locator("h1")).toHaveText("Privacy policy for the Universal Till apps");
+    const body = (await page.locator("article").innerText()).replaceAll("\u2019", "'");
     expect(body).toContain("Version 1.7");
     // Owner answers 2026-12-31: every retention period is set, no drafting note is left.
     for (const kept of [
-      "12 months after it is closed",
-      "We delete the technical events 7 days after we receive them",
+      "for no longer than 12 months after it is closed",
+      "Today older ones are removed the next time any till sends diagnostic data or starts a session",
       "We keep the server logs for 14 days",
-      "delete it 12 months after the last report",
+      "keep a till's reports for no longer than 12 months after that till last sent one",
+      "We are the controller of a problem report.",
+      "for up to 12 months, and the entry on GitHub, which holds none of the report's content",
+      "Both are certified under the UK Extension to the EU-US Data Privacy Framework",
+      "Nominatim (run by the OpenStreetMap Foundation)",
+      "translate.universaltill.com",
+      "delivered for us by Brevo",
+      "Other plugins you install",
       "including problem reports with their files and diagnostic data, is stored by Microsoft Azure in France",
       "It is switched off in the app we publish.",
     ]) expect(body).toContain(kept);
     expect(body).not.toMatch(/[\[\]]|owner to confirm|set by the owner/i);
     // A problem report also carries the last steps, ticked by default (ut-docs#8757).
-    expect(body).toContain("and, unless you untick it, the last steps taken on the till.");
+    expect(body).toContain("and, unless you untick it, the last steps taken on the till (the last 50 pages and buttons used, by anyone, never typed text)");
+    // Interim wording: the cloud does not delete by itself yet, so the page must not say it does.
+    expect(body).not.toMatch(/We delete a report, with|We delete the technical events 7 days|delete a till.s reports 12 months/);
+    await expect(page.locator("h2", { hasText: "How we protect it" })).toHaveCount(1);
     expect(body).toContain("11442274");
     expect(body).toContain("ZC263752");
     await expect(page.locator('article a[href*="ico.org.uk"]').first()).toBeVisible();
-    for (const flow of ["Till check-in", "Problem reports", "Diagnostic mode", "Paid-plan cloud sync", "Plugin marketplace", "Update checks", "Barcode lookup", "Payment providers", "The app stores"]) {
+    for (const flow of ["Till check-in", "Problem reports", "Diagnostic mode", "Paid-plan cloud sync", "Plugin marketplace", "Update checks", "Barcode lookup", "Address search", "Language list", "Payment providers and other plugins", "The app stores"]) {
       await expect(page.locator("h3", { hasText: flow })).toHaveCount(1);
     }
     // Usage statistics was never built: section removed, the rest renumbered with no gap.
@@ -207,7 +217,11 @@ test.describe("live-payments legal pages", () => {
     expect(body).not.toContain("We never send your sales, customers, staff or items");
     expect(body).not.toContain("Press Stop sending");
     await page.goto("/en-gb/legal/privacy/");
-    await expect(page.locator('article a[href="/en-gb/legal/app-privacy/"]')).toHaveCount(1);
+    await expect(page.locator('article a[href="/en-gb/legal/app-privacy/"]')).toHaveCount(2);
+    // The website policy says the same about reports, plugin status and GitHub/Slack as the app policy.
+    const site = (await page.locator("article").innerText()).replaceAll("\u2019", "'");
+    for (const t of ["We keep a problem report for no longer than 12 months after it is closed.", "keep a till's reports for no longer than 12 months after that till last sent one", "Legal basis: the shop's consent (Art. 6(1)(a))", "GitHub and Slack, in the United States"]) expect(site).toContain(t);
+    expect(site).not.toMatch(/on\/off state|is held for the shop under the Data Processing Agreement/);
   });
 
   test("marketplace publisher terms and content guidelines are published, in force, with no draft marker (ut-docs#6400)", async ({ page }) => {
@@ -304,7 +318,7 @@ test.describe("live-payments legal pages", () => {
 
   test("the in-app legal view has no Pricing or Get started route (ADR-0194 2.3, ut-docs#6398)", async ({ page }) => {
     await page.goto("/en-gb/app/legal/app-privacy/");
-    await expect(page.locator("h1")).toHaveText("Privacy notice for the Universal Till apps");
+    await expect(page.locator("h1")).toHaveText("Privacy policy for the Universal Till apps");
     await expect(page.locator('a[href*="pricing"], a[href*="find-your-setup"], a[href*="/plans"], .nav-actions')).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en-gb\/legal\/app-privacy\/$/);
