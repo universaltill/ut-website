@@ -1,7 +1,7 @@
 ---
 title: "Universal Till in Claude nutzen"
 summary: "So verbinden Sie Ihr Universal-Till-Geschäft mit Ihrem eigenen Claude-Konto, was Claude sehen kann und wie Sie die Kontrolle behalten."
-updated: 2026-11-04
+updated: 2026-12-31
 ---
 
 <h2 id="what">Was es ist und was Sie brauchen</h2>
@@ -21,7 +21,11 @@ Sie fügen den Connector selbst in Ihrem eigenen Konto hinzu. Es wird nichts fü
 1. Melden Sie sich bei <a href="https://my.universaltill.com">my.universaltill.com</a> an, öffnen Sie **Verbundene Assistenten** und wählen Sie **Assistenten verbinden**. So starten Sie die Verbindung aus Ihrem Konto.
 2. Fügen Sie in Ihrem eigenen Claude-Konto einen eigenen Connector hinzu und geben Sie diese Adresse ein. Menünamen in Claude können sich ändern; suchen Sie in den Einstellungen nach eigenen Connectors.
 
-   <code>https://mcp.universaltill.com</code>
+   <code>https://mcp.universaltill.com/mcp</code>
+
+   Geben Sie diese Client-ID in das Feld für die Client-ID ein und lassen Sie das Client-Secret leer:
+
+   <code>https://mcp.universaltill.com/clients/claude</code>
 
 3. Claude öffnet eine Universal-Till-Seite in Ihrem Browser. Prüfen Sie das Geschäft, die angezeigte Startzeit der Anfrage und das Konto, mit dem Sie angemeldet sind.
 4. Legen Sie fest, was Claude darf: **nur lesen** oder **lesen und vorschlagen**. Legen Sie fest, welche Datenarten Claude sehen darf. Kunden- und Mitarbeiterdaten sind aus, und nur der Inhaber des Geschäfts kann sie einschalten.
@@ -38,7 +42,8 @@ Claude nutzt eine feste Liste von Werkzeugen. Freie Datenbankabfragen sind nicht
 - **Einstellungen lesen:** die Einstellungen auflisten, die Claude sehen darf.
 - **Änderung an einem Artikel vorschlagen** (bis zu 50 Artikel pro Vorschlag).
 - **Änderung an einer Einstellung vorschlagen.**
-- **Berichte:** Berichte kommen, sobald der Berichtsgenerator verfügbar ist. Bis dahin antworten die Berichtswerkzeuge, dass sie nicht verfügbar sind.
+- **Berichte lesen:** Verkäufe und Bestand, als Summen. Verkäufe pro Mitarbeiter nur, wenn der Inhaber Mitarbeiterdaten erlaubt.
+- **Einen gespeicherten Bericht vorschlagen.**
 
 Was Claude nie erreicht, egal was Sie erlauben: Steuer- und Rechtseinstellungen, Fiskaleinstellungen, Zugangsdaten und Schlüssel, Einstellungen von Zahlungsanbietern, Rollen und PINs, KI-Einstellungen und alles zur Abrechnung. Ein Assistent darf bei einem Artikel ohne Barcode den ersten Barcode ergänzen, einen vorhandenen aber nie ändern oder entfernen.
 

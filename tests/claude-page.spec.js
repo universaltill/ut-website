@@ -26,7 +26,10 @@ for (const lang of REAL) {
 
     test("connector URL is selectable text and setup is a numbered list", async ({ page }) => {
       await page.goto(`/${lang}/claude/`);
-      await expect(page.locator("article code", { hasText: "https://mcp.universaltill.com" })).toHaveCount(1);
+      await expect(page.locator("article code")).toHaveText([
+        "https://mcp.universaltill.com/mcp",
+        "https://mcp.universaltill.com/clients/claude",
+      ]);
       await expect(page.locator("article ol").first()).toBeVisible();
     });
 
@@ -56,7 +59,7 @@ test("renders without JavaScript", async ({ browser }) => {
   const page = await ctx.newPage();
   await page.goto("/de-de/claude/");
   await expect(page.locator("article h2#setup")).toBeVisible();
-  await expect(page.locator("article code")).toContainText("https://mcp.universaltill.com");
+  await expect(page.locator("article code").first()).toHaveText("https://mcp.universaltill.com/mcp");
   await ctx.close();
 });
 

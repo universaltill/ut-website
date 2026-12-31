@@ -1,7 +1,7 @@
 ---
 title: "Use Universal Till in Claude"
 summary: "How to connect your shop's Universal Till account to your own Claude account, what Claude can see, and how you stay in control."
-updated: 2026-11-04
+updated: 2026-12-31
 ---
 
 <h2 id="what">What it is and what you need</h2>
@@ -21,7 +21,11 @@ You add the connector yourself, in your own account. Nothing is installed for yo
 1. Sign in to <a href="https://my.universaltill.com">my.universaltill.com</a>, open **Connected assistants** and choose **Connect an assistant**. This starts the connection from your account.
 2. In your own Claude account, add a custom connector and enter this address. Menu names in Claude can change; look for custom connectors in its settings.
 
-   <code>https://mcp.universaltill.com</code>
+   <code>https://mcp.universaltill.com/mcp</code>
+
+   Enter this client ID in the connector's client ID field, and leave the client secret empty:
+
+   <code>https://mcp.universaltill.com/clients/claude</code>
 
 3. Claude opens a Universal Till page in your browser. Check the shop, the time it says the request started, and the account you are signed in with.
 4. Choose what Claude may do: **read only**, or **read and propose**. Choose which kinds of data it may see. Customer and staff data are off, and only the shop owner can turn them on.
@@ -38,7 +42,8 @@ Claude can use a fixed list of tools. It cannot run free-form database queries.
 - **Read your settings:** list the settings it is allowed to see.
 - **Propose a change to items** (a proposal covers up to 50 items; up to 3 proposals can wait for approval per connection).
 - **Propose a change to one setting.**
-- **Reports:** reports are added after the report builder is available. Until then there are no report tools.
+- **Read reports:** sales and stock, as totals. Sales per staff member only if the shop owner allows staff data.
+- **Propose a saved report.**
 
 What Claude cannot reach, whatever you allow: tax and legal settings, fiscal settings, credentials and keys, payment provider settings, roles and PINs, AI settings and anything about billing. An assistant may add a first barcode to an item that has none, but never change or remove one.
 

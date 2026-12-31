@@ -1,7 +1,7 @@
 ---
 title: "Universal Till'i Claude'da kullanın"
 summary: "Mağazanızın Universal Till hesabını kendi Claude hesabınıza nasıl bağlarsınız, Claude neleri görebilir ve kontrol nasıl sizde kalır."
-updated: 2026-11-04
+updated: 2026-12-31
 ---
 
 <h2 id="what">Nedir ve neye ihtiyacınız var</h2>
@@ -21,7 +21,11 @@ Bağlayıcıyı kendi hesabınızda kendiniz eklersiniz. Sizin için hiçbir şe
 1. <a href="https://my.universaltill.com">my.universaltill.com</a> adresinde oturum açın, **Bağlı asistanlar** bölümünü açın ve **Asistan bağla** seçeneğini seçin. Bağlantı böylece kendi hesabınızdan başlar.
 2. Kendi Claude hesabınızda özel bir bağlayıcı ekleyin ve şu adresi girin. Claude'daki menü adları değişebilir; ayarlarında özel bağlayıcıları arayın.
 
-   <code>https://mcp.universaltill.com</code>
+   <code>https://mcp.universaltill.com/mcp</code>
+
+   Bağlayıcının istemci kimliği (client ID) alanına şu kimliği girin ve istemci gizli anahtarını (client secret) boş bırakın:
+
+   <code>https://mcp.universaltill.com/clients/claude</code>
 
 3. Claude tarayıcınızda bir Universal Till sayfası açar. Mağazayı, isteğin başladığı olarak gösterilen saati ve oturum açtığınız hesabı kontrol edin.
 4. Claude'un neler yapabileceğini seçin: **yalnızca okuma** ya da **okuma ve öneri**. Hangi veri türlerini görebileceğini seçin. Müşteri ve personel verileri kapalıdır ve yalnızca mağaza sahibi bunları açabilir.
@@ -38,7 +42,8 @@ Claude sabit bir araç listesini kullanır. Serbest veritabanı sorguları çal�
 - **Ayarları okuma:** görmesine izin verilen ayarları listeleme.
 - **Bir ürün için değişiklik önerme** (öneri başına en fazla 50 ürün).
 - **Bir ayar için değişiklik önerme.**
-- **Raporlar:** raporlar, rapor oluşturucu kullanıma girdikten sonra eklenir. O zamana kadar rapor araçları kullanılamadığını bildirir.
+- **Raporları okuma:** satışlar ve stok, toplam olarak. Personel başına satışlar yalnızca mağaza sahibi personel verilerine izin verirse.
+- **Kaydedilecek bir rapor önerme.**
 
 Siz ne izin verirseniz verin Claude'un hiçbir zaman erişemeyeceği şeyler: vergi ve hukuki ayarlar, mali ayarlar, kimlik bilgileri ve anahtarlar, ödeme sağlayıcısı ayarları, roller ve PIN'ler, yapay zeka ayarları ve faturalamayla ilgili her şey. Bir asistan barkodu olmayan bir ürüne ilk barkodu ekleyebilir, ancak var olan bir barkodu asla değiştiremez ya da kaldıramaz.
 
