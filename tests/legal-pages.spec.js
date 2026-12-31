@@ -510,7 +510,7 @@ test.describe("merchant terms, DPA and cloud privacy", () => {
     // Problem reports are ours as controller, in the DPA as in the privacy pages.
     expect(body).toContain("Problem reports you send us from a till are no longer covered by this agreement");
     expect(body).not.toMatch(/problem reports you choose to send us/);
-    expect(body).toContain("until 30 days after our notice of this version was received");
+    expect(body).toContain("For a shop that accepted an earlier version, we do not rely on these two corrections, or on the change for problem reports, until 30 days after our notice of this version was received");
     expect(body).not.toContain("dpa-v1.0");
     expect(body).toMatch(/Where we are a controller, not your processor/);
     for (const name of ["Microsoft Azure", "Brevo"]) expect(body).toContain(name);
