@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-30T18:08:20Z",
-  "source_commit": "1402f2b94b49062beeb8133b192d08415eece51e",
+  "generated_at": "2026-12-31T06:45:36Z",
+  "source_commit": "56909bae125f838a09598462b4f7bdd6aa543c2d",
   "locales": [
     {
       "code": "ar",
@@ -16,19 +16,19 @@
       "human_reviewed": false,
       "machine_label": true,
       "review_verified": true,
-      "legal_approved": true,
+      "legal_approved": false,
       "surfaces": {
         "website": {
           "published": true,
-          "approved": 585,
-          "total": 585,
-          "coverage": 1,
+          "approved": 569,
+          "total": 710,
+          "coverage": 0.9982,
           "core_ok": true,
           "omitted_broken": 0,
-          "omitted_legal": 0,
+          "omitted_legal": 140,
           "omitted": {},
-          "legal_approved": true,
-          "legal_keys": 125,
+          "legal_approved": false,
+          "legal_keys": 250,
           "review_verified": true
         }
       }
@@ -51,16 +51,16 @@
         "website": {
           "published": false,
           "approved": 0,
-          "total": 585,
+          "total": 710,
           "coverage": 0,
           "core_ok": false,
           "omitted_broken": 0,
-          "omitted_legal": 125,
+          "omitted_legal": 250,
           "omitted": {
             "review_no_approval": 2
           },
           "legal_approved": false,
-          "legal_keys": 125,
+          "legal_keys": 250,
           "review_verified": true,
           "reason": "no approved strings"
         }
@@ -152,15 +152,15 @@
       "surfaces": {
         "website": {
           "published": true,
-          "approved": 585,
-          "total": 585,
+          "approved": 710,
+          "total": 710,
           "coverage": 1,
           "core_ok": true,
           "omitted_broken": 0,
           "omitted_legal": 0,
           "omitted": {},
           "legal_approved": true,
-          "legal_keys": 125,
+          "legal_keys": 250,
           "review_verified": true
         },
         "cloud": {
