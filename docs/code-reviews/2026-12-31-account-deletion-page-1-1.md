@@ -50,10 +50,18 @@ Its words are in: the Backups row, the two sentences in the privacy policy, and 
 4. The Apple sentence is true with the sign-in on and off. It goes only when we revoke the token ourselves.
 5. The runbook step for a person who cannot sign in (ut-cloud `docs/operations.md`, support step (f)) is in use. The 6 years for the Merchant Terms are true only with ut-cloud `feat/account-deletion-registration`.
 
-6. **Condition of the switch-on (legal read 13):** the clean-up of the login service's history is live before the first account falls due, day 30 after `account_deletion_enabled` goes on. If not, tell the company owner that day.
-7. **Also before the first account falls due** (day 30, or earlier with "erase sooner"), since the Backups row, the privacy policy and the app privacy policy say 90 days: the copy of the dumps on our own equipment keeps at most 80 days, and the old login database from before 25 October 2026 is confirmed gone, with the date and who checked (ut-docs ADR-0297, Backups). It does not hold back the publishing. If either is not done on that day, tell the company owner that day.
+6. **Condition of the switch-on (legal read 13):** the clean-up of the login service's history is live before the first account falls due, day 25 after `account_deletion_enabled` goes on. If not, tell the company owner that day.
+7. **Also before the first account falls due** (day 25, or earlier with "erase sooner"), since the Backups row, the privacy policy and the app privacy policy say 90 days: the copy of the dumps on our own equipment keeps at most 80 days, and the old login database from before 25 October 2026 is confirmed gone, with the date and who checked (ut-docs ADR-0297, Backups). It does not hold back the publishing. If either is not done on that day, tell the company owner that day.
 8. The app privacy policy gets the day of publishing as its date too.
 
 **Independent review** (31 December, last read at `3e4e263da`): may be merged; publish only under the conditions above. The table is the same as in ut-cloud and my., with one extra row here. The reviewer ran the legal guard, not the build and its browser tests.
 
 Proof: `tests/legal-pages.spec.js`, block "account deletion page". `scripts/guard-legal-notes.mjs` and the build pass.
+
+## 1 January 2027: 25 days instead of 30
+
+The owner decided that the undo time of a deleted shop or account is 25 days. Every "30 days" on this page was that undo time, so all of them are now "25 days" (number only, no other word). Legal asked for this in Addendum 2 of its read of 31 December 2026 ("the same 25-day window as deleting a shop yourself").
+
+- **Publish only when the ut-cloud version with 25 days is live.** Before that the page would name a shorter time than my. does.
+- **For Legal:** read the page once more as a whole; it was rewritten after their last read.
+- **For Legal, not changed here:** `privacy.mdx`, "When a shop is deleted, we erase its data 30 days later", and `report-library-terms.mdx` clause 4.2, "(30 days after the shop is deleted)". Both name the old time.

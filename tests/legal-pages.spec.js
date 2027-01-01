@@ -590,7 +590,7 @@ test.describe("account deletion page (ut-docs#6399)", () => {
     await expect(rows.nth(0)).toContainText(/Deleted, except the login service.s history in the next row/);
     await expect(rows.nth(1)).toContainText("No later than 90 days after your account is erased");
     await expect(article.getByRole("row", { name: /^Backups\. They can still hold data/ })).toContainText("Within 90 days after the data was deleted");
-    await expect(article).toContainText(/is deleted after the 30 days, except the login service.s history of it \(see the table\)\./);
+    await expect(article).toContainText(/is deleted after the 25 days, except the login service.s history of it \(see the table\)\./);
     await expect(article).toContainText(/keep your account.s ID for as long as those records are kept/);
     await expect(article).toContainText("We delete the registration when you ask: write to support@universaltill.com. We are switching on automatic deletion, about 13 months after the till last checked in.");
     await expect(article).toContainText("they cannot be downloaded");
