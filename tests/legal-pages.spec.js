@@ -225,6 +225,8 @@ test.describe("live-payments legal pages", () => {
     // The website policy says the same about reports, plugin status and GitHub/Slack as the app policy.
     const site = (await page.locator("article").innerText()).replaceAll("\u2019", "'");
     for (const t of ["We keep a problem report for no longer than 12 months after it is closed.", "keep a till's reports for no longer than 12 months after that till last sent one", "Legal basis: the shop's consent (Art. 6(1)(a))", "GitHub and Slack, in the United States"]) expect(site).toContain(t);
+    // Legal read 14: 25 days to undo; who deleted a shop before the release keeps 30.
+    expect(site).toMatch(/When a shop is deleted, we erase its data 25 days later \(30 days later if it was deleted before \d{1,2} [A-Z][a-z]+ 20\d\d\), except its sales reports, sales totals and fiscal records, which we keep for up to 10 years so that the shop can meet its record-keeping duties, and the acceptance and billing records above\./);
     expect(site).not.toMatch(/on\/off state|is held for the shop under the Data Processing Agreement/);
   });
 
