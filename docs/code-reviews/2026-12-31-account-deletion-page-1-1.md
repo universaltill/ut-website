@@ -63,5 +63,7 @@ Proof: `tests/legal-pages.spec.js`, block "account deletion page". `scripts/guar
 The owner decided that the undo time of a deleted shop or account is 25 days. Every "30 days" on this page was that undo time, so all of them are now "25 days" (number only, no other word). Legal asked for this in Addendum 2 of its read of 31 December 2026 ("the same 25-day window as deleting a shop yourself").
 
 - **Publish only when the ut-cloud version with 25 days is live.** Before that the page would name a shorter time than my. does.
-- **For Legal:** read the page once more as a whole; it was rewritten after their last read.
-- **For Legal, not changed here:** `privacy.mdx`, "When a shop is deleted, we erase its data 30 days later", and `report-library-terms.mdx` clause 4.2, "(30 days after the shop is deleted)". Both name the old time.
+- Legal read 14 (1 January 2027) read the page as a whole: **approved as it stands**.
+- `privacy.mdx`: Legal's sentence for 25 days is on its own branch, `legal/privacy-25-days`, and goes out on the day of the cloud release. It is merged here so that the two do not conflict. The build fails until the day is filled in there and main is merged here again.
+- `report-library-terms.mdx` clause 4.2 still names 30 days; version 1.1 needs the owner's yes.
+- **The page that is live now (1.0) names 30 days twice** ("erased 30 days later ... the same 30-day window" and the table row). From the cloud release until this page is published that is untrue for new deletions.
