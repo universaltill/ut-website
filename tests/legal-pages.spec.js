@@ -232,7 +232,7 @@ test.describe("live-payments legal pages", () => {
     await expect(page.locator('article a[href="/en-gb/legal/app-privacy/"]')).toHaveCount(2);
     // The website policy says the same about reports, plugin status and GitHub/Slack as the app policy.
     const site = (await page.locator("article").innerText()).replaceAll("\u2019", "'");
-    for (const t of ["We keep a problem report for no longer than 12 months after it is closed.", "keep a till's reports for no longer than 12 months after that till last sent one", "Legal basis: the shop's consent (Art. 6(1)(a))", "GitHub and Slack, in the United States, receive a few technical details about a problem report, such as its own code and the software version. They never receive its content or the code of a shop or a till.", "Our cloud's own alerts to our staff about one shop, for example that a day's record is missing, go to GitHub with a scrambled reference in place of the shop's code. Only our staff can turn it back into the shop, inside our own system. One alert filed before 1 January 2027 holds the first 8 characters of our internal number for the shop instead. The details are in the privacy policy for the apps."]) expect(site).toContain(t);
+    for (const t of ["We keep a problem report for no longer than 12 months after it is closed.", "keep a till's reports for no longer than 12 months after that till last sent one", "Legal basis: the shop's consent (Art. 6(1)(a))", "GitHub and Slack, in the United States, receive a few technical details about a problem report, such as its own code and the software version. They do not receive its content or the code of a shop or a till. Only a few GitHub entries opened before 1 January 2027 still hold such codes, as the privacy policy for the apps describes.", "Our cloud's own alerts to our staff about one shop, for example that a day's record is missing, go to GitHub with a scrambled reference in place of the shop's code. Only our staff can turn it back into the shop, inside our own system. The details are in the privacy policy for the apps."]) expect(site).toContain(t);
     // Legal read 14: 25 days to undo; who deleted a shop before the release keeps 30.
     expect(site).toMatch(/When a shop is deleted, we erase its data 25 days later \(30 days later if it was deleted before \d{1,2} [A-Z][a-z]+ 20\d\d\), except its sales reports, sales totals and fiscal records, which we keep for up to 10 years so that the shop can meet its record-keeping duties, and the acceptance and billing records above\./);
     expect(site).not.toMatch(/on\/off state|is held for the shop under the Data Processing Agreement/);
@@ -293,8 +293,10 @@ test.describe("live-payments legal pages", () => {
     await page.goto("/en-gb/legal/report-library-terms/");
     await expect(page.locator("h1")).toHaveText("Report library terms");
     const body = await page.locator("article").innerText();
-    expect(body).toContain("Version 1.0 (report-library-terms-v1.0)");
-    expect(body).toContain("effective 2026-12-24");
+    expect(body).toContain("Version 1.1 (report-library-terms-v1.1)");
+    expect(body).toContain("effective 2027-01-01");
+    expect(body.replaceAll("\u2019", "'")).toContain("When we erase your shop's data, its shared reports are removed from the library.");
+    expect(body).not.toContain("30 days after the shop is deleted");
     for (const h of ["What sharing does", "What you confirm", "Your rights and the licence you give", "Taking a report back, and removal by us", "What we record about you", "Liability and claims", "If you add a report from the library", "Changes, law and disputes"]) {
       await expect(page.locator("h2", { hasText: h })).toBeVisible();
     }
