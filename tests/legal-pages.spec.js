@@ -136,7 +136,13 @@ test.describe("live-payments legal pages", () => {
     await page.goto("/en-gb/legal/app-privacy/");
     await expect(page.locator("h1")).toHaveText("Privacy policy for the Universal Till apps");
     const body = (await page.locator("article").innerText()).replaceAll("\u2019", "'");
-    expect(body).toContain("Version 1.9");
+    expect(body).toMatch(/Version 1\.10 · 20\d\d-\d\d-\d\d/);
+    // Legal read 14 and its addendum: what GitHub and Slack get, and that they do not work for us.
+    expect(body).toContain("It holds only the report's own code, the till's software version, if one was chosen, one word from a fixed list for the area of the problem (such as “printing”), and where our staff find the report in our cloud.");
+    expect(body).toContain("Neither GitHub nor Slack gets the code of your shop or your till, your text, your email address, the logs, the screenshots or the recording.");
+    expect(body).toMatch(/Entries opened before \d{1,2} [A-Z][a-z]+ 20\d\d also hold the codes of the shop and the till, the time, the till's language and a short summary by our staff\./);
+    expect(body).toContain("GitHub and Slack do not process it for us: they get only the details described in section 2, which name no shop, no till and no person.");
+    expect(body).not.toContain("It holds the codes of the shop, the till and the report");
     // legal read 13: the policy the stores link says what stays after an account is deleted
     expect(body).toContain("for up to 90 days, and backups can hold deleted data for up to 90 days more. The account deletion page lists all of it.");
     // Conditional, only where the shop has it (ut-docs#8713, DPA v1.2).
@@ -226,7 +232,7 @@ test.describe("live-payments legal pages", () => {
     await expect(page.locator('article a[href="/en-gb/legal/app-privacy/"]')).toHaveCount(2);
     // The website policy says the same about reports, plugin status and GitHub/Slack as the app policy.
     const site = (await page.locator("article").innerText()).replaceAll("\u2019", "'");
-    for (const t of ["We keep a problem report for no longer than 12 months after it is closed.", "keep a till's reports for no longer than 12 months after that till last sent one", "Legal basis: the shop's consent (Art. 6(1)(a))", "GitHub and Slack, in the United States"]) expect(site).toContain(t);
+    for (const t of ["We keep a problem report for no longer than 12 months after it is closed.", "keep a till's reports for no longer than 12 months after that till last sent one", "Legal basis: the shop's consent (Art. 6(1)(a))", "GitHub and Slack, in the United States, receive a few technical details about a problem report, such as its own code and the software version. They never receive its content or the code of a shop or a till.", "Our cloud's own alerts to our staff about one shop, for example that a day's record is missing, go to GitHub with a scrambled reference in place of the shop's code. Only our staff can turn it back into the shop, inside our own system. The details are in the privacy policy for the apps."]) expect(site).toContain(t);
     // Legal read 14: 25 days to undo; who deleted a shop before the release keeps 30.
     expect(site).toMatch(/When a shop is deleted, we erase its data 25 days later \(30 days later if it was deleted before \d{1,2} [A-Z][a-z]+ 20\d\d\), except its sales reports, sales totals and fiscal records, which we keep for up to 10 years so that the shop can meet its record-keeping duties, and the acceptance and billing records above\./);
     expect(site).not.toMatch(/on\/off state|is held for the shop under the Data Processing Agreement/);
@@ -584,7 +590,7 @@ test.describe("account deletion page (ut-docs#6399)", () => {
     await expect(article.locator("table")).toHaveCount(1);
     // version 1.1: the person does it, the 15 rows of ut-cloud's
     // docs/account-deletion-table.md and one of the website's own
-    await expect(article).toContainText("Version 1.1");
+    await expect(article).toContainText(/Version 1\.1 · 20\d\d-\d\d-\d\d/);
     await expect(article.locator('a[href="https://my.universaltill.com/en-gb/account/delete"]')).toBeVisible();
     await expect(article.locator("table tbody tr")).toHaveCount(16);
     // the login service's history stays for a time and is named wherever the page says "deleted"
@@ -602,6 +608,7 @@ test.describe("account deletion page (ut-docs#6399)", () => {
     await expect(article).toContainText("To get the kept sales records of a shop you owned");
     await expect(article).toContainText("If you ever signed in with Apple, also remove Universal Till from your Apple account");
     await expect(article).not.toContainText("Email us from the address on your account and ask for it to be deleted");
+    await expect(article).not.toContainText(/30[ -]day/);
     // no placeholders, no unproven claims
     const text = (await article.innerText()).toLowerCase();
     for (const bad of ["{support_mailbox}", "[[", "owner to confirm", "certified", "iso 27001", "soc 2"]) {
